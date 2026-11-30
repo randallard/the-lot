@@ -1,14 +1,14 @@
 # Progress & Status
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-11-29_
 
 ## Status / next
 
-**Standards:** last compliance review 2026-11-26: mostly compliant, 3 small gaps (a `project-conventions` line behind ADR-1024, the 11-22 (3) docs uncommitted, ADR-0076 only on waed-7561, which lands with the `daily-check` merge); the first two fixed the same day and the third asked of waed-7561 ([journal 11-26 (1)](journal/2026-11-26-1-compliance-review-and-its-fixes.md)); the 5 from 11-01 (2) are closed ([note](compliance/2026-11-26.md)). Stance review 2026-11-01, due by 2026-12-01.
+**Standards:** last compliance review 2026-11-26: mostly compliant, 3 small gaps (a `project-conventions` line behind ADR-1024, the 11-22 (3) docs uncommitted, ADR-0076 only on waed-7561); all three closed by #35 and #36 ([journal 11-26 (1)](journal/2026-11-26-1-compliance-review-and-its-fixes.md)); the 5 from 11-01 (2) are closed ([note](compliance/2026-11-26.md)). Stance review 2026-11-01, due by 2026-12-01.
 
 > ### 2026-11-26 (1) — compliance review and its fixes
 > 
-> [`journal/2026-11-26-1-compliance-review-and-its-fixes.md`](journal/2026-11-26-1-compliance-review-and-its-fixes.md). The `project-conventions` line from ADR-1024 is taken, `main` is fast-forwarded to `13dfaaa`, and there's no Kiro agent (Kiro is court-only). Still open: ADR-0076 and journal 11-22 (1), on waed-7561 only, wait for Ryan's local check of the daily-check code they describe (branch `daily-check` there). The next step below is unchanged.
+> [`journal/2026-11-26-1-compliance-review-and-its-fixes.md`](journal/2026-11-26-1-compliance-review-and-its-fixes.md). The `project-conventions` line from ADR-1024 is taken, `main` is fast-forwarded to `13dfaaa`, and there's no Kiro agent (Kiro is court-only). Merged as #35 (`9d3efe2`). ADR-0076 and journal 11-22 (1) followed in #36 (`b09185f`), with the daily check's schedule paused until the Railway servers are back, so all three gaps are closed. The next step below is unchanged.
 >
 > ---
 >
