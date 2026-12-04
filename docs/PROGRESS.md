@@ -1,18 +1,33 @@
 # Progress & Status
 
-_Last updated: 2026-11-29_
+_Last updated: 2026-12-04_
 
 ## Status / next
 
 **Standards:** last compliance review 2026-11-26: mostly compliant, 3 small gaps (a `project-conventions` line behind ADR-1024, the 11-22 (3) docs uncommitted, ADR-0076 only on waed-7561); all three closed by #35 and #36 ([journal 11-26 (1)](journal/2026-11-26-1-compliance-review-and-its-fixes.md)); the 5 from 11-01 (2) are closed ([note](compliance/2026-11-26.md)). Stance review 2026-11-01, due by 2026-12-01.
 
+> ### ▶ PICK UP HERE — 2026-12-04 (1) — the dance screens pass; vite 8 merged (#32)
+>
+> [`journal/2026-12-04-1-the-dance-screens-pass-and-vite-8-merges.md`](journal/2026-12-04-1-the-dance-screens-pass-and-vite-8-merges.md).
+> The dance half of the 11-01 list passes in desktop Chromium (`#review`, `#solve4`, `#review2`, `#voice-test`'s save). #32
+> merged as `e1d46dd` after `main` was merged in and cross-spawn / tar got bounded overrides for 22 advisories published since 11-30.
+> Renovate then closed #28 and auto-merged #26 as plugin-react 6.3.1 (`a8bec3f`).
+>
+> ⏳ **Next:**
+>
+> 1. `pnpm install` here and restart the dev server (it was started on vite 7).
+> 2. The vite 8 playtest: the same four screens again.
+> 3. Myco's grown figures in `#review2` (10-31 (2)).
+>
+> ---
+>
 > ### 2026-11-26 (1) — compliance review and its fixes
 > 
 > [`journal/2026-11-26-1-compliance-review-and-its-fixes.md`](journal/2026-11-26-1-compliance-review-and-its-fixes.md). The `project-conventions` line from ADR-1024 is taken, `main` is fast-forwarded to `13dfaaa`, and there's no Kiro agent (Kiro is court-only). Merged as #35 (`9d3efe2`). ADR-0076 and journal 11-22 (1) followed in #36 (`b09185f`), with the daily check's schedule paused until the Railway servers are back, so all three gaps are closed. The next step below is unchanged.
 >
 > ---
 >
-> ### ▶ PICK UP HERE — 2026-11-22 (3) — the playtest splits: dance screens here, the game to its own effort
+> ### 2026-11-22 (3) — the playtest splits: dance screens here, the game to its own effort
 >
 > [`journal/2026-11-22-3-the-playtest-splits.md`](journal/2026-11-22-3-the-playtest-splits.md) · Ryan: *"the game needs work … for now
 > we're going to work on the dance screens"*. **The game work has moved to
