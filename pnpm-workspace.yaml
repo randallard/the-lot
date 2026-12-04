@@ -114,6 +114,14 @@ overrides:
   "glob@13": ">=14.0.2 <15" # GHSA-3g3m-2fjr-6pw4
   "undici@6": ">=6.29.1 <7" # GHSA-8xcm-r25x-g524, -m8rv-5g2x-5cg5, -v3r7-h72x-cjcm; 10-29: -rfgv-xxqx-mfg5, -xjj6-f33q-929c, -2m5v-pch6-74hx, -qrxm-fqhp-jwvm, -4qv8-2p9j-2685, -9fm3-97px-rjf6, -3wwx-pv8p-q78v, -r53p-7pc4-xj5r
 
+  # 2026-12-04: the advisories that landed since 11-30 (main's audit red, found merging #32).
+  # cross-spawn via eslint and @react-three/drei → cross-env, so dev-path; 7.1 is a minor.
+  "cross-spawn@7": ">=7.1.0 <8" # GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh
+  # tar via license-checker → @npmcli/arborist → pacote / node-gyp: 20 advisories, fixed only in
+  # tar 8. license-checker reads installed packages and never unpacks a tarball, so the major
+  # bump is checked by `pnpm licenses:check` passing rather than by the API.
+  "tar@7": ">=8.0.2 <9" # GHSA-25mm-r35j-6hgm, -mhqm-9wj8-w7r4, -jmj2-9c5q-vw73, -7c32-79xj-j3jp and 16 more
+
 auditConfig:
   # Governs `pnpm audit` only. CI also runs osv-scanner, which reads its own ignores
   # from osv-scanner.toml — the same posture in a second format. Change one, change
