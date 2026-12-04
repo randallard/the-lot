@@ -1,12 +1,61 @@
 # Progress & Status
 
-_Last updated: 2026-11-21_
+_Last updated: 2026-11-29_
 
 ## Status / next
 
-**Standards:** last compliance review 2026-11-01 (second, [note](compliance/2026-11-01-2.md)): 5 gaps, all closed the same day ([journal 11-01 (5)](journal/2026-11-01-5-the-compliance-gaps.md)): `osv-scanner.toml`'s command, the pick-up block, `contact-move`'s random source, and ADRs 0073 (rung 3 here) and 0074 (`#review` and `App.tsx` wait for reducers). Stance review 2026-11-01 ([review](reviews/2026-11-01-stance-review.md)).
+**Standards:** last compliance review 2026-11-26: mostly compliant, 3 small gaps (a `project-conventions` line behind ADR-1024, the 11-22 (3) docs uncommitted, ADR-0076 only on waed-7561); all three closed by #35 and #36 ([journal 11-26 (1)](journal/2026-11-26-1-compliance-review-and-its-fixes.md)); the 5 from 11-01 (2) are closed ([note](compliance/2026-11-26.md)). Stance review 2026-11-01, due by 2026-12-01.
 
-> ### ▶ PICK UP HERE — 2026-11-21 (1) — Renovate automerge (ADR-1023)
+> ### 2026-11-26 (1) — compliance review and its fixes
+> 
+> [`journal/2026-11-26-1-compliance-review-and-its-fixes.md`](journal/2026-11-26-1-compliance-review-and-its-fixes.md). The `project-conventions` line from ADR-1024 is taken, `main` is fast-forwarded to `13dfaaa`, and there's no Kiro agent (Kiro is court-only). Merged as #35 (`9d3efe2`). ADR-0076 and journal 11-22 (1) followed in #36 (`b09185f`), with the daily check's schedule paused until the Railway servers are back, so all three gaps are closed. The next step below is unchanged.
+>
+> ---
+>
+> ### ▶ PICK UP HERE — 2026-11-22 (3) — the playtest splits: dance screens here, the game to its own effort
+>
+> [`journal/2026-11-22-3-the-playtest-splits.md`](journal/2026-11-22-3-the-playtest-splits.md) · Ryan: *"the game needs work … for now
+> we're going to work on the dance screens"*. **The game work has moved to
+> `work/the-lot-game` (`~/Development/work/the-lot-game/PROGRESS.md`, not in this repo)**: bringing back the Railway agent servers (404 since 11-21), the tutorial,
+> the fist bump, and possibly a from-scratch initial flow. The game half of the 11-01 playtest list is saved there, unchecked.
+>
+> ⏳ **Next:**
+>
+> 1. **Ryan plays the dance screens' half of the 11-01 list:**
+>    - `#review`: ratings load, and "clear" removes one.
+>    - `#solve4` and the solved floor draw all four dancers.
+>    - `#review2`: its top panel and opacity are remembered.
+>    - `#voice-test`: "save to dev machine" works.
+> 2. Then **vite 8 + plugin-react 6 (PR #32)**. Ryan is holding it until the dance screens pass (*"don't unblock #32 yet"*), and then it
+>    gets a playtest of its own.
+> 3. Then the dance work resumes at 10-31 (2)'s next step: Myco's grown figures in `#review2`.
+>
+> ---
+>
+> ### 2026-11-22 (2) — ADR-1024 adopted; Renovate off the Vercel quota (ADR-0077)
+>
+> [`journal/2026-11-22-2-adr-1024-and-renovate-off-the-build-quota.md`](journal/2026-11-22-2-adr-1024-and-renovate-off-the-build-quota.md)
+> · merged as #33 (`edb6b5e`). Template ADR-1024: `deny.toml` and
+> cargo-deny-action v2.1.3 (Renovate #18 closes once this merges). [ADR-0077](adr/0077-renovate-stays-off-the-vercel-build-quota.md):
+> `vercel.json` turns off previews for `renovate/**`, and Renovate runs 2–8am Pacific on Mondays.
+>
+> ⏳ **Next:**
+>
+> 1. The next `renovate/*` push shows no Vercel check, and Monday's window drains the queue.
+>    *Allow auto-merge* is on (11-22), so green Renovate PRs merge without waiting for its next run.
+>
+> ---
+>
+> ### Also open — 2026-11-22 (1) — a daily check, and the agent servers are gone
+>
+> [`journal/2026-11-22-1-daily-check.md`](journal/2026-11-22-1-daily-check.md) · [ADR-0076](adr/0076-a-daily-check-of-the-live-services.md):
+> `daily-check.yml` (14:00 UTC) checks townage.app, a real Haiku chat, both games, the CPU board decks, and each game's agent
+> server with one real move. Checked by Ryan and merged 2026-11-26, **with its schedule paused** (`f98d7cd`): the Railway subscription lapsed and the game work is parked, so it runs only by hand until the servers are back. The reminder to turn it on is in `work/the-lot-game`'s PROGRESS, step 1. **Both agent servers (Railway) are gone:
+> `404 "Application not found"`.** Chat and everything else is up. **Next (game, parked):** renew Railway or rehost both servers, then turn the schedule back on and run it once by hand; Ryan playtests **#32** (vite 8 + plugin-react 6; Vercel previews are rate-limited until ~11-23 21:00 UTC, so use `pnpm build && pnpm preview` before then). Majors #24/#29/#25/#27 merged today (vitest 5 needed `jest-dom/vitest` in `src/test/setup.ts`).
+>
+> ---
+>
+> ### 2026-11-21 (1) — Renovate automerge (ADR-1023)
 >
 > [`journal/2026-11-21-1-adr-1023-renovate-automerge.md`](journal/2026-11-21-1-adr-1023-renovate-automerge.md) · template ADR-1023:
 > minor and patch updates of 1.0+ packages, plus digest, pin and lockfile updates, automerge once CI passes. Majors and 0.x
@@ -41,7 +90,7 @@ _Last updated: 2026-11-21_
 > ⏳ **Next:**
 >
 > 1. Ryan plays the playtest lists in journals 11-01 (2) and (3), if not already done.
-> 2. **vite 8 + vitest 5**: the deferral's last condition is now met, so evaluate it.
+> 2. **vite 8**: vitest 5 merged on 11-21 (#29). vite 8 with plugin-react 6 is PR #32 (branch `vite-8-plugin-react-6`), waiting on the playtest, then a playtest of its own for the bundler change.
 > 3. After the playtest: RFC 9457 errors in `api/` (`.spectral.yaml`'s `as-problem-json` override).
 > 4. The dance work resumes at 10-31 (2)'s next step, below.
 >
