@@ -1,23 +1,34 @@
 # Progress & Status
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-12_
 
 ## Status / next
 
 **Standards:** last compliance review 2026-11-26: mostly compliant, 3 small gaps (a `project-conventions` line behind ADR-1024, the 11-22 (3) docs uncommitted, ADR-0076 only on waed-7561); all three closed by #35 and #36 ([journal 11-26 (1)](journal/2026-11-26-1-compliance-review-and-its-fixes.md)); the 5 from 11-01 (2) are closed ([note](compliance/2026-11-26.md)). Stance review 2026-11-01, due by 2026-12-01.
 
-> ### ▶ PICK UP HERE — 2026-12-04 (1) — the dance screens pass; vite 8 merged (#32)
+> ### ▶ PICK UP HERE — 2026-12-12 (1) — the dance screens pass on vite 8
+>
+> [`journal/2026-12-12-1-the-dance-screens-pass-on-vite-8.md`](journal/2026-12-12-1-the-dance-screens-pass-on-vite-8.md).
+> The same four screens pass in desktop Chromium on vite 8.3.8. `#review2` logs 25 React unmount errors at load (drei's
+> `Html`; nothing visible breaks) and loses clicks until the scene is up, about 7 s. The minimatch advisory
+> that blocked Renovate is fixed under the new template ADR-1025 ([journal 12-12 (2)](journal/2026-12-12-2-adr-1025-and-the-minimatch-fix.md)).
+>
+> ⏳ **Next:**
+>
+> 1. Merge the ADR-1025 PR, so Renovate's queue can clear.
+> 2. Myco's grown figures in `#review2` (10-31 (2)).
+> 3. A voice run on the phone, in noise (10-30).
+>
+> ---
+>
+> ### 2026-12-04 (1) — the dance screens pass; vite 8 merged (#32)
 >
 > [`journal/2026-12-04-1-the-dance-screens-pass-and-vite-8-merges.md`](journal/2026-12-04-1-the-dance-screens-pass-and-vite-8-merges.md).
 > The dance half of the 11-01 list passes in desktop Chromium (`#review`, `#solve4`, `#review2`, `#voice-test`'s save). #32
 > merged as `e1d46dd` after `main` was merged in and cross-spawn / tar got bounded overrides for 22 advisories published since 11-30.
 > Renovate then closed #28 and auto-merged #26 as plugin-react 6.3.1 (`a8bec3f`).
 >
-> ⏳ **Next:**
->
-> 1. `pnpm install` here and restart the dev server (it was started on vite 7).
-> 2. The vite 8 playtest: the same four screens again.
-> 3. Myco's grown figures in `#review2` (10-31 (2)).
+> Its next steps (install, restart, the vite 8 playtest) are done; see 12-12 (1).
 >
 > ---
 >
