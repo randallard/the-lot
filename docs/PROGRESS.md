@@ -1,23 +1,32 @@
 # Progress & Status
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-26_
 
 ## Status / next
 
-**Standards:** last compliance review 2026-11-26: mostly compliant, 3 small gaps (a `project-conventions` line behind ADR-1024, the 11-22 (3) docs uncommitted, ADR-0076 only on waed-7561); all three closed by #35 and #36 ([journal 11-26 (1)](journal/2026-11-26-1-compliance-review-and-its-fixes.md)); the 5 from 11-01 (2) are closed ([note](compliance/2026-11-26.md)). Stance review 2026-11-01, due by 2026-12-01.
+**Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed on branch `compliance-2026-12-26` ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Still open: Spectral 6.17.1, and `auditConfig` → `audit.ignore` (template first).
 
-> ### ▶ PICK UP HERE — 2026-12-12 (1) — the dance screens pass on vite 8
+> ### ▶ PICK UP HERE — 2026-12-12 (3) — three 0.187, and every figure needs a review pass
+>
+> [`journal/2026-12-12-3-three-0-187-and-the-figure-review-pass.md`](journal/2026-12-12-3-three-0-187-and-the-figure-review-pass.md).
+> Ryan looked at Myco's grown figures: issues in all four, but not new, so the 10-31 (2) re-bakes stand. three 0.187 merged (#22).
+>
+> ⏳ **Next:**
+>
+> 1. Star Thru keyframes on ryan × 2 in `#review2`: Ryan poses and exports, then all 25 couples re-bake (10-29 (5)).
+> 2. A voice run on the phone, in noise (10-30).
+> 3. Later: a review pass over every figure and couple, starting from the 29 `it.fails` tests.
+>
+> ---
+>
+> ### 2026-12-12 (1) — the dance screens pass on vite 8
 >
 > [`journal/2026-12-12-1-the-dance-screens-pass-on-vite-8.md`](journal/2026-12-12-1-the-dance-screens-pass-on-vite-8.md).
 > The same four screens pass in desktop Chromium on vite 8.3.8. `#review2` logs 25 React unmount errors at load (drei's
 > `Html`; nothing visible breaks) and loses clicks until the scene is up, about 7 s. The minimatch advisory
 > that blocked Renovate is fixed under the new template ADR-1025 ([journal 12-12 (2)](journal/2026-12-12-2-adr-1025-and-the-minimatch-fix.md)).
 >
-> ⏳ **Next:**
->
-> 1. Merge the ADR-1025 PR, so Renovate's queue can clear.
-> 2. Myco's grown figures in `#review2` (10-31 (2)).
-> 3. A voice run on the phone, in noise (10-30).
+> Its next steps moved to 12-12 (3).
 >
 > ---
 >

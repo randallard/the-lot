@@ -5,6 +5,7 @@
   "rangeStrategy": "pin",
   "timezone": "America/Los_Angeles",
   "schedule": ["* 2-7 * * 1"],
+  "prHourlyLimit": 0,
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": ["* 2-7 * * 1"]
