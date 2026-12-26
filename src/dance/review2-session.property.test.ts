@@ -3,7 +3,7 @@
  * The example tests in `review2-session.test.ts` pin particular stories; these say what holds after
  * any sequence of the screen's actions.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { PartId } from "./pose-dials";
 import { PANEL_OPACITY_MIN, reduce, initialSession, sameMoment, SPACING, type Action, type Session } from "./review2-session";
@@ -52,8 +52,8 @@ const runs = fc.array(action, { maxLength: 60 }).map((actions) => {
 });
 
 describe("#review2's reducer, over arbitrary action sequences", () => {
-  it("the moment, the spacing and the card's opacity stay in range", () => {
-    fc.assert(fc.property(runs, ({ states }) => {
+  it("the moment, the spacing and the card's opacity stay in range", async () => {
+    await fc.assert(fc.property(runs, ({ states }) => {
       for (const s of states) {
         expect(s.t >= 0 && s.t <= 1).toBe(true);
         expect(s.spacing >= SPACING.min && s.spacing <= SPACING.max).toBe(true);
@@ -62,14 +62,14 @@ describe("#review2's reducer, over arbitrary action sequences", () => {
     }));
   });
 
-  it("the floor is never told to stand somewhere older: the seek token never goes down", () => {
-    fc.assert(fc.property(runs, ({ states }) => {
+  it("the floor is never told to stand somewhere older: the seek token never goes down", async () => {
+    await fc.assert(fc.property(runs, ({ states }) => {
       states.forEach((s, i) => { if (i > 0) expect(s.seekToken).toBeGreaterThanOrEqual(states[i - 1]?.seekToken ?? 0); });
     }));
   });
 
-  it("unkept edits are never carried while playing, or into another timeline", () => {
-    fc.assert(fc.property(runs, ({ states }) => {
+  it("unkept edits are never carried while playing, or into another timeline", async () => {
+    await fc.assert(fc.property(runs, ({ states }) => {
       for (const s of states) {
         if (s.edits === null) continue;
         expect(s.playing).toBe(false);
@@ -78,20 +78,20 @@ describe("#review2's reducer, over arbitrary action sequences", () => {
     }));
   });
 
-  it("unkept edits belong to the moment the playhead is on", () => {
-    fc.assert(fc.property(runs, ({ states }) => {
+  it("unkept edits belong to the moment the playhead is on", async () => {
+    await fc.assert(fc.property(runs, ({ states }) => {
       for (const s of states) if (s.edits !== null) expect(sameMoment(s.edits.at, s.t)).toBe(true);
     }));
   });
 
-  it("only the turned loop's own switch turns a loop round", () => {
-    fc.assert(fc.property(runs, ({ states }) => {
+  it("only the turned loop's own switch turns a loop round", async () => {
+    await fc.assert(fc.property(runs, ({ states }) => {
       for (const s of states) if (s.turned) expect(s.turnAround).toBe(true);
     }));
   });
 
-  it("every couple on the floor has a place, and a notice's counter only goes up", () => {
-    fc.assert(fc.property(runs, ({ states }) => {
+  it("every couple on the floor has a place, and a notice's counter only goes up", async () => {
+    await fc.assert(fc.property(runs, ({ states }) => {
       let n = 0;
       for (const s of states) {
         for (const c of s.couples) expect(s.layout[c]).toBeDefined();

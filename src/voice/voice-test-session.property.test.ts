@@ -3,7 +3,7 @@
  * ADR-0065). Times only move forward, as `performance.now()` does; everything else is arbitrary:
  * modes, chains, floor resets, clears, and results built from call names, sound-alikes and noise.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { FORMATIONS } from "square-one";
 import { VOICE_CALLS } from "./call-vocabulary";
@@ -75,8 +75,8 @@ const sessions = fc.array(fc.tuple(step, fc.integer({ min: 0, max: 2000 })), { m
 const valuesOf = (o: object): unknown[] => Object.values(o);
 
 describe("the voice test's reducer, over arbitrary action sequences", () => {
-  it("every call it names is a known call, named no later than the latest result", () => {
-    fc.assert(fc.property(sessions, ({ states }) => {
+  it("every call it names is a known call, named no later than the latest result", async () => {
+    await fc.assert(fc.property(sessions, ({ states }) => {
       for (const s of states) {
         const latest = s.now.results[s.now.results.length - 1]?.at ?? Infinity;
         for (const n of s.now.named) {
@@ -94,8 +94,8 @@ describe("the voice test's reducer, over arbitrary action sequences", () => {
     }));
   });
 
-  it("a result that only adds calls never moves one already named", () => {
-    fc.assert(fc.property(sessions, ({ states, actions }) => {
+  it("a result that only adds calls never moves one already named", async () => {
+    await fc.assert(fc.property(sessions, ({ states, actions }) => {
       actions.forEach((a, i) => {
         const before = states[i]?.now.named ?? [];
         const after = states[i + 1];
@@ -109,8 +109,8 @@ describe("the voice test's reducer, over arbitrary action sequences", () => {
     }));
   });
 
-  it("the floor is always null or a non-empty set of known formations", () => {
-    fc.assert(fc.property(sessions, ({ states }) => {
+  it("the floor is always null or a non-empty set of known formations", async () => {
+    await fc.assert(fc.property(sessions, ({ states }) => {
       for (const s of states) {
         if (s.floor === null) continue;
         expect(s.floor.length).toBeGreaterThan(0);
@@ -119,8 +119,8 @@ describe("the voice test's reducer, over arbitrary action sequences", () => {
     }));
   });
 
-  it("only free mode moves the floor, and only on a final result", () => {
-    fc.assert(fc.property(sessions, ({ states, actions }) => {
+  it("only free mode moves the floor, and only on a final result", async () => {
+    await fc.assert(fc.property(sessions, ({ states, actions }) => {
       actions.forEach((a, i) => {
         const before = states[i];
         const after = states[i + 1];
@@ -131,8 +131,8 @@ describe("the voice test's reducer, over arbitrary action sequences", () => {
     }));
   });
 
-  it("trials are only ever added one at a time, and only clear removes them", () => {
-    fc.assert(fc.property(sessions, ({ states, actions }) => {
+  it("trials are only ever added one at a time, and only clear removes them", async () => {
+    await fc.assert(fc.property(sessions, ({ states, actions }) => {
       actions.forEach((a, i) => {
         const n0 = states[i]?.trials.length ?? 0;
         const n1 = states[i + 1]?.trials.length ?? 0;
@@ -143,8 +143,8 @@ describe("the voice test's reducer, over arbitrary action sequences", () => {
     }));
   });
 
-  it("a trial is a chain trial exactly when it was said in chain mode with a chain shown", () => {
-    fc.assert(fc.property(sessions, ({ states }) => {
+  it("a trial is a chain trial exactly when it was said in chain mode with a chain shown", async () => {
+    await fc.assert(fc.property(sessions, ({ states }) => {
       states.forEach((s, i) => {
         const before = states[i - 1];
         if (before === undefined || s.trials.length !== before.trials.length + 1) return;
@@ -156,8 +156,8 @@ describe("the voice test's reducer, over arbitrary action sequences", () => {
     }));
   });
 
-  it("every trial keeps its results, in time order, ending with the final that closed it", () => {
-    fc.assert(fc.property(sessions, ({ states }) => {
+  it("every trial keeps its results, in time order, ending with the final that closed it", async () => {
+    await fc.assert(fc.property(sessions, ({ states }) => {
       for (const s of states) {
         for (const t of s.trials) {
           expect(t.results.length).toBeGreaterThan(0);
@@ -168,8 +168,8 @@ describe("the voice test's reducer, over arbitrary action sequences", () => {
     }));
   });
 
-  it("segments are well formed: each ends after it starts, and only the last can be open", () => {
-    fc.assert(fc.property(sessions, ({ states }) => {
+  it("segments are well formed: each ends after it starts, and only the last can be open", async () => {
+    await fc.assert(fc.property(sessions, ({ states }) => {
       for (const s of states) {
         for (const segs of [s.now.segments, ...s.trials.map((t) => t.segments)]) {
           segs.forEach((g, k) => {
@@ -181,8 +181,8 @@ describe("the voice test's reducer, over arbitrary action sequences", () => {
     }));
   });
 
-  it("the beat rate stays a positive number, and the summaries never produce NaN", () => {
-    fc.assert(fc.property(sessions, ({ states }) => {
+  it("the beat rate stays a positive number, and the summaries never produce NaN", async () => {
+    await fc.assert(fc.property(sessions, ({ states }) => {
       for (const s of states) {
         expect(Number.isFinite(s.bpm) && s.bpm > 0).toBe(true);
         const nums = [...valuesOf(summarise(s)), ...valuesOf(summariseChains(s))].flatMap((v) =>

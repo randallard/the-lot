@@ -171,4 +171,11 @@ describe("the posing session", () => {
     const s = run({ type: "play" }, { type: "nudge", key: "hand.width", by: 5, base: 10, min: 0, max: 300 }, { type: "edit", key: "head.yaw", value: 1 });
     expect(s.edits).toBeNull();
   });
+
+  it("a loop that lands after a pause leaves unkept edits behind, as a seek does (found by the property tests, 12-26)", () => {
+    const s = run({ type: "step", dir: 1, from: 0 }, { type: "nudge", key: "head.yaw", by: 0.5, base: 0, min: -1, max: 1 }, { type: "loop" });
+    expect(s.t).toBe(0);
+    expect(s.edits).toBeNull();
+    expect(s.notice?.text).toContain("not kept");
+  });
 });
