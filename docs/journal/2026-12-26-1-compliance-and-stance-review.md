@@ -19,3 +19,9 @@ now"*. All three are closed on the `compliance-2026-12-26` branch:
 Ryan, on the stance review's Renovate finding: *"Yes"* to the recommendation. [ADR-0078](../adr/0078-renovate-opens-every-waiting-pr-in-its-window.md)
 sets `prHourlyLimit: 0` in `renovate.json`, and ADR-0077's window stands. The first Monday after the merge
 (2026-12-28) should open the waiting PRs, up to ten. Check the Dependency Dashboard after it.
+
+**Spectral 6.17.0 → 6.17.1** (the stance review's finding 4), on the same branch. The release's
+`spectral-linux-x64` digest from the GitHub API, `0196c722…60bb35`, matches a local `sha256sum` of the
+download, and 6.17.1 lints `openapi.yaml` clean with `--fail-severity=warn`. Published 2026-11-06, so well past
+the one-day gate. This is also the downstream proof the template's mirror procedure waits for before it
+bumps its own Spectral pin (template-propagation, 12-16).
