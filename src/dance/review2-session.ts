@@ -228,7 +228,10 @@ export function reduce(s: Session, a: Action): Session {
       // The floor is already standing at `at`, so no seek.
       return s.playing ? { ...s, playing: false, t: clamp01(a.at) } : s;
     case "loop":
-      return { ...s, t: 0, seekToken: s.seekToken + 1 };
+      // Dispatched 250ms after the floor reaches the end. A pause and a dial change can land in
+      // that gap, so the jump back to 0 leaves unkept edits the way a seek does (found by the
+      // property tests, 2026-12-26).
+      return { ...s, ...leave(s, 0, s.scope), t: 0, seekToken: s.seekToken + 1 };
     case "wrapped":
       return s.turnAround ? { ...s, turned: !s.turned } : s;
     // Dials are for a paused floor (the screen disables them while playing). A Shift+arrow width

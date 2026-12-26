@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { MIN_SEGMENT_MS, VAD_START, vadStep, type VadEvent } from "./vad";
 
@@ -84,8 +84,8 @@ describe("🧪 vad: where speech starts and ends, in noise (10-30 (12))", () => 
     expect(segments(after).some((s) => s.start >= 92000 && s.start <= 92100)).toBe(true);
   });
 
-  it("over any levels, events alternate start/end, each segment lasts the minimum, and times move forward", () => {
-    fc.assert(fc.property(fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { maxLength: 400 }), (levels) => {
+  it("over any levels, events alternate start/end, each segment lasts the minimum, and times move forward", async () => {
+    await fc.assert(fc.property(fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { maxLength: 400 }), (levels) => {
       let s = VAD_START;
       const events: VadEvent[] = [];
       levels.forEach((level, i) => { const r = vadStep(s, level, i * DT); s = r.state; events.push(...r.events); });
