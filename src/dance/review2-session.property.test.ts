@@ -30,6 +30,8 @@ const action: fc.Arbitrary<Action> = fc.oneof(
   fc.record({ dancer: fc.integer({ min: 0, max: 1 }), part: fc.constantFrom(...PARTS) }).map((selected): Action => ({ type: "select", selected })),
   fc.option(fc.double({ min: 0, max: 1, noNaN: true }), { nil: null }).map((at): Action => ({ type: "openFrame", at })),
   num.map((value): Action => ({ type: "panelOpacity", value })),
+  fc.constantFrom("couple", "view", "frame", null).map((to): Action => ({ type: "sheet", to })),
+  fc.nat({ max: 50 }).map((count): Action => ({ type: "sent", count })),
   fc.boolean().map((on): Action => ({ type: "setEverything", on })),
   fc.constantFrom("solver", "keyframes").map((mode): Action => ({ type: "setMode", mode })),
   fc.boolean().map((on): Action => ({ type: "handsOnArc", on })),
@@ -111,7 +113,7 @@ describe("#review2's reducer, over arbitrary action sequences", () => {
         expect(back.playing).toBe(false);
         expect(back.t).toBeCloseTo(s.playing ? clock : s.t, 12);
         expect(back.edits?.values).toEqual(s.edits?.scope === s.scope ? s.edits.values : undefined);
-        for (const k of ["mode", "baked", "accommodation", "allCouples", "handsOnArc", "turnAround", "turned", "spacing", "drawerOpen", "everything", "muted", "selected"] as const) expect(back[k]).toEqual(s[k]);
+        for (const k of ["mode", "baked", "accommodation", "allCouples", "handsOnArc", "turnAround", "turned", "spacing", "drawerOpen", "everything", "muted", "selected", "sheet", "sentCount"] as const) expect(back[k]).toEqual(s[k]);
       }
     }));
   });

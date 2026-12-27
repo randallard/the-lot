@@ -48,6 +48,8 @@ export interface Edits {
   readonly values: Readonly<Record<DialKey, number | null>>;
 }
 
+export type Sheet = "couple" | "view" | "frame";
+
 export interface Session {
   /** The moment, 0–1. While playing this is where play started; the floor's clock is ahead of it. */
   readonly t: number;
@@ -67,6 +69,10 @@ export interface Session {
   /** How opaque the body-part card is, 0.15–1, to see the dancer through it (10-28). */
   readonly panelOpacity: number;
   readonly openFrame: number | null;
+  /** What's open over the phone's controls (Review2Phone.tsx); null shows the body strip. */
+  readonly sheet: Sheet | null;
+  /** How many events the dev machine had at the last send from this tab, so the phone can say what's new. */
+  readonly sentCount: number;
   readonly everything: boolean;
   readonly mode: "solver" | "keyframes";
   /**
@@ -138,6 +144,8 @@ export type Action =
   | { readonly type: "select"; readonly selected: Selected; readonly anchor?: Anchor }
   | { readonly type: "closePart" }
   | { readonly type: "openFrame"; readonly at: number | null }
+  | { readonly type: "sheet"; readonly to: Sheet | null }
+  | { readonly type: "sent"; readonly count: number }
   | { readonly type: "toggleDrawer" }
   | { readonly type: "toggleTop" }
   | { readonly type: "panelOpacity"; readonly value: number }
@@ -163,7 +171,7 @@ export function initialSession(scope: string, loaded: string, couples: readonly 
   return {
     t: 0, playing: false, seekToken: 0, scope, loaded,
     edits: null, selected: null, anchor: null, drawerOpen: false, topOpen: true, panelOpacity: 1,
-    openFrame: null, everything: false, mode: "solver", handsOnArc: true, accommodation: "coin", baked: true, allCouples: true, turnAround: true, turned: false, notice: null,
+    openFrame: null, sheet: null, sentCount: 0, everything: false, mode: "solver", handsOnArc: true, accommodation: "coin", baked: true, allCouples: true, turnAround: true, turned: false, notice: null,
     couples, layout: couples.length === 0 ? {} : initialLayout(couples, focus), spacing: SPACING.initial,
     muted: {},
   };
@@ -179,7 +187,7 @@ export function initialSession(scope: string, loaded: string, couples: readonly 
 export function snapshotSession(s: Session, at: number) {
   return {
     t: s.playing ? clamp01(at) : s.t, scope: s.scope, loaded: s.loaded, edits: s.edits, selected: s.selected,
-    drawerOpen: s.drawerOpen, openFrame: s.openFrame, everything: s.everything, mode: s.mode, handsOnArc: s.handsOnArc,
+    drawerOpen: s.drawerOpen, openFrame: s.openFrame, sheet: s.sheet, sentCount: s.sentCount, everything: s.everything, mode: s.mode, handsOnArc: s.handsOnArc,
     accommodation: s.accommodation, baked: s.baked, allCouples: s.allCouples, turnAround: s.turnAround, turned: s.turned,
     spacing: s.spacing, muted: s.muted,
   };
@@ -214,6 +222,8 @@ export function restoreSession(fresh: Session, raw: unknown): Session {
     selected: sameFloor && isRecord(sel) && isNumber(sel.dancer) && typeof sel.part === "string" && isPartId(sel.part) ? { dancer: sel.dancer, part: sel.part } : null,
     drawerOpen: flag(raw.drawerOpen, fresh.drawerOpen),
     openFrame: raw.scope === fresh.scope && isNumber(raw.openFrame) ? raw.openFrame : null,
+    sheet: raw.sheet === "couple" || raw.sheet === "view" || raw.sheet === "frame" ? raw.sheet : null,
+    sentCount: isNumber(raw.sentCount) && raw.sentCount >= 0 ? raw.sentCount : 0,
     everything: flag(raw.everything, fresh.everything),
     mode: raw.mode === "solver" || raw.mode === "keyframes" ? raw.mode : fresh.mode,
     handsOnArc: flag(raw.handsOnArc, fresh.handsOnArc),
@@ -305,11 +315,15 @@ export function reduce(s: Session, a: Action): Session {
     case "kept":
       return { ...s, edits: null, openFrame: a.at };
     case "select":
-      return { ...s, selected: a.selected, anchor: a.anchor ?? s.anchor };
+      return { ...s, selected: a.selected, anchor: a.anchor ?? s.anchor, sheet: null };
     case "closePart":
       return { ...s, selected: null };
     case "openFrame":
       return { ...s, openFrame: a.at };
+    case "sheet":
+      return { ...s, sheet: a.to };
+    case "sent":
+      return { ...s, sentCount: Math.max(0, a.count) };
     case "toggleDrawer":
       return { ...s, drawerOpen: !s.drawerOpen };
     case "toggleTop":
@@ -337,7 +351,7 @@ export function reduce(s: Session, a: Action): Session {
     case "dismissNotice":
       return s.notice?.n === a.n ? { ...s, notice: null } : s;
     case "escape":
-      return { ...s, selected: null, openFrame: null };
+      return { ...s, selected: null, openFrame: null, sheet: null };
   }
 }
 
