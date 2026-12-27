@@ -2,7 +2,7 @@
 # .github/workflows/ci.yml, which fails on *any* vulnerability — severity is not a
 # threshold there, unlike `pnpm audit --audit-level=high`).
 #
-# This file exists because pnpm-workspace.yaml's `auditConfig.ignoreGhsas` governs
+# This file exists because pnpm-workspace.yaml's `audit.ignore` governs
 # `pnpm audit` and nothing else. Two scanners, two config formats, one posture — keep
 # them in sync. Deleting this file to "keep one ignore in one place" is what took the
 # osv-scan job red from 2026-07-26 to 2026-07-29 without anything reporting it.

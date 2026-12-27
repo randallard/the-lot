@@ -174,6 +174,7 @@ Copy [`TEMPLATE.md`](TEMPLATE.md).
 | [0075](0075-react-hooks-7-1-and-the-wider-ref-boundary.md) | react-hooks is pinned at 7.1.1 for ESLint 10, and its new findings are excepted by file | Accepted |
 | [0076](0076-a-daily-check-of-the-live-services.md) | A daily check of the live services a player touches, with agents asked to play | Accepted |
 | [0077](0077-renovate-stays-off-the-vercel-build-quota.md) | Renovate stays off the Vercel build quota: no previews for its branches, and it runs on Monday mornings | Accepted |
+| [0078](0078-renovate-opens-every-waiting-pr-in-its-window.md) | Renovate opens every waiting PR in its Monday window, with no hourly limit | Accepted |
 | [1000](1000-template-standards-adrs-are-inherited.md) | Template standards ADRs are inherited, numbered 1000 and up | Accepted |
 | [1001](1001-project-conventions-is-the-canonical-standard.md) | project-conventions is the canonical provable-code standard | Accepted |
 | [1002](1002-provable-is-a-four-rung-ladder.md) | "Provable" means a four-rung ladder, and a project claims only the rungs CI enforces | Accepted |
@@ -200,6 +201,17 @@ Copy [`TEMPLATE.md`](TEMPLATE.md).
 | [1023](1023-routine-renovate-updates-merge-themselves.md) | Routine Renovate updates merge themselves once CI passes; majors stay manual | Accepted |
 | [1024](1024-the-template-ships-an-explicit-deny-toml.md) | The template ships an explicit `deny.toml`, and unmaintained crates are checked across the whole graph | Accepted |
 | [1025](1025-security-fixes-wait-out-the-age-gate-by-default.md) | A security fix waits out the one-day age gate unless we're exposed and it's urgent | Accepted |
+| [1026](1026-python-is-a-supported-language-run-through-uv.md) | Python is a supported language, always run through uv | Accepted |
+| [1027](1027-python-strictness-bar-basedpyright-strict-and-ruff.md) | The Python strictness bar is basedpyright strict, ruff and ruff format, with no warnings | Accepted |
+| [1028](1028-python-strictness-extras-offered-at-project-start.md) | Python's strictness extras are offered at every project start | Accepted |
+| [1029](1029-python-line-requires-python-and-python-version-move-together.md) | CI, `.python-version` and the `requires-python` floor share the newest stable Python line | Accepted |
+| [1030](1030-uv-installs-locked-and-new-releases-wait-one-day.md) | uv installs are locked in CI, and new releases wait one day, set explicitly in `pyproject.toml` | Accepted |
+| [1031](1031-source-builds-are-the-python-attack-surface.md) | Source builds are Python's install-script surface, so uv installs wheels only | Accepted |
+| [1032](1032-python-advisories-are-checked-by-pip-audit-and-osv-scanner.md) | Python advisories are checked by pip-audit and OSV-Scanner, and every ignore is written in both | Accepted |
+| [1033](1033-pypi-trusted-publishing-from-a-protected-environment.md) | Publishing to PyPI uses trusted publishing from a protected environment, never a token | Accepted |
+| [1034](1034-provable-lite-has-a-python-form.md) | provable-lite has a Python form, and symbolic search strengthens rung 3 without reaching rung 4 | Accepted |
+| [1035](1035-python-logic-beyond-provable-lite-moves-to-a-rust-core.md) | Python logic that needs more than provable-lite moves into a Rust core | Accepted |
+| [1036](1036-no-behaviour-analysing-dependency-scanner-yet.md) | No behaviour-analysing dependency scanner yet; revisit when a compromise reaches a version range in use | Accepted |
 
 ## Decisions this repo inherits
 
