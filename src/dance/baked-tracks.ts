@@ -223,7 +223,56 @@ const nth = <T>(a: readonly T[], i: number): T => {
   return x;
 };
 
-/** The pose at `t` (0–1 of the call): linear between keyframes, held past either end. */
+const R = Math.PI / 180;
+
+/**
+ * An arm between two solved samples: the elbow swings the short way from one to the other, and the
+ * hand goes straight. Written over `out`, which has the angles blended one by one.
+ *
+ * Blending (raise, toward) separately is wrong near straight up, where a small swing is a large change
+ * in both: the elbow went the long way round and took the hand with it, up to 19 cm off the hold
+ * between two samples that were each right (Ryan, 2026-12-26: sprout → ember's Star Thru, *"her hand
+ * does a full rotation around his"*). 29 of the 177 bakes strayed more than 3 cm.
+ */
+function mixArm(out: Record<DialKey, number>, a: Readonly<Record<DialKey, number>>, b: Readonly<Record<DialKey, number>>, u: number, d: 0 | 1, side: "left" | "right"): void {
+  const upper = `${String(d)}.upper-arm-${side}`;
+  const fore = `${String(d)}.forearm-${side}`;
+  const read = (v: Readonly<Record<DialKey, number>>) => {
+    const raise = v[`${upper}.raise`], toward = v[`${upper}.toward`], ulen = v[`${upper}.length`];
+    const pitch = v[`${fore}.pitch`], heading = v[`${fore}.heading`], flen = v[`${fore}.length`];
+    if (raise === undefined || toward === undefined || ulen === undefined || pitch === undefined || heading === undefined || flen === undefined) return null;
+    const sr = Math.sin(raise * R), cp = Math.cos(pitch * R);
+    const ux = sr * Math.sin(toward * R), uy = -Math.cos(raise * R), uz = sr * Math.cos(toward * R);
+    return {
+      ux, uy, uz, ulen,
+      hx: ux * ulen + cp * Math.sin(heading * R) * flen,
+      hy: uy * ulen + Math.sin(pitch * R) * flen,
+      hz: uz * ulen + cp * Math.cos(heading * R) * flen,
+    };
+  };
+  const p = read(a);
+  const q = read(b);
+  if (p === null || q === null) return;
+  const w = Math.acos(Math.min(1, Math.max(-1, p.ux * q.ux + p.uy * q.uy + p.uz * q.uz)));
+  // Opposite ways has no short way round; the angles' own blend is as good as any.
+  if (w > Math.PI - 1e-3) return;
+  const kp = w < 1e-6 ? 1 - u : Math.sin((1 - u) * w) / Math.sin(w);
+  const kq = w < 1e-6 ? u : Math.sin(u * w) / Math.sin(w);
+  const ulen = p.ulen + (q.ulen - p.ulen) * u;
+  const x = p.ux * kp + q.ux * kq, y = p.uy * kp + q.uy * kq, z = p.uz * kp + q.uz * kq;
+  const fx = p.hx + (q.hx - p.hx) * u - x * ulen;
+  const fy = p.hy + (q.hy - p.hy) * u - y * ulen;
+  const fz = p.hz + (q.hz - p.hz) * u - z * ulen;
+  const flen = Math.hypot(fx, fy, fz);
+  if (flen < 1e-6) return;
+  out[`${upper}.raise`] = Math.atan2(Math.hypot(x, z), -y) / R;
+  out[`${upper}.toward`] = Math.atan2(x, z) / R;
+  out[`${fore}.pitch`] = Math.atan2(fy, Math.hypot(fx, fz)) / R;
+  out[`${fore}.heading`] = Math.atan2(fx, fz) / R;
+  out[`${fore}.length`] = flen;
+}
+
+/** The pose at `t` (0–1 of the call): linear between keyframes ({@link mixArm} for the arms), held past either end. */
 export function sampleBaked(track: BakedTrack, t: number): Record<DialKey, number> {
   const ks = track.keyframes;
   const first = nth(ks, 0);
@@ -235,7 +284,10 @@ export function sampleBaked(track: BakedTrack, t: number): Record<DialKey, numbe
   const a = nth(ks, i);
   const b = nth(ks, i + 1);
   const span = b.t - a.t;
-  return mixPoses(a.values, b.values, span <= 1e-9 ? 0 : (t - a.t) / span);
+  const u = span <= 1e-9 ? 0 : (t - a.t) / span;
+  const out = mixPoses(a.values, b.values, u);
+  for (const d of [0, 1] as const) for (const side of ["left", "right"] as const) mixArm(out, a.values, b.values, u, d, side);
+  return out;
 }
 
 /**

@@ -24,6 +24,7 @@ import { getBodyShape } from "../../src/services/body-shapes";
 import { BAKE_FORMAT, bodyPrint, relativeKeyframes, REVIEW2_SIZING, type BakedTrack } from "../../src/dance/baked-tracks";
 import { figurePaths } from "../../src/dance/engine-paths";
 import { fromBundle, lockedBehind, pairingTimeline, reduce, timelinesOf } from "../../src/dance/pose-events";
+import { steadyHold } from "../../src/dance/steady-hold";
 import { bodyOf, metrics, SCHEDULE, solveBest, targetsFromKeyframes, toDials, WEIGHTS } from "../../src/dance/whole-move";
 import { starThruMove } from "../../src/dance/whole-move-star-thru";
 
@@ -57,9 +58,12 @@ if (targetsFile !== undefined) {
 const { targets, unused } = targetsFromKeyframes(his, paths.beau.length);
 const { move, path, start } = starThruMove(paths, bodies, targets);
 const r = solveBest({ ...move, frames: start }, { weights }, tries);
-const m = metrics(move, r.frames, path);
-const n = r.frames.length;
-const absolute = r.frames.map((f, i) => ({ t: Math.round((i / (n - 1)) * 1000) / 1000, values: { ...toDials(f[0], 0), ...toDials(f[1], 1) } }));
+// The solve doesn't say which side of his hand hers is on, so it can circle: `steadyHold` (12-26).
+const joined = move.holds.find((h) => (h.weight ?? 1) >= 1);
+const frames = joined === undefined ? r.frames : steadyHold(r.frames, bodies, joined);
+const m = metrics(move, frames, path);
+const n = frames.length;
+const absolute = frames.map((f, i) => ({ t: Math.round((i / (n - 1)) * 1000) / 1000, values: { ...toDials(f[0], 0), ...toDials(f[1], 1) } }));
 const bake: BakedTrack = {
   format: BAKE_FORMAT,
   version: 1,

@@ -1,0 +1,154 @@
+/* #review2 on a phone held upright. Beau and belle are the floor's own two colours (DanceFloor DEBUG_COLORS). */
+.r2p {
+  --ink: #1c2530;
+  --quiet: #5c6773;
+  --rail: #e4e8ed;
+  --beau: #e2725b;
+  --belle: #5b8ce2;
+  --keep: #ffc247;
+  --own: #b8420f;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 78dvh;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.r2p > * { flex-shrink: 0; }
+.r2p button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--rail);
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.r2p button:disabled { color: #8a939d; }
+.r2p button:active:not(:disabled) { filter: brightness(0.92); }
+.r2p :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.r2p h2, .r2p h3, .r2p p { margin: 0; }
+.r2p h2 { font-size: 17px; font-weight: 650; }
+.r2p h3 { margin: 6px 0 -2px; font-size: 14px; font-weight: 600; color: var(--quiet); }
+.r2p small { font-size: 12px; color: var(--quiet); }
+.r2p header { display: flex; align-items: center; gap: 10px; }
+.r2p header small { flex: 1; }
+.r2p .r2p-close { margin-left: auto; background: none; font-size: 22px; }
+
+.r2p-scroll { overflow-y: auto; overscroll-behavior: contain; }
+.r2p-dials .r2p-scroll { max-height: 138px; }
+.r2p .r2p-sheet { display: flex; flex-direction: column; min-height: 0; flex-shrink: 1; }
+.r2p-sheet .r2p-scroll { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.r2p-sheet .r2p-scroll > * { flex-shrink: 0; }
+
+/* A dial is a wheel seen edge on: the ticks move with the thumb, the value stays put over them. */
+.r2p-dial { display: grid; grid-template-columns: 92px 1fr 44px; align-items: center; gap: 6px; min-height: 46px; }
+.r2p-dial-name { font-size: 14px; }
+.r2p-wheel {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  border-radius: 6px;
+  background: linear-gradient(to right, #b3bcc6 1px, transparent 1px) 50% 0 / 18px 100% var(--rail);
+  touch-action: pan-y;
+  cursor: ew-resize;
+}
+.r2p-wheel[aria-disabled="true"] { opacity: 0.5; }
+.r2p-wheel output { min-width: 62px; padding: 3px 8px; border-radius: 5px; background: #fff; color: var(--quiet); text-align: center; pointer-events: none; }
+.is-set .r2p-wheel output { background: var(--keep); color: var(--ink); font-weight: 650; }
+.r2p .r2p-reset { padding: 0; background: none; font-size: 20px; }
+.r2p .r2p-reset:disabled { visibility: hidden; }
+
+/* The strip: one dancer, hand to hand. */
+.r2p-body.is-beau { --who: var(--beau); }
+.r2p-body.is-belle { --who: var(--belle); }
+.r2p-who { display: flex; gap: 6px; margin-bottom: 6px; }
+.r2p .r2p-who button { flex: 1; min-width: 0; padding: 0 6px; font-size: 14px; }
+.r2p .r2p-who button.is-beau[aria-pressed="true"] { background: var(--beau); font-weight: 650; }
+.r2p .r2p-who button.is-belle[aria-pressed="true"] { background: var(--belle); font-weight: 650; }
+.r2p-strip { display: flex; align-items: center; gap: 2px; height: 56px; }
+.r2p .r2p-strip button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border-radius: 4px;
+  background: var(--who);
+  font-size: 11px;
+}
+.r2p .r2p-strip .is-hand { border-radius: 22px; line-height: 1.05; }
+.r2p .r2p-strip .is-forearm { flex-grow: 1.25; }
+.r2p .r2p-strip .is-head { height: 56px; border-radius: 28px; }
+.r2p .r2p-strip .is-torso { height: 56px; border-radius: 14px; }
+/* Not drawn on the floor, so only outlined here. */
+.r2p .r2p-strip .is-upper-arm { background: color-mix(in srgb, var(--who) 28%, #fff); box-shadow: inset 0 0 0 2px var(--who); }
+.r2p .r2p-strip button[aria-pressed="true"] { background: var(--ink); box-shadow: none; color: #fff; font-weight: 650; }
+.r2p-strip i { position: absolute; top: 1px; font-size: 10px; font-style: normal; }
+.r2p-strip button[aria-pressed="true"] i { color: var(--keep); }
+
+.r2p-caption { display: flex; align-items: center; justify-content: space-between; height: 26px; font-size: 13px; color: var(--quiet); }
+.r2p .r2p-caption button { min-height: 32px; padding: 0 4px; background: none; color: var(--ink); font-size: 13px; font-weight: 600; }
+.r2p-rail { position: relative; height: 46px; margin: 0 8px; background: var(--rail); box-shadow: -8px 0 0 var(--rail), 8px 0 0 var(--rail); touch-action: none; cursor: pointer; }
+.r2p-rail > * { position: absolute; transform: translateX(-50%); pointer-events: none; }
+.r2p-beat { bottom: 1px; font-size: 11px; color: var(--quiet); }
+.r2p-mark { top: 0; width: 2px; height: 9px; background: var(--quiet); }
+.r2p-frame { top: 13px; width: 13px; height: 13px; box-sizing: border-box; background: var(--quiet); transform: translateX(-50%) rotate(45deg) !important; }
+.r2p-frame.is-own { background: var(--own); }
+.r2p-frame.is-hidden { background: none; border: 1.5px solid var(--quiet); }
+.r2p-head { top: -4px; bottom: -4px; width: 3px; border-radius: 2px; background: var(--ink); }
+
+.r2p-transport { display: flex; align-items: center; gap: 6px; }
+.r2p .r2p-transport button { height: 50px; }
+.r2p .r2p-play { width: 68px; padding: 0; font-weight: 600; }
+.r2p-read { flex: 1; text-align: center; font-size: 17px; font-weight: 600; }
+.r2p .r2p-keep { width: 126px; padding: 0; font-weight: 650; }
+.r2p .r2p-keep.has-edits { background: var(--keep); }
+
+.r2p-nav { display: flex; gap: 6px; }
+.r2p .r2p-nav button { background: none; box-shadow: inset 0 0 0 1px #c6ced6; }
+.r2p .r2p-nav button[aria-expanded="true"] { background: var(--ink); color: #fff; }
+.r2p-nav button[aria-expanded="true"] small { color: #cdd5dd; }
+.r2p .r2p-nav .has-unsent { background: var(--keep); box-shadow: none; font-weight: 650; }
+.r2p .r2p-couple { display: flex; flex: 1; flex-direction: column; justify-content: center; min-width: 0; text-align: left; line-height: 1.2; }
+.r2p-couple b, .r2p-couple small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r2p-couple b { font-weight: 650; }
+.r2p-nav button[aria-expanded="false"] small.is-only { color: var(--own); }
+
+.r2p select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid #c6ced6; border-radius: 8px; background: #fff; color: inherit; font: inherit; font-size: 16px; }
+.r2p-grid { width: 100%; border-spacing: 3px; table-layout: fixed; }
+.r2p-grid th, .r2p-grid td { padding: 0; }
+.r2p-grid th { overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; }
+.r2p-grid tbody th { text-align: left; }
+.r2p .r2p-grid button { display: block; width: 100%; padding: 0; font-weight: 700; }
+.r2p .r2p-grid .is-custom { color: var(--own); }
+.r2p .r2p-grid .is-stale { background: #fbdcd3; color: #8f2410; }
+.r2p .r2p-grid .is-locked { background: #d5ecdd; color: #1d5a36; }
+.r2p .r2p-grid button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ink); }
+.r2p-key { font-size: 12px; color: var(--quiet); }
+.r2p-pick, .r2p-row { display: flex; gap: 6px; }
+.r2p-row { flex-wrap: wrap; }
+.r2p-pick button, .r2p-row button { flex: 1; }
+.r2p-row button::first-letter { text-transform: uppercase; }
+.r2p .r2p-pick button[aria-pressed="true"] { background: var(--ink); color: #fff; font-weight: 600; }
+.r2p-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.r2p-switch b { display: block; font-weight: 500; }
+.r2p-switch input { width: 26px; height: 26px; accent-color: var(--ink); }
+.r2p ul { margin: 0; padding: 0; list-style: none; }
+.r2p li { display: flex; align-items: center; justify-content: space-between; min-height: 42px; }
+.r2p li small { display: block; }
+.r2p .r2p-warn { color: #a12a14; font-size: 13px; font-weight: 600; }

@@ -61,6 +61,8 @@ import {
 } from "./pose-events";
 import { downloadText, openPoseStore, type PoseStore } from "./pose-store";
 import { toWorld, type Coord } from "./couple-disk";
+import { PhoneControls } from "./Review2Phone";
+import { usePhonePortrait } from "./use-phone-portrait";
 import {
   editsHere,
   initialSession,
@@ -332,7 +334,7 @@ function setOpacity(root: THREE.Object3D, opacity: number): void {
  * glides there; a long one fades the couple out where it was and back in where it's going. A
  * change of **spacing** moves it straight there, because nobody changed places.
  */
-function CoupleSlot({ id, coord, spacing, shown, turned, children }: { id: string; coord: Coord; spacing: number; shown: boolean; turned: boolean; children: ReactNode }) {
+function CoupleSlot({ id, coord, spacing, shown, named, turned, children }: { id: string; coord: Coord; spacing: number; shown: boolean; named: boolean; turned: boolean; children: ReactNode }) {
   const group = useRef<THREE.Group>(null);
   const label = useRef<HTMLDivElement>(null);
   const drawnAt = useRef<Coord>(coord);
@@ -373,7 +375,7 @@ function CoupleSlot({ id, coord, spacing, shown, turned, children }: { id: strin
       {/* The couple stand centred on the slot, so half a turn here is exactly where a turn-under left them. */}
       <group rotation={[0, turned ? Math.PI : 0, 0]}>{children}</group>
       <Html position={[0, 2.5, 0]} center style={{ pointerEvents: "none" }} zIndexRange={[1, 0]}>
-        <div ref={label} style={{ display: shown ? undefined : "none", fontSize: 11, color: "#444", background: "rgba(255,255,255,0.75)", padding: "1px 5px", borderRadius: 4, whiteSpace: "nowrap" }}>
+        <div ref={label} style={{ display: shown && named ? undefined : "none", fontSize: 11, color: "#444", background: "rgba(255,255,255,0.75)", padding: "1px 5px", borderRadius: 4, whiteSpace: "nowrap" }}>
           {id.replace("-", " → ")}
         </div>
       </Html>
@@ -423,6 +425,41 @@ function RememberCamera() {
   return null;
 }
 
+/**
+ * Lights the open part on the focus couple. Looked up every frame, because a new pairing, figure or
+ * twirl remounts the meshes under it. An upper arm isn't drawn, so nothing lights for one.
+ */
+function LightPart({ focus, selected }: { focus: string; selected: Session["selected"] }) {
+  const { scene } = useThree();
+  const lit = useRef<{ mat: THREE.MeshStandardMaterial; was: number } | null>(null);
+  useFrame(() => {
+    const rig = selected === null ? undefined : scene.getObjectByName(`couple:${focus}`)?.getObjectsByProperty("name", "dancer")[selected.dancer];
+    const mesh = selected === null ? undefined : rig?.getObjectByName(selected.part);
+    const mat = mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshStandardMaterial ? mesh.material : null;
+    if (mat === (lit.current?.mat ?? null)) return;
+    if (lit.current !== null) lit.current.mat.emissive.setHex(lit.current.was);
+    lit.current = mat === null ? null : { mat, was: mat.emissive.getHex() };
+    mat?.emissive.setHex(0x3355cc);
+  });
+  return null;
+}
+
+/** Focal length in px on a phone, so opening the dials crops the view instead of shrinking the dancers. */
+const PHONE_FOCAL = 480;
+
+function SteadyScale() {
+  const camera = useThree((st) => st.camera);
+  const height = useThree((st) => st.size.height);
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    const was = camera.fov;
+    camera.fov = 2 * Math.atan(height / (2 * PHONE_FOCAL)) * (180 / Math.PI);
+    camera.updateProjectionMatrix();
+    return () => { camera.fov = was; camera.updateProjectionMatrix(); };
+  }, [camera, height]);
+  return null;
+}
+
 /** A thin 0–100% strip of keyframe diamonds, for the drawer's rows. */
 function MiniTimeline({ frames }: { frames: readonly Shown[] }) {
   return (
@@ -442,6 +479,7 @@ function MiniTimeline({ frames }: { frames: readonly Shown[] }) {
 }
 
 export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
+  const phone = usePhonePortrait();
   const [targetId, setTargetId] = useState(poseTargetId(initialTarget));
   const target = useMemo(() => review2Target(`#review2=${targetId}`) ?? initialTarget, [targetId, initialTarget]);
   const { figure, pairing, only } = target;
@@ -449,7 +487,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
   const loadedKey = `${pid}|${figure.id}`;
 
   const allIds = useMemo(() => reviewPairings().map(pairingId), []);
-  const [session, dispatch] = useReducer(reduceSession, undefined, () => restoreSession({ ...initialSession(targetId, loadedKey, allIds, pid), ...readView() }, readTab(PLACE_KEY)));
+  const [session, dispatch] = useReducer(reduceSession, undefined, () => restoreSession({ ...initialSession(targetId, loadedKey, allIds, pid), ...readView(), ...(phone ? { allCouples: false } : {}) }, readTab(PLACE_KEY)));
   const { t, playing, selected, anchor, drawerOpen, topOpen, panelOpacity, openFrame, mode, everything, notice, layout, spacing, handsOnArc, accommodation, baked, allCouples, turnAround, turned } = session;
   useEffect(() => { dispatch({ type: "retarget", scope: targetId, loaded: loadedKey, focus: pid }); }, [targetId, loadedKey, pid]);
 
@@ -616,7 +654,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
       clock.current = frac;
       if (headRef.current) headRef.current.style.left = pct(frac);
       if (scrubRef.current && playing) scrubRef.current.value = String(frac);
-      if (readRef.current) readRef.current.textContent = `${pct(frac)} · beat ${beat.toFixed(2)} / ${String(figure.beats)}`;
+      if (readRef.current) readRef.current.textContent = phone ? beat.toFixed(2) : `${pct(frac)} · beat ${beat.toFixed(2)} / ${String(figure.beats)}`;
       // The floor wraps by itself, so a loop is seen as the beat jumping from near the end back
       // to near the start while playing; a scrub or step doesn't jump like that.
       if (playing && lastBeat.current > figure.beats * 0.8 && beat < figure.beats * 0.2) dispatch({ type: "wrapped" });
@@ -626,7 +664,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
         setTimeout(() => { looping.current = false; dispatch({ type: "loop" }); }, 250);
       }
     },
-    [figure.beats, playing],
+    [figure.beats, playing, phone],
   );
 
   // Kept on every change, and once more as the page goes to the background, for the clock mid-play.
@@ -677,12 +715,6 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
     return () => { window.removeEventListener("resize", place); };
   }, [anchor, isOpen, drawerOpen]);
 
-  const lit = useRef<{ mat: THREE.MeshStandardMaterial; was: number } | null>(null);
-  const unlight = useCallback(() => {
-    if (lit.current) lit.current.mat.emissive.setHex(lit.current.was);
-    lit.current = null;
-  }, []);
-
   const onPick = useCallback((e: ThreeEvent<MouseEvent>) => {
     const obj = e.object;
     let couple: THREE.Object3D | null = obj;
@@ -703,11 +735,6 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
     if (rig === null || rig.parent === null) return;
     const dancer = rig.parent.children.filter((c) => c.name === "dancer").indexOf(rig);
     if (dancer < 0) return;
-    unlight();
-    if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
-      lit.current = { mat: obj.material, was: obj.material.emissive.getHex() };
-      obj.material.emissive.setHex(0x3355cc);
-    }
     // Where the couple stands on screen right now: both dancers' boxes, projected.
     const box = new THREE.Box3();
     for (const d of rig.parent.children) if (d.name === "dancer") box.expandByObject(d);
@@ -723,12 +750,8 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
       right = Math.max(right, sx);
     }
     dispatch({ type: "select", selected: { dancer, part: obj.name }, anchor: { left, right, clickX: e.nativeEvent.clientX, clickY: e.nativeEvent.clientY } });
-  }, [unlight]);
-  const closePart = useCallback(() => { unlight(); dispatch({ type: "closePart" }); }, [unlight]);
-
-  // A new pairing or figure remounts every mesh, so the old highlight has nothing to undo. The
-  // reducer clears the selection itself on `retarget`.
-  useEffect(() => { lit.current = null; }, [loadedKey]);
+  }, []);
+  const closePart = useCallback(() => { dispatch({ type: "closePart" }); }, []);
 
   // ── Keyframes ────────────────────────────────────────────────────────────────────────────
 
@@ -752,6 +775,22 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
   const frozen = only && fig.locked.has(pid);
   const lockedCount = fig.locked.size;
   const everyLabel = `every couple${lockedCount > 0 ? ` (not ${String(lockedCount)} locked)` : ""}`;
+  /** What can be done to a keyframe from here, for both layouts. */
+  const frameActions = (f: Shown): { label: string; run: () => void }[] => {
+    const at = f.keyframe.t;
+    const own = { figure: figure.id, scope: { pairing: pid }, t: at } as const;
+    if (f.source === "general") {
+      if (!only) return [{ label: "delete for every couple", run: () => { append({ kind: "keyframe-removed", figure: figure.id, scope: "all", t: at }); setOpenFrame(null); } }];
+      return frozen ? [] : [{ label: "hide for this couple", run: () => { append({ kind: "keyframe-removed", ...own }); } }];
+    }
+    if (frozen) return [];
+    const back = () => { append({ kind: "override-cleared", figure: figure.id, pairing: pid, t: at }); };
+    if (f.source === "hidden") return [{ label: "bring back", run: back }];
+    return [
+      ...(generalAt(at) ? [{ label: "back to general's", run: back }] : []),
+      { label: "delete", run: () => { append({ kind: "keyframe-removed", ...own }); if (!generalAt(at)) setOpenFrame(null); } },
+    ];
+  };
   const toggleLock = (id: string) => {
     append({ kind: fig.locked.has(id) ? "unlocked" : "locked", figure: figure.id, pairing: id });
   };
@@ -770,9 +809,10 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
       if (!r.ok) throw new Error(await r.text());
       const body: unknown = await r.json();
       const path = isRecord(body) && isString(body["path"]) ? body["path"] : "(no path in the reply)";
-      dispatch({ type: "notify", text: `Saved ${String(events.length)} events to ${path}` });
+      dispatch({ type: "sent", count: events.length });
+      dispatch({ type: "notify", text: `Sent to the dev machine: ${path.split("/").at(-1) ?? path}, ${String(events.length)} change${events.length === 1 ? "" : "s"} in all` });
     } catch (e) {
-      dispatch({ type: "notify", text: `Save to dev machine failed: ${String(e)}` });
+      dispatch({ type: "notify", text: `Not sent: ${String(e)}. Your keyframes are still here, so try again.` });
     }
   };
   const load = async (file: File) => {
@@ -811,11 +851,11 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
       else if (e.key === "ArrowRight" || e.key === ".") stepBy(1);
       else if (e.key === "ArrowLeft" || e.key === ",") stepBy(-1);
       else if (e.key === "k") setKeyframe();
-      else if (e.key === "Escape") { unlight(); dispatch({ type: "escape" }); }
+      else if (e.key === "Escape") dispatch({ type: "escape" });
     };
     window.addEventListener("keydown", onKey, true);
     return () => { window.removeEventListener("keydown", onKey, true); };
-  }, [nudgeWidth, togglePlay, stepBy, setKeyframe, unlight]);
+  }, [nudgeWidth, togglePlay, stepBy, setKeyframe]);
 
   // The figure's own named moments, as landmarks behind the keyframes. Several steps can share a
   // beat (the turn-under styles), so they are grouped by where they fall.
@@ -871,6 +911,106 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
   const widthSet = set[WIDTH_KEY] !== undefined;
   const rightEdge = drawerOpen ? DRAWER_WIDTH : 0;
 
+  const people = [...new Set(reviewPairings().map((p) => p.beau))].map((id) => ({ id, label: labels.get(id) ?? id }));
+  const scene = (
+    <Canvas shadows camera={{ position: [0, 3.2, 5.5], fov: 45 }}>
+      <OrbitControls makeDefault target={ORBIT_TARGET} maxPolarAngle={Math.PI / 2} minDistance={1.5} maxDistance={40} />
+      <FollowFocus to={focusAt} />
+      <RememberCamera />
+      {phone && <SteadyScale />}
+      <ambientLight intensity={0.75} />
+      <directionalLight position={[4, 8, 4]} intensity={1.4} castShadow />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
+        <planeGeometry args={[400, 400]} />
+        <meshStandardMaterial color="#e8e8e4" />
+      </mesh>
+      <gridHelper args={[400, 400, "#b9b9b3", "#d6d6d0"]} />
+      {/* The focus couple's spot. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[focusAt.x, 0.005, focusAt.z]}>
+        <ringGeometry args={four ? [2.1, 2.2, 64] : [1.05, 1.15, 48]} />
+        <meshBasicMaterial color="#3355cc" />
+      </mesh>
+      {/* Every couple dances the same figure at the same moment, the focus couple in the
+          middle of a filled disk of the other 24 (couple-disk.ts). Only the focus couple
+          reports the clock and gets its dials read. */}
+      <group onClick={onPick}>
+        {reviewPairings().map((p) => {
+          const id = pairingId(p);
+          const coupleShapes = allShapes.get(id) ?? shapes;
+          return (
+            <CoupleSlot key={id} id={id} coord={layout[id] ?? [0, 0]} spacing={drawnSpacing} shown={allCouples || id === pid} named={!phone || allCouples} turned={turned}>
+              {isSolved(figure) ? (
+                <SolvedFloor
+                  key={`${id}|${figure.id}`}
+                  call={figure.solved}
+                  cast={castOf(p)}
+                  shapes={coupleShapes}
+                  beats={figure.beats}
+                  paused={!playing}
+                  seek={seek}
+                  {...(id === pid ? { onBeat } : {})}
+                />
+              ) : (
+                <DanceFloor
+                  key={`${id}|${figure.id}|${accommodation}|${String(baked)}`}
+                  {...(accommodation === "coin" ? {} : { accommodation })}
+                  baked={baked}
+                  call={figure.call}
+                  {...(figure.sequence === undefined ? {} : { sequence: figure.sequence })}
+                  {...(figure.waits === undefined ? {} : { waits: figure.waits })}
+                  paused={!playing}
+                  seek={seek}
+                  {...(id === pid ? { onBeat } : {})}
+                  shapes={coupleShapes}
+                  joinArc={handsOnArc}
+                />
+              )}
+              <PoseOverride key={`${id}|${figure.id}`} id={id} shapes={coupleShapes} values={overrides.get(id)} track={tracks.get(id)} clock={clock} playing={playing} seekToken={session.seekToken} />
+            </CoupleSlot>
+          );
+        })}
+      </group>
+      <RigReader focus={pid} shapes={shapes} onRead={onRead} />
+      <LightPart focus={pid} selected={selected} />
+    </Canvas>
+  );
+  const fileInput = (
+    <input
+      ref={fileRef} type="file" accept="application/json,.json" style={{ display: "none" }}
+      onChange={(e) => {
+        const f = e.target.files?.[0];
+        if (f !== undefined) void load(f);
+        e.target.value = "";
+      }}
+    />
+  );
+
+  if (phone) {
+    return (
+      <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: "#e8e8e4" }}>
+        <div style={{ position: "relative", flex: "1 1 0", minHeight: 0 }}>
+          {scene}
+          {notice !== null && (
+            <div role="status" style={{ position: "absolute", left: 12, right: 12, bottom: 10, zIndex: 11, pointerEvents: "none", padding: "10px 14px", borderRadius: 8, background: "#1c2530", color: "#fff", fontSize: 15, overflowWrap: "anywhere" }}>
+              {notice.text}
+            </div>
+          )}
+        </div>
+        {fileInput}
+        <PhoneControls
+          session={session} dispatch={dispatch} beats={figure.beats} landmarks={landmarks} timeline={timeline}
+          set={set} valueOf={valueOf} frozen={frozen} dancers={castOf(pairing).map((_, d) => nameOf(d))}
+          headRef={headRef} readRef={readRef} clock={clock} togglePlay={togglePlay} stepBy={stepBy} setKeyframe={setKeyframe}
+          describeKey={describeKey} frameActions={frameActions}
+          figure={figure} figures={REVIEW2_FIGURES} people={people} beau={pairing.beau} belle={pairing.belle} only={only} go={go}
+          flagOf={(beau, belle) => reviewFlag(fig, `${beau}-${belle}`)} toggleLock={() => { toggleLock(pid); }}
+          unsent={import.meta.env.DEV ? Math.max(0, events.length - session.sentCount) : null} send={() => { void saveToDevMachine(); }}
+          save={save} load={() => fileRef.current?.click()} persistent={persistent}
+        />
+      </div>
+    );
+  }
+
   return (
     <div style={{ position: "fixed", inset: 0, fontFamily: "system-ui, sans-serif", background: "#f4f4f1" }}>
       {/* ── Pairing, save / load (folds away to a tab) ─────────────────────────── */}
@@ -907,14 +1047,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
         <button style={btn} onClick={save} title="download every keyframe event as one file">💾 save</button>
         {import.meta.env.DEV && <button style={btn} onClick={() => { void saveToDevMachine(); }} title="write every keyframe event to ~/Downloads on the dev machine">⬆ dev machine</button>}
         <button style={btn} onClick={() => fileRef.current?.click()} title="merge a saved file in — nothing already here is replaced">📂 load</button>
-        <input
-          ref={fileRef} type="file" accept="application/json,.json" style={{ display: "none" }}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f !== undefined) void load(f);
-            e.target.value = "";
-          }}
-        />
+        {fileInput}
         {persistent === false && (
           <span style={{ color: "#b03a2e", fontSize: 12, fontWeight: 600 }}>not being kept — this browser won&apos;t give us IndexedDB; save before closing</span>
         )}
@@ -936,64 +1069,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
 
       {/* ── Scene ───────────────────────────────────────────────────────────────── */}
       <div style={{ position: "absolute", top: 0, left: 0, right: rightEdge, bottom: BOTTOM_HEIGHT }}>
-        <Canvas shadows camera={{ position: [0, 3.2, 5.5], fov: 45 }}>
-          <OrbitControls makeDefault target={ORBIT_TARGET} maxPolarAngle={Math.PI / 2} minDistance={1.5} maxDistance={40} />
-          <FollowFocus to={focusAt} />
-          <RememberCamera />
-          <ambientLight intensity={0.75} />
-          <directionalLight position={[4, 8, 4]} intensity={1.4} castShadow />
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
-            <planeGeometry args={[400, 400]} />
-            <meshStandardMaterial color="#e8e8e4" />
-          </mesh>
-          <gridHelper args={[400, 400, "#b9b9b3", "#d6d6d0"]} />
-          {/* The focus couple's spot. */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[focusAt.x, 0.005, focusAt.z]}>
-            <ringGeometry args={four ? [2.1, 2.2, 64] : [1.05, 1.15, 48]} />
-            <meshBasicMaterial color="#3355cc" />
-          </mesh>
-          {/* Every couple dances the same figure at the same moment, the focus couple in the
-              middle of a filled disk of the other 24 (couple-disk.ts). Only the focus couple
-              reports the clock and gets its dials read. */}
-          <group onClick={onPick}>
-            {reviewPairings().map((p) => {
-              const id = pairingId(p);
-              const coupleShapes = allShapes.get(id) ?? shapes;
-              return (
-                <CoupleSlot key={id} id={id} coord={layout[id] ?? [0, 0]} spacing={drawnSpacing} shown={allCouples || id === pid} turned={turned}>
-                  {isSolved(figure) ? (
-                    <SolvedFloor
-                      key={`${id}|${figure.id}`}
-                      call={figure.solved}
-                      cast={castOf(p)}
-                      shapes={coupleShapes}
-                      beats={figure.beats}
-                      paused={!playing}
-                      seek={seek}
-                      {...(id === pid ? { onBeat } : {})}
-                    />
-                  ) : (
-                    <DanceFloor
-                      key={`${id}|${figure.id}|${accommodation}|${String(baked)}`}
-                      {...(accommodation === "coin" ? {} : { accommodation })}
-                      baked={baked}
-                      call={figure.call}
-                      {...(figure.sequence === undefined ? {} : { sequence: figure.sequence })}
-                      {...(figure.waits === undefined ? {} : { waits: figure.waits })}
-                      paused={!playing}
-                      seek={seek}
-                      {...(id === pid ? { onBeat } : {})}
-                      shapes={coupleShapes}
-                      joinArc={handsOnArc}
-                    />
-                  )}
-                  <PoseOverride key={`${id}|${figure.id}`} id={id} shapes={coupleShapes} values={overrides.get(id)} track={tracks.get(id)} clock={clock} playing={playing} seekToken={session.seekToken} />
-                </CoupleSlot>
-              );
-            })}
-          </group>
-          <RigReader focus={pid} shapes={shapes} onRead={onRead} />
-        </Canvas>
+        {scene}
       </div>
 
       {/* ── Notices: over the scene, because the end of the bottom panel is off a phone's screen ── */}
@@ -1052,7 +1128,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
             <details key={lp} style={{ margin: "4px 0" }}>
               <summary style={{ cursor: "pointer" }}>
                 {PARTS[lp].label}{" "}
-                <button style={{ ...btn, padding: "0 5px", fontSize: 11 }} onClick={(e) => { e.preventDefault(); unlight(); dispatch({ type: "select", selected: { dancer: selected.dancer, part: lp } }); }}>
+                <button style={{ ...btn, padding: "0 5px", fontSize: 11 }} onClick={(e) => { e.preventDefault(); dispatch({ type: "select", selected: { dancer: selected.dancer, part: lp } }); }}>
                   open
                 </button>
               </summary>
@@ -1121,21 +1197,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
           </label>
           <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
             <button style={btn} onClick={() => { seekTo(shown.keyframe.t); }}>go to</button>
-            {!only && shown.source === "general" && (
-              <button style={btn} onClick={() => { append({ kind: "keyframe-removed", figure: figure.id, scope: "all", t: shown.keyframe.t }); setOpenFrame(null); }}>delete for every couple</button>
-            )}
-            {only && !frozen && shown.source === "general" && (
-              <button style={btn} onClick={() => { append({ kind: "keyframe-removed", figure: figure.id, scope: { pairing: pid }, t: shown.keyframe.t }); }}>hide for this couple</button>
-            )}
-            {!frozen && shown.source === "own" && generalAt(shown.keyframe.t) && (
-              <button style={btn} onClick={() => { append({ kind: "override-cleared", figure: figure.id, pairing: pid, t: shown.keyframe.t }); }}>back to general&apos;s</button>
-            )}
-            {!frozen && shown.source === "own" && (
-              <button style={btn} onClick={() => { append({ kind: "keyframe-removed", figure: figure.id, scope: { pairing: pid }, t: shown.keyframe.t }); if (!generalAt(shown.keyframe.t)) setOpenFrame(null); }}>delete</button>
-            )}
-            {!frozen && shown.source === "hidden" && (
-              <button style={btn} onClick={() => { append({ kind: "override-cleared", figure: figure.id, pairing: pid, t: shown.keyframe.t }); }}>bring back</button>
-            )}
+            {frameActions(shown).map((x) => <button key={x.label} style={btn} onClick={x.run}>{x.label}</button>)}
           </div>
         </div>
       )}
