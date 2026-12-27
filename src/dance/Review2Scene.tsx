@@ -69,13 +69,15 @@ import {
   keyframeHere,
   keyframeToKeep,
   reduce as reduceSession,
+  restoreSession,
   sameMoment,
   setHere,
+  snapshotSession,
   SPACING,
   type Anchor,
   type Session,
 } from "./review2-session";
-import { isRecord, readStoredJson } from "../services/json-guards";
+import { isNumber, isRecord, isString, readStoredJson } from "../services/json-guards";
 
 const ORBIT_TARGET: [number, number, number] = [0, 0.9, 0];
 const BOTTOM_HEIGHT = 128;
@@ -135,6 +137,31 @@ function writeView(v: Pick<Session, "topOpen" | "panelOpacity">): void {
     // Private window or blocked storage: it just isn't remembered.
   }
 }
+
+// ── This tab's place (2026-12-26) ──────────────────────────────────────────────────────────
+// Where you are, your unkept dials and the camera, put back after a reload: a phone reloads the page
+// on every app switch. `sessionStorage`, so it is this tab's only and a new tab opens clean.
+
+const PLACE_KEY = "townage-review2-place";
+const CAMERA_KEY = "townage-review2-camera";
+
+function readTab(key: string): unknown {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw === null ? null : JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function writeTab(key: string, v: unknown): void {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    // Blocked or full storage: a reload just starts fresh.
+  }
+}
+
 const btn: React.CSSProperties = { padding: "3px 9px", fontSize: 13, cursor: "pointer" };
 
 const SOURCE_COLOR: Readonly<Record<Shown["source"], string>> = {
@@ -376,6 +403,26 @@ function FollowFocus({ to }: { to: { x: number; z: number } }) {
   return null;
 }
 
+/** Puts the camera back where this tab left it, and remembers it each time you let go of a drag or zoom. */
+function RememberCamera() {
+  const controls = useThree((st) => st.controls) as unknown as (THREE.EventDispatcher<{ end: object }> & { target: THREE.Vector3; update: () => void }) | null /* cast: the scene's controls are the OrbitControls it mounts (ADR-0071) */;
+  const camera = useThree((st) => st.camera);
+  useEffect(() => {
+    if (controls === null) return;
+    const v = readTab(CAMERA_KEY);
+    if (Array.isArray(v) && v.length === 6 && v.every(isNumber)) {
+      const [x = 0, y = 0, z = 0, tx = 0, ty = 0, tz = 0] = v;
+      camera.position.set(x, y, z);
+      controls.target.set(tx, ty, tz);
+      controls.update();
+    }
+    const keep = () => { writeTab(CAMERA_KEY, [...camera.position.toArray(), ...controls.target.toArray()]); };
+    controls.addEventListener("end", keep);
+    return () => { controls.removeEventListener("end", keep); };
+  }, [controls, camera]);
+  return null;
+}
+
 /** A thin 0–100% strip of keyframe diamonds, for the drawer's rows. */
 function MiniTimeline({ frames }: { frames: readonly Shown[] }) {
   return (
@@ -402,7 +449,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
   const loadedKey = `${pid}|${figure.id}`;
 
   const allIds = useMemo(() => reviewPairings().map(pairingId), []);
-  const [session, dispatch] = useReducer(reduceSession, undefined, () => ({ ...initialSession(targetId, loadedKey, allIds, pid), ...readView() }));
+  const [session, dispatch] = useReducer(reduceSession, undefined, () => restoreSession({ ...initialSession(targetId, loadedKey, allIds, pid), ...readView() }, readTab(PLACE_KEY)));
   const { t, playing, selected, anchor, drawerOpen, topOpen, panelOpacity, openFrame, mode, everything, notice, layout, spacing, handsOnArc, accommodation, baked, allCouples, turnAround, turned } = session;
   useEffect(() => { dispatch({ type: "retarget", scope: targetId, loaded: loadedKey, focus: pid }); }, [targetId, loadedKey, pid]);
 
@@ -582,6 +629,18 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
     [figure.beats, playing],
   );
 
+  // Kept on every change, and once more as the page goes to the background, for the clock mid-play.
+  useEffect(() => {
+    const keep = () => { writeTab(PLACE_KEY, snapshotSession(session, clock.current)); };
+    keep();
+    document.addEventListener("visibilitychange", keep);
+    window.addEventListener("pagehide", keep);
+    return () => {
+      document.removeEventListener("visibilitychange", keep);
+      window.removeEventListener("pagehide", keep);
+    };
+  }, [session]);
+
   const seekTo = useCallback((to: number) => { dispatch({ type: "seek", to }); }, []);
   const togglePlay = useCallback(() => {
     dispatch(playing ? { type: "pause", at: clock.current } : { type: "play" });
@@ -702,6 +761,19 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const save = () => {
     downloadText(`townage-pose-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(toBundle(events), null, 1));
+  };
+  // Dev server only (vite.config.ts `save-to-downloads`): posing on the phone over Tailscale, the
+  // bundle lands in ~/Downloads on the dev machine, where the bake scripts read it.
+  const saveToDevMachine = async () => {
+    try {
+      const r = await fetch("/__pose-bundle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(toBundle(events), null, 1) });
+      if (!r.ok) throw new Error(await r.text());
+      const body: unknown = await r.json();
+      const path = isRecord(body) && isString(body["path"]) ? body["path"] : "(no path in the reply)";
+      dispatch({ type: "notify", text: `Saved ${String(events.length)} events to ${path}` });
+    } catch (e) {
+      dispatch({ type: "notify", text: `Save to dev machine failed: ${String(e)}` });
+    }
   };
   const load = async (file: File) => {
     const got = fromBundle(await file.text());
@@ -833,6 +905,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
         <button style={btn} title="swap beau and belle" onClick={() => { go(pairing.belle, pairing.beau); }}>⇄</button>
         <span style={{ borderLeft: "1px solid #ddd", paddingLeft: 8 }} />
         <button style={btn} onClick={save} title="download every keyframe event as one file">💾 save</button>
+        {import.meta.env.DEV && <button style={btn} onClick={() => { void saveToDevMachine(); }} title="write every keyframe event to ~/Downloads on the dev machine">⬆ dev machine</button>}
         <button style={btn} onClick={() => fileRef.current?.click()} title="merge a saved file in — nothing already here is replaced">📂 load</button>
         <input
           ref={fileRef} type="file" accept="application/json,.json" style={{ display: "none" }}
@@ -866,6 +939,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
         <Canvas shadows camera={{ position: [0, 3.2, 5.5], fov: 45 }}>
           <OrbitControls makeDefault target={ORBIT_TARGET} maxPolarAngle={Math.PI / 2} minDistance={1.5} maxDistance={40} />
           <FollowFocus to={focusAt} />
+          <RememberCamera />
           <ambientLight intensity={0.75} />
           <directionalLight position={[4, 8, 4]} intensity={1.4} castShadow />
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
@@ -921,6 +995,19 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
           <RigReader focus={pid} shapes={shapes} onRead={onRead} />
         </Canvas>
       </div>
+
+      {/* ── Notices: over the scene, because the end of the bottom panel is off a phone's screen ── */}
+      {notice !== null && (
+        <div
+          role="status"
+          style={{
+            position: "absolute", bottom: BOTTOM_HEIGHT + 12, left: "50%", transform: "translateX(-50%)", zIndex: 11, pointerEvents: "none",
+            maxWidth: "80vw", padding: "8px 14px", borderRadius: 8, background: "#333", color: "#fff", fontSize: 14, overflowWrap: "anywhere",
+          }}
+        >
+          {notice.text}
+        </div>
+      )}
 
       {/* ── Body-part modal ─────────────────────────────────────────────────────── */}
       {selected !== null && (
@@ -1246,7 +1333,6 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
               🧪 turn around each loop{turned ? " (turned)" : ""}
             </Explain>
           </label>
-          {notice !== null && <span style={{ fontSize: 12, color: "#a35d00" }}>{notice.text}</span>}
         </div>
 
         {/* The move, 0–100%: named steps behind, keyframes on top, the playhead over both. */}

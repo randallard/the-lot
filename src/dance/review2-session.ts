@@ -21,8 +21,9 @@
  */
 
 import type { DialKey, Keyframe } from "./pose-events";
-import type { PartId } from "./pose-dials";
+import { isPartId, type PartId } from "./pose-dials";
 import { initialLayout, refocus, type Layout } from "./couple-disk";
+import { isBoolean, isNumber, isRecord } from "../services/json-guards";
 
 export interface Selected {
   readonly dancer: number;
@@ -165,6 +166,62 @@ export function initialSession(scope: string, loaded: string, couples: readonly 
     openFrame: null, everything: false, mode: "solver", handsOnArc: true, accommodation: "coin", baked: true, allCouples: true, turnAround: true, turned: false, notice: null,
     couples, layout: couples.length === 0 ? {} : initialLayout(couples, focus), spacing: SPACING.initial,
     muted: {},
+  };
+}
+
+// ── Coming back after a reload ───────────────────────────────────────────────────────────────
+
+/**
+ * What a reload should put back (2026-12-26). A phone drops the dev server's connection on every
+ * app switch, and Vite then reloads the page, or iOS drops the tab; either way Ryan lost his place
+ * and his unkept dials. `at` is the floor's clock while playing. It comes back paused.
+ */
+export function snapshotSession(s: Session, at: number) {
+  return {
+    t: s.playing ? clamp01(at) : s.t, scope: s.scope, loaded: s.loaded, edits: s.edits, selected: s.selected,
+    drawerOpen: s.drawerOpen, openFrame: s.openFrame, everything: s.everything, mode: s.mode, handsOnArc: s.handsOnArc,
+    accommodation: s.accommodation, baked: s.baked, allCouples: s.allCouples, turnAround: s.turnAround, turned: s.turned,
+    spacing: s.spacing, muted: s.muted,
+  };
+}
+
+function restoredEdits(raw: unknown, t: number, scope: string): Edits | null {
+  if (!isRecord(raw) || raw.scope !== scope || !isNumber(raw.at) || !sameMoment(raw.at, t) || !isRecord(raw.values)) return null;
+  const values: Record<DialKey, number | null> = {};
+  for (const [k, v] of Object.entries(raw.values)) if (v === null || isNumber(v)) values[k] = v;
+  return { at: t, scope, values };
+}
+
+/**
+ * `fresh` with a {@link snapshotSession} laid over it. Anything missing or malformed keeps `fresh`'s
+ * value. Unkept edits come back only on the timeline they were made on, and an open part only on
+ * the same couple and figure, so a link to somewhere else opens clean.
+ */
+export function restoreSession(fresh: Session, raw: unknown): Session {
+  if (!isRecord(raw)) return fresh;
+  const flag = (v: unknown, or: boolean) => (isBoolean(v) ? v : or);
+  const sameFloor = raw.loaded === fresh.loaded;
+  const t = sameFloor && isNumber(raw.t) ? clamp01(raw.t) : fresh.t;
+  const sel = raw.selected;
+  const muted: Record<string, true> = {};
+  if (isRecord(raw.muted)) for (const [k, v] of Object.entries(raw.muted)) if (v === true) muted[k] = true;
+  const turnAround = flag(raw.turnAround, fresh.turnAround);
+  return {
+    ...fresh, t, muted, turnAround,
+    playing: false,
+    seekToken: fresh.seekToken + 1,
+    edits: restoredEdits(raw.edits, t, fresh.scope),
+    selected: sameFloor && isRecord(sel) && isNumber(sel.dancer) && typeof sel.part === "string" && isPartId(sel.part) ? { dancer: sel.dancer, part: sel.part } : null,
+    drawerOpen: flag(raw.drawerOpen, fresh.drawerOpen),
+    openFrame: raw.scope === fresh.scope && isNumber(raw.openFrame) ? raw.openFrame : null,
+    everything: flag(raw.everything, fresh.everything),
+    mode: raw.mode === "solver" || raw.mode === "keyframes" ? raw.mode : fresh.mode,
+    handsOnArc: flag(raw.handsOnArc, fresh.handsOnArc),
+    accommodation: raw.accommodation === "coin" || raw.accommodation === "reshape" || raw.accommodation === "break" ? raw.accommodation : fresh.accommodation,
+    baked: flag(raw.baked, fresh.baked),
+    allCouples: flag(raw.allCouples, fresh.allCouples),
+    turned: sameFloor && turnAround && flag(raw.turned, fresh.turned),
+    spacing: isNumber(raw.spacing) ? Math.min(SPACING.max, Math.max(SPACING.min, raw.spacing)) : fresh.spacing,
   };
 }
 
