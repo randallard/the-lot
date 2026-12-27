@@ -40,6 +40,10 @@ import { getBodyShape, type CharacterBodyShape } from "../services/body-shapes";
 import { castRoster } from "../config/npcs";
 import { REVIEW2_FIGURES, isSolved, roleOf } from "./review2-figures";
 import { SolvedFloor } from "./SolvedFloor";
+import { BAKED_TRACKS, findBake, isBakedTrack, type BakedTrack } from "./baked-tracks";
+import { fullChange, measureStarThru, SOLVE_WEIGHTS, starThruBake, starThruProblem, steering } from "./star-thru-solve";
+import { SCHEDULE } from "./whole-move";
+import { solveInWorkers } from "./whole-move-client";
 import { pairingId, reviewPairings } from "./review-route";
 import { poseTargetId, review2Hash, review2Target, type PoseTarget } from "./review2-route";
 import { EDGE_BLEND, PARTS, WIDTH_KEY, applyToRigs, dialKey, isPartId, readRigs, sampleTrack, type Aspect, type PartId } from "./pose-dials";
@@ -61,7 +65,7 @@ import {
 } from "./pose-events";
 import { downloadText, openPoseStore, type PoseStore } from "./pose-store";
 import { toWorld, type Coord } from "./couple-disk";
-import { PhoneControls } from "./Review2Phone";
+import { PhoneControls, SolvePanel, type Solving } from "./Review2Phone";
 import { usePhonePortrait } from "./use-phone-portrait";
 import {
   editsHere,
@@ -77,8 +81,7 @@ import {
   snapshotSession,
   SPACING,
   type Anchor,
-  type Session,
-} from "./review2-session";
+  type Session, torsoHere } from "./review2-session";
 import { isNumber, isRecord, isString, readStoredJson } from "../services/json-guards";
 
 const ORBIT_TARGET: [number, number, number] = [0, 0.9, 0];
@@ -145,6 +148,7 @@ function writeView(v: Pick<Session, "topOpen" | "panelOpacity">): void {
 // on every app switch. `sessionStorage`, so it is this tab's only and a new tab opens clean.
 
 const PLACE_KEY = "townage-review2-place";
+const TRIALS_KEY = "townage-review2-trials";
 const CAMERA_KEY = "townage-review2-camera";
 
 function readTab(key: string): unknown {
@@ -156,6 +160,14 @@ function readTab(key: string): unknown {
   }
 }
 
+const bakeUnder = (trial: BakedTrack) => BAKED_TRACKS.find((k) => k.call === trial.call && k.grow === trial.grow && k.bodies.join() === trial.bodies.join());
+function readTrials(): ReadonlyMap<string, BakedTrack> {
+  const raw = readTab(TRIALS_KEY);
+  const out = new Map<string, BakedTrack>();
+  // Only over the bake it was compared with: once that's re-baked, a solve from before would hide the new one.
+  if (isRecord(raw)) for (const [id, v] of Object.entries(raw)) if (isRecord(v) && isBakedTrack(v.bake) && v.over === bakeUnder(v.bake)?.note) out.set(id, v.bake);
+  return out;
+}
 function writeTab(key: string, v: unknown): void {
   try {
     sessionStorage.setItem(key, JSON.stringify(v));
@@ -576,6 +588,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
   const edits = editsHere(session);
   const set = setHere(here?.keyframe, edits);
   const valueOf = (k: DialKey) => set[k] ?? readings[k];
+  const bare = session.sheet === "solve";
 
   /*
    * What each couple wears on top of the solver right now, paused: its own keyframe at this
@@ -585,7 +598,9 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
    */
   const overrides = useMemo(() => {
     const out = new Map<string, Record<DialKey, number>>();
-    if (playing) return out;
+    // The Solve sheet compares two solves, so it shows them bare: with a keyframe on top, the pose
+    // asked for would hide the pose the solve came up with.
+    if (playing || bare) return out;
     for (const id of allIds) {
       const tl = only && id === pid ? timeline : pairingTimeline(fig, id);
       const k = tl.find((f) => f.source !== "hidden" && sameMoment(f.keyframe.t, t));
@@ -595,11 +610,11 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
       if (Object.keys(v).length > 0) out.set(id, v);
     }
     return out;
-  }, [playing, allIds, only, pid, timeline, fig, t, session, figure.id, edits]);
+  }, [playing, bare, allIds, only, pid, timeline, fig, t, session, figure.id, edits]);
   /** Playing my keyframes: each couple's timeline, less what it hides and what's muted for it. */
   const tracks = useMemo(() => {
     const out = new Map<string, readonly Keyframe[]>();
-    if (mode !== "keyframes") return out;
+    if (mode !== "keyframes" || bare) return out;
     for (const id of allIds) {
       const frames = pairingTimeline(fig, id)
         .filter((f) => f.source !== "hidden" && !isMuted(session, figure.id, id, f.keyframe.t))
@@ -607,10 +622,10 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
       if (frames.length > 0) out.set(id, frames);
     }
     return out;
-  }, [mode, allIds, fig, session, figure.id]);
+  }, [mode, bare, allIds, fig, session, figure.id]);
   const overridesKey = useMemo(
-    () => JSON.stringify([[...overrides.entries()], mode, events.length, session.muted]),
-    [overrides, mode, events.length, session.muted],
+    () => JSON.stringify([[...overrides.entries()], mode, bare, events.length, session.muted]),
+    [overrides, mode, bare, events.length, session.muted],
   );
   const firstKey = useRef(overridesKey);
   useEffect(() => {
@@ -766,6 +781,46 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
     append({ kind: "keyframe-set", figure: figure.id, scope: only ? { pairing: pid } : "all", keyframe });
     dispatch({ type: "kept", at: keyframe.t });
   }, [append, readings, set, figure.id, only, pid, playing, t, fig.locked]);
+
+  // ── Solving from here ─────────────────────────────────────────────────────────────────────
+
+  /** What's been solved on this screen, by couple. Kept in the tab, like your place: a phone reloads the page on every app switch. */
+  const [trials, setTrials] = useState<ReadonlyMap<string, BakedTrack>>(readTrials);
+  useEffect(() => { writeTab(TRIALS_KEY, Object.fromEntries([...trials].map(([id, bake]) => [id, { over: bakeUnder(bake)?.note, bake }]))); }, [trials]);
+  const canSolve = !four && figure.call === "star-thru";
+  const couple = useMemo(() => [getBodyShape(pairing.beau), getBodyShape(pairing.belle)] as const, [pairing]);
+  const bakeNow = useMemo(() => (canSolve ? findBake(BAKED_TRACKS, "star-thru", couple, "meet") : undefined), [canSolve, couple]);
+  const bakedShare = bakeNow?.torso?.share ?? 1;
+  const trial = canSolve ? trials.get(pid) : undefined;
+  const measured = useMemo(() => ({
+    before: bakeNow === undefined ? undefined : measureStarThru(bakeNow, couple),
+    after: trial === undefined ? undefined : measureStarThru(trial, couple),
+  }), [bakeNow, trial, couple]);
+  const unkept = Object.keys(edits).length > 0;
+  const steers = useMemo(() => steering(fig, pid), [fig, pid]);
+  const solveHere = async () => {
+    if (!canSolve || session.solving !== null) return;
+    let using = steers;
+    if (unkept && !frozen) {
+      // Kept first, so looking round the solve afterwards can't lose the pose that asked for it. The
+      // event log only shows it on the next render, so it's added here by hand.
+      const kept = keyframeToKeep(t, readings, set);
+      setKeyframe();
+      if (kept.setKeys.length > 0 && !fig.locked.has(pid)) using = [...steers.filter((k) => !sameMoment(k.t, kept.t)), { ...kept, weight: 1 }];
+    }
+    dispatch({ type: "solveStarted" });
+    try {
+      const share = torsoHere(session, bakedShare);
+      const problem = starThruProblem({ pairing: pid, shapes: couple, steers: using, ...(bakeNow === undefined ? {} : { torso: { share, full: fullChange(bakeNow) } }) });
+      const r = await solveInWorkers(problem.move, { ...SCHEDULE, weights: SOLVE_WEIGHTS }, SCHEDULE.tries, (done) => { dispatch({ type: "solveProgress", done }); });
+      const { bake } = starThruBake(problem, r, "#review2");
+      setTrials((prev) => new Map(prev).set(pid, bake));
+      dispatch({ type: "solveEnded", ok: true });
+    } catch (e) {
+      dispatch({ type: "solveEnded", ok: false });
+      dispatch({ type: "notify", text: `The solve didn't finish: ${e instanceof Error ? e.message : String(e)}. Try it again.` });
+    }
+  };
   const setOpenFrame = (at: number | null) => { dispatch({ type: "openFrame", at }); };
 
   const shown = timeline.find((f) => openFrame !== null && sameMoment(f.keyframe.t, openFrame)) ?? null;
@@ -955,6 +1010,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
                   key={`${id}|${figure.id}|${accommodation}|${String(baked)}`}
                   {...(accommodation === "coin" ? {} : { accommodation })}
                   baked={baked}
+                  trial={session.take === "after" ? trials.get(id) : undefined}
                   call={figure.call}
                   {...(figure.sequence === undefined ? {} : { sequence: figure.sequence })}
                   {...(figure.waits === undefined ? {} : { waits: figure.waits })}
@@ -985,6 +1041,8 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
     />
   );
 
+  const solving: Solving | null = canSolve ? { ...measured, share: bakedShare, keyframes: steers.length, unkept: unkept && !frozen, run: () => { void solveHere(); } } : null;
+
   if (phone) {
     return (
       <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: "#e8e8e4" }}>
@@ -1005,6 +1063,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
           figure={figure} figures={REVIEW2_FIGURES} people={people} beau={pairing.beau} belle={pairing.belle} only={only} go={go}
           flagOf={(beau, belle) => reviewFlag(fig, `${beau}-${belle}`)} toggleLock={() => { toggleLock(pid); }}
           unsent={import.meta.env.DEV ? Math.max(0, events.length - session.sentCount) : null} send={() => { void saveToDevMachine(); }}
+          solve={solving}
           save={save} load={() => fileRef.current?.click()} persistent={persistent}
         />
       </div>
@@ -1013,6 +1072,14 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
 
   return (
     <div style={{ position: "fixed", inset: 0, fontFamily: "system-ui, sans-serif", background: "#f4f4f1" }}>
+      {bare && (
+        <div style={{ ...card, top: 60, right: rightEdge + 50, zIndex: 4, width: 350, maxWidth: "calc(100vw - 60px)", maxHeight: "calc(100dvh - 70px)", overflowY: "auto", padding: 0 }}>
+          <section className="r2p" style={{ maxHeight: "none", borderRadius: 8 }} aria-label="Solve">
+            <header><h2>Solve this couple</h2><button className="r2p-close" aria-label="Close Solve" onClick={() => { dispatch({ type: "sheet", to: null }); }}>×</button></header>
+            <SolvePanel session={session} dispatch={dispatch} solve={solving} names={[labels.get(pairing.beau) ?? pairing.beau, labels.get(pairing.belle) ?? pairing.belle]} />
+          </section>
+        </div>
+      )}
       {/* ── Pairing, save / load (folds away to a tab) ─────────────────────────── */}
       {!topOpen && (
         <button
@@ -1044,6 +1111,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
         </select>
         <button style={btn} title="swap beau and belle" onClick={() => { go(pairing.belle, pairing.beau); }}>⇄</button>
         <span style={{ borderLeft: "1px solid #ddd", paddingLeft: 8 }} />
+        <button style={{ ...btn, fontWeight: 600 }} aria-expanded={bare} onClick={() => { dispatch({ type: "sheet", to: bare ? null : "solve" }); }}>Solve</button>
         <button style={btn} onClick={save} title="download every keyframe event as one file">💾 save</button>
         {import.meta.env.DEV && <button style={btn} onClick={() => { void saveToDevMachine(); }} title="write every keyframe event to ~/Downloads on the dev machine">⬆ dev machine</button>}
         <button style={btn} onClick={() => fileRef.current?.click()} title="merge a saved file in — nothing already here is replaced">📂 load</button>

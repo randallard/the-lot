@@ -43,7 +43,7 @@ export interface Aspect {
   readonly min: number;
   readonly max: number;
   readonly step: number;
-  readonly unit: "°" | "cm";
+  readonly unit: "°" | "cm" | "%";
   /** Measured, not set: follows from other dials. */
   readonly readOnly?: true;
 }

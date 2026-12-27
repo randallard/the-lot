@@ -1,7 +1,8 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defined } from "../test/defined";
 import { computePositions, getBodyShape, NPC_BODY_CENTER_Y } from "../services/body-shapes";
-import { armPoints, bodyOf, frameCost, frameCostGrad, fromDials, gripSlides, armThrough, growRoom, pack, tradeCost, PER, planOf, reachArm, restArm, segSeg, solve, targetsFromKeyframes, toDials, toFloor, toRig, turnCost, TURN_CAP, unpackOne, WEIGHTS, wornBody, type Arm, type DancerFrame, type Frame, type Move, type Vec } from "./whole-move";
+import { armPoints, bodyOf, frameCost, frameCostGrad, fromDials, gripSlides, armThrough, growRoom, pack, tradeCost, PER, planOf, reachArm, restArm, segSeg, solve, targetsFromKeyframes, toDials, toFloor, toRig, turnCost, TURN_CAP, unpackOne, untwist, WEIGHTS, wornBody, type Arm, type DancerFrame, type Frame, type Move, type Vec } from "./whole-move";
 import { growBody, standingLift } from "./accommodation";
 
 const near = (a: Vec, b: Vec, eps = 1e-9) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < eps;
@@ -117,6 +118,30 @@ describe("🧪 Ryan's keyframes steer the solve (2026-10-26)", () => {
   });
 });
 
+describe("untwist", () => {
+  const ryan = bodyOf(getBodyShape("ryan"));
+  const myco = bodyOf(getBodyShape("myco"));
+  it("changes how the angles are written, never where an arm is, and keeps neighbours within half a turn", async () => {
+    const row = fc.tuple(...Array.from({ length: 24 }, (_, k) => (k % 6 === 2 || k % 6 === 5 ? fc.double({ min: 0.1, max: 1, noNaN: true }) : fc.double({ min: -9, max: 9, noNaN: true })))).map((a) => [...a, 0, 0, 0, 0]);
+    const f: Frame = [{ x: 0, z: 0, yaw: 0, arms: [restArm(ryan), restArm(ryan)] }, { x: 1, z: 0, yaw: 1, arms: [restArm(myco), restArm(myco)] }];
+    await fc.assert(fc.property(fc.array(row, { minLength: 1, maxLength: 6 }), (rows) => {
+      const v = Float64Array.from(rows.flat());
+      const w = untwist(v);
+      rows.forEach((_, i) => {
+        const was = unpackOne(v, i, f);
+        const is = unpackOne(w, i, f);
+        for (const d of [0, 1] as const) for (const side of [0, 1] as const) {
+          const [body, a, b] = [d === 0 ? ryan : myco, was[d].arms[side], is[d].arms[side]];
+          const [p, q] = [armPoints(body, side, a), armPoints(body, side, b)];
+          for (const k of [0, 1, 2] as const) { expect(q.e[k]).toBeCloseTo(p.e[k], 9); expect(q.h[k]).toBeCloseTo(p.h[k], 9); }
+          expect(b.raise >= 0 && b.raise <= Math.PI && Math.abs(b.pitch) <= Math.PI / 2).toBe(true);
+          if (i > 0) expect(Math.abs(b.toward - unpackOne(w, i - 1, f)[d].arms[side].toward)).toBeLessThanOrEqual(Math.PI + 1e-9);
+        }
+      });
+    }));
+  });
+});
+
 describe("🧪 the exact gradient (2026-10-26, step 2)", () => {
   const ryan = bodyOf(getBodyShape("ryan"));
   const myco = bodyOf(getBodyShape("myco"));
@@ -156,6 +181,8 @@ describe("🧪 the exact gradient (2026-10-26, step 2)", () => {
         { i: 2, dancer: 1, side: 0, key: "flen", value: 0.3, weight: 0.5 },
         { i: 3, dancer: 1, side: 1, key: "heading", value: -3, weight: 2 },
       ],
+      // A torso length he set (12-26), past the belle's room.
+      growTargets: [{ i: 1, dancer: 0, value: 0.3, weight: 1 }, { i: 3, dancer: 1, value: -0.2, weight: 0.5 }],
       // 🧪 Both may change height (10-27); the belle's room is small, so some samples are past it.
       grow: [{ min: -0.3, max: 0.4, weight: 1 }, { min: -0.05, max: 0.02, weight: 2 }],
       trade: true,

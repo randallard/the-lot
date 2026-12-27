@@ -32,7 +32,7 @@ import {
 } from "./Dancer";
 import { joinChain } from "./chain-join";
 import { couplePaths } from "./engine-paths";
-import { applyBaked, BAKED_TRACKS, REVIEW2_SIZING, bakedGrow, bakeFits, chooseBake, gapOff, sampleBaked, spanAt } from "./baked-tracks";
+import { applyBaked, BAKED_TRACKS, REVIEW2_SIZING, bakedGrow, bakeFits, chooseBake, findBake, gapOff, sampleBaked, spanAt, type BakedTrack } from "./baked-tracks";
 import { bodyMeshScale } from "./dancer-mesh";
 import { measurePose, type DancerSolids, type Finding, type Side } from "./pose-rules";
 import { readSolids } from "./pose-solids";
@@ -141,6 +141,11 @@ interface DanceFloorProps extends DancePerformanceOptions {
    * floor's own pose.
    */
   baked?: boolean;
+  /**
+   * 🧪 A solve to draw for its call in place of the baked one (`#review2`'s Solve, 2026-12-26).
+   * Used only if it was made for these two bodies, and not when a break is called for.
+   */
+  trial?: BakedTrack | undefined;
   /** Where the square sits on the floor. */
   origin?: WorldPoint;
   /**
@@ -605,6 +610,7 @@ export function DanceFloor({
   stretch,
   accommodation: calledAccommodation,
   baked = true,
+  trial,
   ...performanceOptions
 }: DanceFloorProps) {
   /**
@@ -686,6 +692,7 @@ export function DanceFloor({
     // `REACH_LIMIT` toss for reach or break, once per execution (10-27, `chooseBake`).
     const pair = [shapes[0] ?? DEFAULT_SHAPES[0], shapes[1] ?? DEFAULT_SHAPES[1]] as const;
     const chosen = calls.map((c) =>
+      (trial !== undefined && (calledAccommodation ?? forced) !== "break" ? findBake([trial], c, shapes) : undefined) ??
       chooseBake(BAKED_TRACKS, c, shapes, { grow, called: calledAccommodation ?? forced, draw: drawAccommodation }),
     );
     // 🧪 Each bake's ends re-solved to join what's either side (10-27, step 4; square-one
@@ -707,7 +714,7 @@ export function DanceFloor({
       }),
       pair,
     );
-  }, [baked, performanceOptions.sequence, performanceOptions.waits, performanceOptions.call, shapes, turnUnder, calledAccommodation, forced]);
+  }, [baked, trial, performanceOptions.sequence, performanceOptions.waits, performanceOptions.call, shapes, turnUnder, calledAccommodation, forced]);
 
   /**
    * 🧪 How far each dancer is willing to drop, for `sizeArch`'s duck step — the shape editor's

@@ -11,11 +11,24 @@ import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { dragDial, PX_PER, snapTo } from "./phone-dial";
 import { dialKey, PARTS, WIDTH_KEY, type Aspect, type PartId } from "./pose-dials";
 import type { DialKey, Keyframe, ReviewFlag, Source } from "./pose-events";
-import { sameMoment, SPACING, type Action, type Session } from "./review2-session";
+import { sameMoment, SPACING, torsoHere, type Action, type Session } from "./review2-session";
+import type { StarThruMetrics } from "./star-thru-solve";
 import "./review2-phone.css";
 
 interface Placed { readonly keyframe: Keyframe; readonly source: Source }
 interface Person { readonly id: string; readonly label: string }
+
+/** What the Solve panel needs to know of the couple on the floor. */
+export interface Solving {
+  /** The torso change the couple's bake was made with, 0–1. */
+  readonly share: number;
+  readonly before: StarThruMetrics | undefined;
+  readonly after: StarThruMetrics | undefined;
+  /** How many keyframes will steer it, and whether there are dials to keep as one more first. */
+  readonly keyframes: number;
+  readonly unkept: boolean;
+  readonly run: () => void;
+}
 
 export interface PhoneProps {
   readonly session: Session;
@@ -48,6 +61,8 @@ export interface PhoneProps {
   /** Changes not sent to the dev machine yet, or null where there's no dev machine to send to. */
   readonly unsent: number | null;
   readonly send: () => void;
+  /** Solving this couple from here, or null for a figure that can't be yet. */
+  readonly solve: Solving | null;
   readonly save: () => void;
   readonly load: () => void;
   readonly persistent: boolean | null;
@@ -120,6 +135,7 @@ const SHORT: Readonly<Record<string, string>> = {
 };
 const WIDTH: Aspect = { id: "width", label: "Couple width", min: 0, max: 300, step: 1, unit: "cm" };
 const SPACE: Aspect = { id: "spacing", label: "Between couples", min: SPACING.min * 100, max: SPACING.max * 100, step: SPACING.nudge * 100, unit: "cm" };
+const TORSO: Aspect = { id: "torso", label: "Torso change", min: 0, max: 100, step: 5, unit: "%" };
 const roleOf = (d: number) => (d % 2 === 0 ? "beau" : "belle");
 
 function Pick<T extends string>({ label, value: at, options, onPick }: { label: string; value: T; options: readonly (readonly [T, string])[]; onPick: (v: T) => void }) {
@@ -139,9 +155,57 @@ function Switch({ on, label, children, onChange }: { on: boolean; label: string;
   );
 }
 
+/** The numbers worth comparing two solves by. */
+function readout(m: StarThruMetrics): Readonly<Record<"beau" | "belle" | "stretch" | "hands" | "jerk" | "overlap", string>> {
+  const by = (g: number) => `${g < 0 ? "−" : "+"}${String(Math.abs(Math.round(g * 100)))} cm`;
+  const cm = (x: number) => `${(x * 100).toFixed(1)} cm`;
+  return { beau: by(m.grow[0]), belle: by(m.grow[1]), stretch: `${m.stretch.toFixed(1)}×`, hands: cm(m.holdGap), jerk: cm(m.jerk), overlap: cm(m.clip) };
+}
+
 const FLAG_MARK: Readonly<Record<ReviewFlag, readonly [string, string]>> = {
   none: ["", "no keyframes of its own"], custom: ["◆", "its own keyframes"], stale: ["!", "its own keyframes, older than every couple's"], locked: ["✓", "accepted"],
 };
+
+/** The two solves side by side. The heading you tap is the one on the floor. */
+function Compare({ before, after, take, names, onTake }: { before: StarThruMetrics | undefined; after: StarThruMetrics | undefined; take: Session["take"]; names: readonly [string, string]; onTake: (to: Session["take"]) => void }) {
+  const a = before && readout(before);
+  const b = after && readout(after);
+  const rows = [
+    [`${names[0]}'s torso`, "beau"], [`${names[1]}'s torso`, "belle"], ["Longest arm stretch", "stretch"], ["Hands too far apart", "hands"], ["Worst arm jerk", "jerk"],
+    // Half a centimetre is what the bakes themselves call clean.
+    ...((before?.clip ?? 0) > 0.005 || (after?.clip ?? 0) > 0.005 ? [["Bodies overlap", "overlap"] as const] : []),
+  ] as const;
+  return (
+    <table className="r2p-compare">
+      <thead>
+        <tr>
+          <td />
+          <th scope="col"><button aria-pressed={after === undefined || take === "before"} onClick={() => { onTake("before"); }}>Before</button></th>
+          <th scope="col"><button aria-pressed={after !== undefined && take === "after"} disabled={after === undefined} onClick={() => { onTake("after"); }}>After</button></th>
+        </tr>
+      </thead>
+      <tbody>{rows.map(([label, k]) => <tr key={k}><th scope="row">{label}</th><td>{a?.[k] ?? "–"}</td><td>{b?.[k] ?? "–"}</td></tr>)}</tbody>
+    </table>
+  );
+}
+
+/** The torso change, the Solve button and the two solves compared: the phone's sheet and the laptop's card. */
+export function SolvePanel({ session: s, dispatch, solve, names }: { session: Session; dispatch: (a: Action) => void; solve: Solving | null; names: readonly [string, string] }) {
+  if (solve === null) return <p>Only Star Thru can be solved from here so far.</p>;
+  const busy = s.solving !== null;
+  return (
+    <>
+      <Wheel label={TORSO.label} aspect={TORSO} v={Math.round(torsoHere(s, solve.share) * 100)} isSet={torsoHere(s, solve.share) !== solve.share} locked={busy} playing={false} onPause={() => undefined} onChange={(v) => { dispatch({ type: "torso", share: v === null ? solve.share : v / 100 }); }} />
+      <button className="r2p-solve" disabled={busy} style={{ backgroundSize: `${String((s.solving?.done ?? 0) * 100)}% 100%` }} onClick={solve.run}>
+        {s.solving !== null
+          ? s.solving.loaded === s.loaded ? "Solving…" : "Solving another couple…"
+          : solve.unkept ? "Set keyframe and solve"
+          : solve.keyframes === 0 ? "Solve" : `Solve with ${String(solve.keyframes)} keyframe${solve.keyframes === 1 ? "" : "s"}`}
+      </button>
+      <Compare before={solve.before} after={solve.after} take={s.take} names={names} onTake={(to) => { dispatch({ type: "take", to }); }} />
+    </>
+  );
+}
 
 export function PhoneControls({ headRef, readRef, clock, ...p }: PhoneProps) {
   const { session: s, dispatch, timeline, set, valueOf, frozen } = p;
@@ -187,7 +251,7 @@ export function PhoneControls({ headRef, readRef, clock, ...p }: PhoneProps) {
             {PARTS[selected.part].aspects.filter((a) => a.readOnly !== true).map((a) =>
               wheel(dialKey(selected.dancer, selected.part, a.id), a, SHORT[`${selected.part.replace(/-(left|right)$/, "")}.${a.id}`] ?? a.label))}
             {selected.part === "torso" && wheel(WIDTH_KEY, WIDTH, WIDTH.label)}
-            {!selected.part.includes("arm-") && <p className="r2p-key">A re-bake follows arm dials only.</p>}
+            {!selected.part.includes("arm-") && <p className="r2p-key">{selected.part === "torso" ? "A solve follows the length, not the others." : "A solve follows arm dials and torso length only."}</p>}
           </div>
         </section>
       )}
@@ -246,6 +310,14 @@ export function PhoneControls({ headRef, readRef, clock, ...p }: PhoneProps) {
               <button onClick={p.save}>Save a file here</button>
               <button onClick={p.load}>Load a file</button>
             </div>
+          </div>
+        </section>
+      )}
+
+      {sheet === "solve" && (
+        <section className="r2p-sheet" aria-label="Solve">
+          <div className="r2p-scroll">
+            <SolvePanel session={s} dispatch={dispatch} solve={p.solve} names={[nameOf(p.beau), nameOf(p.belle)]} />
           </div>
         </section>
       )}
@@ -343,8 +415,9 @@ export function PhoneControls({ headRef, readRef, clock, ...p }: PhoneProps) {
       <nav className="r2p-nav">
         <button className="r2p-couple" aria-expanded={sheet === "couple"} onClick={() => { open("couple"); }}>
           <b>{nameOf(p.beau)} and {nameOf(p.belle)}</b>
-          <small className={p.only ? "is-only" : ""}>{p.figure.label}, {frozen ? "accepted" : p.only ? "this couple only" : "every couple"}</small>
+          <small className={p.only ? "is-only" : ""}>{p.figure.label}, {frozen ? "accepted" : p.only ? "this couple" : "every couple"}</small>
         </button>
+        <button aria-expanded={sheet === "solve"} onClick={() => { open("solve"); }}>Solve</button>
         <button aria-expanded={sheet === "view"} onClick={() => { open("view"); }}>View</button>
         {p.unsent !== null && <button className={p.unsent > 0 ? "has-unsent" : ""} onClick={p.send}>{p.unsent > 0 ? `Send ${String(p.unsent)}` : "Send"}</button>}
       </nav>

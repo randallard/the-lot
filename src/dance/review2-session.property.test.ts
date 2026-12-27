@@ -30,8 +30,12 @@ const action: fc.Arbitrary<Action> = fc.oneof(
   fc.record({ dancer: fc.integer({ min: 0, max: 1 }), part: fc.constantFrom(...PARTS) }).map((selected): Action => ({ type: "select", selected })),
   fc.option(fc.double({ min: 0, max: 1, noNaN: true }), { nil: null }).map((at): Action => ({ type: "openFrame", at })),
   num.map((value): Action => ({ type: "panelOpacity", value })),
-  fc.constantFrom("couple", "view", "frame", null).map((to): Action => ({ type: "sheet", to })),
+  fc.constantFrom("couple", "view", "frame", "solve", null).map((to): Action => ({ type: "sheet", to })),
   fc.nat({ max: 50 }).map((count): Action => ({ type: "sent", count })),
+  num.map((share): Action => ({ type: "torso", share })),
+  num.map((done): Action => ({ type: "solveProgress", done })),
+  fc.boolean().map((ok): Action => ({ type: "solveEnded", ok })),
+  fc.constantFrom<Action>({ type: "solveStarted" }, { type: "take", to: "before" }, { type: "take", to: "after" }),
   fc.boolean().map((on): Action => ({ type: "setEverything", on })),
   fc.constantFrom("solver", "keyframes").map((mode): Action => ({ type: "setMode", mode })),
   fc.boolean().map((on): Action => ({ type: "handsOnArc", on })),
@@ -54,6 +58,18 @@ const runs = fc.array(action, { maxLength: 60 }).map((actions) => {
 });
 
 describe("#review2's reducer, over arbitrary action sequences", () => {
+  it("one solve runs at a time, stays the couple's it was started for, and only goes forward; the torso change stays 0–1", async () => {
+    await fc.assert(fc.property(runs, ({ states }) => {
+      states.forEach((s, i) => {
+        for (const v of Object.values(s.torso)) expect(v >= 0 && v <= 1).toBe(true);
+        const was = states[i - 1]?.solving ?? null;
+        if (was === null || s.solving === null) return;
+        expect(s.solving.loaded).toBe(was.loaded);
+        expect(s.solving.done).toBeGreaterThanOrEqual(was.done);
+      });
+    }));
+  });
+
   it("the moment, the spacing and the card's opacity stay in range", async () => {
     await fc.assert(fc.property(runs, ({ states }) => {
       for (const s of states) {
@@ -112,7 +128,9 @@ describe("#review2's reducer, over arbitrary action sequences", () => {
         const back = restoreSession(initialSession(s.scope, s.loaded, COUPLES, COUPLES[0]), raw);
         expect(back.playing).toBe(false);
         expect(back.t).toBeCloseTo(s.playing ? clock : s.t, 12);
-        expect(back.edits?.values).toEqual(s.edits?.scope === s.scope ? s.edits.values : undefined);
+        // Storage is JSON, which has no −0: a dial at −0 comes back at 0.
+        const kept = s.edits?.scope === s.scope ? Object.fromEntries(Object.entries(s.edits.values).map(([k, v]) => [k, v === 0 ? 0 : v])) : undefined;
+        expect(back.edits?.values).toEqual(kept);
         for (const k of ["mode", "baked", "accommodation", "allCouples", "handsOnArc", "turnAround", "turned", "spacing", "drawerOpen", "everything", "muted", "selected", "sheet", "sentCount"] as const) expect(back[k]).toEqual(s[k]);
       }
     }));

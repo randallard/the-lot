@@ -6,7 +6,22 @@ _Last updated: 2026-12-26_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-26 (4) — `#review2` held upright; next, solving from the page
+> ### ▶ PICK UP HERE — 2026-12-26 (5) — Star Thru solved from the phone
+>
+> [`journal/2026-12-26-5-solving-from-the-phone.md`](journal/2026-12-26-5-solving-from-the-phone.md).
+> `#review2` has a **Solve** button, a **torso change** dial and before / after. Star Thru only; the solve
+> stays in that browser tab. Torso lengths he sets steer it. sprout → ember is re-baked at 75% torso change on his keyframes,
+> with the stutter at beat 2.8 gone (`solveUntwisted`). The other 24 Star Thru bakes predate that; most would gain, but ryan → sprout and sprout → ryan got clearly worse.
+>
+> ⏳ **Next:**
+>
+> 1. **Keep or toss**: a kept solve, its keyframes and its torso change sent to the dev machine, as a bake and an example.
+> 2. The model starts a solve from the nearest kept example. Then the other figures behind the same button.
+> 3. The partner's held hand following live. Star Thru couple by couple (list under (3)).
+>
+> ---
+>
+> ### 2026-12-26 (4) — `#review2` held upright; next, solving from the page
 >
 > [`journal/2026-12-26-4-held-upright-and-a-hand-that-circled.md`](journal/2026-12-26-4-held-upright-and-a-hand-that-circled.md).
 > A one-thumb phone layout; arms between bake samples drawn the short way (all bakes); sprout → ember's held hands
