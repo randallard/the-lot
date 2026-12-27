@@ -98,6 +98,11 @@ export interface BakedTrack {
    */
   readonly grow?: "meet" | "duck";
   /**
+   * 🧪 The torsos were held to `share` (0–1) of their free change, `full` (cm, beau then belle;
+   * 2026-12-26, `star-thru-solve.ts`). Missing: free.
+   */
+  readonly torso?: { readonly share: number; readonly full: readonly [number, number] };
+  /**
    * 🧪 The solve's worst stretch of any arm segment (× its rest length, 10-27). A held solve over
    * {@link REACH_LIMIT} is a reach, and the floor tosses for it against a break ({@link chooseBake}).
    */

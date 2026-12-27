@@ -5,7 +5,7 @@
 import type { Aspect } from "./pose-dials";
 
 /** How far a thumb travels per unit: half a turn is one swipe across a phone, and 1° can still be hit. */
-export const PX_PER = { "°": 1.8, cm: 3 } as const;
+export const PX_PER = { "°": 1.8, cm: 3, "%": 2 } as const;
 
 type Range = Pick<Aspect, "min" | "max" | "step" | "unit">;
 

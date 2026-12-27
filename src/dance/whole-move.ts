@@ -368,6 +368,26 @@ export interface Target {
   weight: number;
 }
 
+/** 🧪 A torso length he set, as a pull on that dancer's growth (m) at sample `i` (2026-12-26). As {@link Target}. */
+export interface GrowTarget {
+  i: number;
+  dancer: 0 | 1;
+  value: number;
+  weight: number;
+}
+
+/** A moment `t` (0–1) between two of `n` samples, its weight split between them by nearness. */
+export function splitMoment(t: number, n: number): { i: number; share: number }[] {
+  const u = Math.min(1, Math.max(0, t)) * (n - 1);
+  const i0 = Math.floor(u);
+  const i1 = Math.min(n - 1, i0 + 1);
+  const frac = u - i0;
+  return [
+    ...(1 - frac > 1e-6 ? [{ i: i0, share: 1 - frac }] : []),
+    ...(frac > 1e-6 && i1 !== i0 ? [{ i: i1, share: frac }] : []),
+  ];
+}
+
 /**
  * 🧪 How far one dancer may grow or shrink during a move (m of body height, feet planted), and
  * what it costs them (2026-10-27, step 3b). See {@link growRoom}.
@@ -417,6 +437,7 @@ export interface Move {
    * to as it can be without clipping.
    */
   targets?: readonly Target[];
+  growTargets?: readonly GrowTarget[];
   /** 🧪 Who may change height, beau then belle ({@link growRoom}). Absent: nobody. */
   grow?: [GrowRoom, GrowRoom];
   /** 🧪 The two changes are one trade, split in proportion to their heights (`meet`). */
@@ -706,6 +727,9 @@ export function frameCost(m: Move, i: number, f: Frame, w: Weights = WEIGHTS, gu
     const d = isLength(g.key) ? (v - g.value) * METRE : wrapRad(v - g.value);
     c += w.target * g.weight * d * d;
   }
+  if (m.growTargets !== undefined) for (const g of m.growTargets) {
+    if (g.i === i) c += w.target * g.weight * (((f[g.dancer].grow ?? 0) - g.value) * METRE) ** 2;
+  }
   return c;
 }
 
@@ -736,10 +760,6 @@ export function targetsFromKeyframes(
   const targets: Target[] = [];
   const unused = new Set<string>();
   for (const k of keyframes) {
-    const u = Math.min(1, Math.max(0, k.t)) * (n - 1);
-    const i0 = Math.floor(u);
-    const i1 = Math.min(n - 1, i0 + 1);
-    const frac = u - i0;
     for (const key of k.setKeys) {
       const value = k.values[key];
       const m = /^([01])\.(upper-arm|forearm)-(left|right)\.(\w+)$/.exec(key);
@@ -750,8 +770,7 @@ export function targetsFromKeyframes(
       }
       const base = { dancer: m[1] === "0" ? 0 : 1, side: m[3] === "left" ? 0 : 1, key: spec.key, value: value * spec.scale } as const;
       const w = k.weight ?? 1;
-      if (1 - frac > 1e-6) targets.push({ ...base, i: i0, weight: w * (1 - frac) });
-      if (frac > 1e-6 && i1 !== i0) targets.push({ ...base, i: i1, weight: w * frac });
+      for (const { i, share } of splitMoment(k.t, n)) targets.push({ ...base, i, weight: w * share });
     }
   }
   return { targets, unused: [...unused].sort() };
@@ -931,6 +950,7 @@ export interface SamplePlan {
   /** dancer · 2 + side: that arm is held. */
   heldArm: [boolean, boolean, boolean, boolean];
   targets: Target[];
+  growTargets: GrowTarget[];
 }
 
 export function planOf(m: Move): SamplePlan[] {
@@ -961,7 +981,7 @@ export function planOf(m: Move): SamplePlan[] {
       heldArm[h.beau] = true;
       heldArm[2 + h.belle] = true;
     }
-    return { holds, exempt, heldArm, targets: (m.targets ?? []).filter((g) => g.i === i) };
+    return { holds, exempt, heldArm, targets: (m.targets ?? []).filter((g) => g.i === i), growTargets: (m.growTargets ?? []).filter((g) => g.i === i) };
   });
 }
 
@@ -1315,6 +1335,12 @@ export function frameCostGrad(
     cost += w.target * g.weight * dv * dv;
     grad[k] = rd(grad, k) + 2 * w.target * g.weight * dv * scale;
   }
+  for (const g of plan.growTargets) {
+    const k = o + 26 + g.dancer;
+    const dv = (rd(v, k) - g.value) * METRE;
+    cost += w.target * g.weight * dv * dv;
+    grad[k] = rd(grad, k) + 2 * w.target * g.weight * dv * METRE;
+  }
   // Back: points → dials and the beau's step.
   for (let d = 0; d < 2; d++) {
     const b = m.bodies[d as 0 | 1 /* cast: the index runs over a pair, so it is 0 or 1 (ADR-0071) */];
@@ -1502,14 +1528,60 @@ export function solve(m: Move, o: SolveOptions = {}): { frames: Frame[]; cost: n
 export const SCHEDULE = { iterations: 6000, rate: 0.04, rateEnd: 0.001, jitter: 0.5, tries: 4 } as const;
 
 /**
+ * 🧪 The same poses with every arm's angles written the short way round: raise 0…π, pitch ±π/2, and
+ * toward and heading within half a turn of the sample before (2026-12-26).
+ *
+ * An arm at raise 215°, toward −51° is the arm at 145°, 129°. The solver smooths the numbers, not the
+ * pose, so an arm that drifted past straight up couldn't get back but over the top: every seed of
+ * sprout → ember's Star Thru swung the belle's elbow 27 cm in a tenth of a beat for it (Ryan: *"a weird
+ * stutter of her arm"*).
+ */
+export function untwist(v: Float64Array): Float64Array {
+  const out = Float64Array.from(v);
+  const wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+  for (let i = 0; i < out.length; i += PER) for (let arm = i; arm < i + 24; arm += 6) {
+    const near = (k: number, x: number) => {
+      const was = i === 0 ? 0 : rd(out, k - PER);
+      out[k] = was + wrap(x - was);
+    };
+    const raise = wrap(rd(out, arm));
+    out[arm] = Math.abs(raise);
+    near(arm + 1, rd(out, arm + 1) + (raise < 0 ? Math.PI : 0));
+    const pitch = wrap(rd(out, arm + 3));
+    const over = Math.abs(pitch) > Math.PI / 2;
+    out[arm + 3] = over ? Math.sign(pitch) * Math.PI - pitch : pitch;
+    near(arm + 4, rd(out, arm + 4) + (over ? Math.PI : 0));
+  }
+  return out;
+}
+
+/** How many times {@link solveUntwisted} goes round, and how each round after the first runs. */
+const UNTWIST = { rounds: 2, iterations: 3000, rate: 0.02 } as const;
+
+/** 🧪 `solve`, then {@link untwist}ed and carried on from there, twice. The cheapest of the three. */
+export function solveUntwisted(m: Move, o: SolveOptions = {}): { frames: Frame[]; cost: number; v: Float64Array } {
+  const first = o.iterations ?? SCHEDULE.iterations;
+  const all = first + UNTWIST.rounds * UNTWIST.iterations;
+  const share = (before: number): Pick<SolveOptions, "onProgress"> =>
+    o.onProgress === undefined ? {} : { onProgress: (it, cost) => o.onProgress?.(((before + it) / all) * first, cost) };
+  let last = solve(m, { ...o, iterations: first, ...share(0) });
+  let best = last;
+  for (let k = 0; k < UNTWIST.rounds; k++) {
+    last = solve(m, { ...o, iterations: UNTWIST.iterations, rate: UNTWIST.rate, init: untwist(last.v), ...share(first + k * UNTWIST.iterations) });
+    if (last.cost < best.cost) best = last;
+  }
+  return best;
+}
+
+/**
  * `solve` once per seed (1…`tries`), keeping the cheapest, on `SCHEDULE` unless `o` says otherwise.
  * In a browser, give each seed its own worker (`whole-move-client.ts`).
  */
-export function solveBest(m: Move, o: SolveOptions = {}, tries: number = SCHEDULE.tries): { frames: Frame[]; cost: number; v: Float64Array; seed: number; costs: number[] } {
+export function solveBest(m: Move, o: SolveOptions = {}, tries: number = SCHEDULE.tries, by: typeof solve | typeof solveUntwisted = solve): { frames: Frame[]; cost: number; v: Float64Array; seed: number; costs: number[] } {
   let best: { frames: Frame[]; cost: number; v: Float64Array; seed: number } | undefined;
   const costs: number[] = [];
   for (let seed = 1; seed <= Math.max(1, tries); seed++) {
-    const r = solve(m, { ...SCHEDULE, ...o, seed });
+    const r = by(m, { ...SCHEDULE, ...o, seed });
     costs.push(r.cost);
     if (best === undefined || r.cost < best.cost) best = { ...r, seed };
   }

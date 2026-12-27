@@ -48,7 +48,8 @@ export interface Edits {
   readonly values: Readonly<Record<DialKey, number | null>>;
 }
 
-export type Sheet = "couple" | "view" | "frame";
+export type Sheet = "couple" | "view" | "frame" | "solve";
+const isSheet = (v: unknown): v is Sheet => v === "couple" || v === "view" || v === "frame" || v === "solve";
 
 export interface Session {
   /** The moment, 0–1. While playing this is where play started; the floor's clock is ahead of it. */
@@ -73,6 +74,15 @@ export interface Session {
   readonly sheet: Sheet | null;
   /** How many events the dev machine had at the last send from this tab, so the phone can say what's new. */
   readonly sentCount: number;
+  /**
+   * How much of the torsos' free change a solve may use, 0–1, by `loaded`. Missing: as its bake. A dial,
+   * so each couple keeps its own (Ryan, 12-26: *"probably skewed twice as much as they need to be"*).
+   */
+  readonly torso: Readonly<Record<string, number>>;
+  /** The solve running on this screen: what it's for, and how far along it is (0–1). */
+  readonly solving: { readonly loaded: string; readonly done: number } | null;
+  /** Which of a couple's two solves the floor draws, once there's one made here: the bake, or that. */
+  readonly take: "before" | "after";
   readonly everything: boolean;
   readonly mode: "solver" | "keyframes";
   /**
@@ -146,6 +156,12 @@ export type Action =
   | { readonly type: "openFrame"; readonly at: number | null }
   | { readonly type: "sheet"; readonly to: Sheet | null }
   | { readonly type: "sent"; readonly count: number }
+  | { readonly type: "torso"; readonly share: number }
+  | { readonly type: "solveStarted" }
+  | { readonly type: "solveProgress"; readonly done: number }
+  /** `ok`: there's a new solve to look at. */
+  | { readonly type: "solveEnded"; readonly ok: boolean }
+  | { readonly type: "take"; readonly to: "before" | "after" }
   | { readonly type: "toggleDrawer" }
   | { readonly type: "toggleTop" }
   | { readonly type: "panelOpacity"; readonly value: number }
@@ -171,7 +187,7 @@ export function initialSession(scope: string, loaded: string, couples: readonly 
   return {
     t: 0, playing: false, seekToken: 0, scope, loaded,
     edits: null, selected: null, anchor: null, drawerOpen: false, topOpen: true, panelOpacity: 1,
-    openFrame: null, sheet: null, sentCount: 0, everything: false, mode: "solver", handsOnArc: true, accommodation: "coin", baked: true, allCouples: true, turnAround: true, turned: false, notice: null,
+    openFrame: null, sheet: null, sentCount: 0, torso: {}, solving: null, take: "after", everything: false, mode: "solver", handsOnArc: true, accommodation: "coin", baked: true, allCouples: true, turnAround: true, turned: false, notice: null,
     couples, layout: couples.length === 0 ? {} : initialLayout(couples, focus), spacing: SPACING.initial,
     muted: {},
   };
@@ -187,7 +203,7 @@ export function initialSession(scope: string, loaded: string, couples: readonly 
 export function snapshotSession(s: Session, at: number) {
   return {
     t: s.playing ? clamp01(at) : s.t, scope: s.scope, loaded: s.loaded, edits: s.edits, selected: s.selected,
-    drawerOpen: s.drawerOpen, openFrame: s.openFrame, sheet: s.sheet, sentCount: s.sentCount, everything: s.everything, mode: s.mode, handsOnArc: s.handsOnArc,
+    drawerOpen: s.drawerOpen, openFrame: s.openFrame, sheet: s.sheet, sentCount: s.sentCount, torso: s.torso, take: s.take, everything: s.everything, mode: s.mode, handsOnArc: s.handsOnArc,
     accommodation: s.accommodation, baked: s.baked, allCouples: s.allCouples, turnAround: s.turnAround, turned: s.turned,
     spacing: s.spacing, muted: s.muted,
   };
@@ -213,6 +229,8 @@ export function restoreSession(fresh: Session, raw: unknown): Session {
   const sel = raw.selected;
   const muted: Record<string, true> = {};
   if (isRecord(raw.muted)) for (const [k, v] of Object.entries(raw.muted)) if (v === true) muted[k] = true;
+  const torso: Record<string, number> = {};
+  if (isRecord(raw.torso)) for (const [k, v] of Object.entries(raw.torso)) if (isNumber(v)) torso[k] = clamp01(v);
   const turnAround = flag(raw.turnAround, fresh.turnAround);
   return {
     ...fresh, t, muted, turnAround,
@@ -222,7 +240,9 @@ export function restoreSession(fresh: Session, raw: unknown): Session {
     selected: sameFloor && isRecord(sel) && isNumber(sel.dancer) && typeof sel.part === "string" && isPartId(sel.part) ? { dancer: sel.dancer, part: sel.part } : null,
     drawerOpen: flag(raw.drawerOpen, fresh.drawerOpen),
     openFrame: raw.scope === fresh.scope && isNumber(raw.openFrame) ? raw.openFrame : null,
-    sheet: raw.sheet === "couple" || raw.sheet === "view" || raw.sheet === "frame" ? raw.sheet : null,
+    sheet: isSheet(raw.sheet) ? raw.sheet : null,
+    torso,
+    take: raw.take === "before" ? "before" : "after",
     sentCount: isNumber(raw.sentCount) && raw.sentCount >= 0 ? raw.sentCount : 0,
     everything: flag(raw.everything, fresh.everything),
     mode: raw.mode === "solver" || raw.mode === "keyframes" ? raw.mode : fresh.mode,
@@ -324,6 +344,17 @@ export function reduce(s: Session, a: Action): Session {
       return { ...s, sheet: a.to };
     case "sent":
       return { ...s, sentCount: Math.max(0, a.count) };
+    case "torso":
+      return { ...s, torso: { ...s.torso, [s.loaded]: clamp01(a.share) } };
+    case "solveStarted":
+      return s.solving === null ? { ...s, solving: { loaded: s.loaded, done: 0 } } : s;
+    case "solveProgress":
+      return s.solving === null ? s : { ...s, solving: { ...s.solving, done: Math.max(s.solving.done, clamp01(a.done)) } };
+    // The floors draw a different solve, so they're asked to pose again.
+    case "solveEnded":
+      return { ...s, solving: null, ...(a.ok ? { take: "after", seekToken: s.seekToken + 1 } : {}) };
+    case "take":
+      return { ...s, take: a.to, seekToken: s.seekToken + 1 };
     case "toggleDrawer":
       return { ...s, drawerOpen: !s.drawerOpen };
     case "toggleTop":
@@ -357,6 +388,9 @@ export function reduce(s: Session, a: Action): Session {
 
 export const muteKey = (figure: string, pairing: string, t: number) => `${figure}|${pairing}|${String(Math.round(t * 1000))}`;
 export const isMuted = (s: Session, figure: string, pairing: string, t: number) => s.muted[muteKey(figure, pairing, t)] === true;
+
+/** The torso change a solve of what's on the floor would use, 0–1: the dial's, or until it's touched the bake's own. */
+export const torsoHere = (s: Session, baked: number) => s.torso[s.loaded] ?? baked;
 
 // ── Derived: what the screen shows, from the session plus the facts ───────────────────────────
 

@@ -120,7 +120,7 @@
 .r2p .r2p-keep.has-edits { background: var(--keep); }
 
 .r2p-nav { display: flex; gap: 6px; }
-.r2p .r2p-nav button { background: none; box-shadow: inset 0 0 0 1px #c6ced6; }
+.r2p .r2p-nav button { padding: 0 8px; background: none; box-shadow: inset 0 0 0 1px #c6ced6; }
 .r2p .r2p-nav button[aria-expanded="true"] { background: var(--ink); color: #fff; }
 .r2p-nav button[aria-expanded="true"] small { color: #cdd5dd; }
 .r2p .r2p-nav .has-unsent { background: var(--keep); box-shadow: none; font-weight: 650; }
@@ -139,6 +139,15 @@
 .r2p .r2p-grid .is-stale { background: #fbdcd3; color: #8f2410; }
 .r2p .r2p-grid .is-locked { background: #d5ecdd; color: #1d5a36; }
 .r2p .r2p-grid button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ink); }
+.r2p .r2p-solve { flex: 0 0 auto; background: linear-gradient(#9fd3b4, #9fd3b4) 0 0 / 0 100% no-repeat var(--ink); color: #fff; font-weight: 650; }
+.r2p .r2p-solve:disabled { background-color: var(--rail); color: var(--ink); }
+.r2p-compare { width: 100%; border-collapse: collapse; font-size: 14px; }
+.r2p-compare th, .r2p-compare td { padding: 2px 0; font-weight: 400; }
+.r2p-compare tbody th { text-align: left; }
+.r2p-compare tbody td { text-align: center; }
+.r2p-compare thead th { width: 27%; padding: 0 0 0 6px; }
+.r2p .r2p-compare button { width: 100%; padding: 0; }
+.r2p .r2p-compare button[aria-pressed="true"] { background: var(--ink); color: #fff; font-weight: 600; }
 .r2p-key { font-size: 12px; color: var(--quiet); }
 .r2p-pick, .r2p-row { display: flex; gap: 6px; }
 .r2p-row { flex-wrap: wrap; }
