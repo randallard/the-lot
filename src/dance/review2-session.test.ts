@@ -12,6 +12,8 @@ import {
   setHere,
   type Action,
   type Session,
+  restoreSession,
+  snapshotSession,
 } from "./review2-session";
 
 const SCOPE = "california-twirl/player-myco";
@@ -177,5 +179,11 @@ describe("the posing session", () => {
     expect(s.t).toBe(0);
     expect(s.edits).toBeNull();
     expect(s.notice?.text).toContain("not kept");
+  });
+
+  it("a link to another couple after a reload keeps the settings, not the moment, edits or open part", () => {
+    const s = run({ type: "seek", to: 0.575 }, { type: "edit", key: "0.forearm-right.pitch", value: 40 }, { type: "select", selected: { dancer: 0, part: "forearm-right" } }, { type: "allCouples", on: false });
+    const back = restoreSession(initialSession("star-thru/myco-myco", "myco-myco|star-thru"), snapshotSession(s, 0));
+    expect(back).toMatchObject({ t: 0, edits: null, selected: null, allCouples: false });
   });
 });

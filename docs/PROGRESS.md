@@ -4,9 +4,25 @@ _Last updated: 2026-12-26_
 
 ## Status / next
 
-**Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed on branch `compliance-2026-12-26` ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
+**Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-12 (3) — three 0.187, and every figure needs a review pass
+> ### ▶ PICK UP HERE — 2026-12-26 (3) — posing on the phone; Star Thru couple by couple
+>
+> [`journal/2026-12-26-3-posing-on-the-phone.md`](journal/2026-12-26-3-posing-on-the-phone.md).
+> `#review2` sends keyframes to the dev machine (⬆), keeps its place over a reload, and shows notices over the scene.
+> ryan × 2's Star Thru is fine as baked (Ryan). sprout → ember is re-baked on his keyframe; he confirmed the ending.
+>
+> ⏳ **Next:**
+>
+> 1. `#review2` laid out for a phone held in portrait; then the partner's held hand following live.
+> 2. Star Thru, worst first: myco-myco (hands 19.5 cm), myco-player (10.2), sprout-ember (8.9, mid-move),
+>    sprout-myco (6.7, clip 1.8), player-sprout (clip 1.7). Ryan poses and taps ⬆; then
+>    `bake-star-thru.ts <beau> <belle> --targets=<file>`.
+> 3. A voice run on the phone, in noise (10-30). Later: a review pass over every figure and couple.
+>
+> ---
+>
+> ### 2026-12-12 (3) — three 0.187, and every figure needs a review pass
 >
 > [`journal/2026-12-12-3-three-0-187-and-the-figure-review-pass.md`](journal/2026-12-12-3-three-0-187-and-the-figure-review-pass.md).
 > Ryan looked at Myco's grown figures: issues in all four, but not new, so the 10-31 (2) re-bakes stand. three 0.187 merged (#22).

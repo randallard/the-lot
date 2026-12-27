@@ -6,7 +6,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { PartId } from "./pose-dials";
-import { PANEL_OPACITY_MIN, reduce, initialSession, sameMoment, SPACING, type Action, type Session } from "./review2-session";
+import { PANEL_OPACITY_MIN, reduce, initialSession, restoreSession, sameMoment, snapshotSession, SPACING, type Action, type Session } from "./review2-session";
 
 const COUPLES = ["ember-ember", "ember-myco", "player-ryan", "myco-player"] as const;
 const PARTS: readonly PartId[] = ["torso", "head", "upper-arm-left", "upper-arm-right", "forearm-left", "forearm-right", "hand-left", "hand-right"];
@@ -100,6 +100,33 @@ describe("#review2's reducer, over arbitrary action sequences", () => {
           n = s.notice.n;
         }
       }
+    }));
+  });
+
+  it("a reload puts back the moment, the settings and the unkept edits, paused", async () => {
+    await fc.assert(fc.property(runs, fc.double({ min: 0, max: 1, noNaN: true }), ({ states }, clock) => {
+      for (const s of states) {
+        const raw: unknown = JSON.parse(JSON.stringify(snapshotSession(s, clock)));
+        const back = restoreSession(initialSession(s.scope, s.loaded, COUPLES, COUPLES[0]), raw);
+        expect(back.playing).toBe(false);
+        expect(back.t).toBeCloseTo(s.playing ? clock : s.t, 12);
+        expect(back.edits?.values).toEqual(s.edits?.scope === s.scope ? s.edits.values : undefined);
+        for (const k of ["mode", "baked", "accommodation", "allCouples", "handsOnArc", "turnAround", "turned", "spacing", "drawerOpen", "everything", "muted", "selected"] as const) expect(back[k]).toEqual(s[k]);
+      }
+    }));
+  });
+
+  it("whatever is in storage, what comes back is in range and never throws", async () => {
+    const fresh = initialSession(SCOPES[0], "twirl|ee", COUPLES, COUPLES[0]);
+    const keys = Object.keys(snapshotSession(fresh, 0));
+    const junk = fc.oneof(fc.jsonValue(), fc.dictionary(fc.constantFrom(...keys), fc.jsonValue()));
+    await fc.assert(fc.property(junk, (raw) => {
+      const s = restoreSession(fresh, raw);
+      expect(s.t).toBeGreaterThanOrEqual(0);
+      expect(s.t).toBeLessThanOrEqual(1);
+      expect(s.spacing).toBeGreaterThanOrEqual(SPACING.min);
+      expect(s.spacing).toBeLessThanOrEqual(SPACING.max);
+      if (s.edits !== null) expect(sameMoment(s.edits.at, s.t)).toBe(true);
     }));
   });
 });
