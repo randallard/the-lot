@@ -25,3 +25,9 @@ sets `prHourlyLimit: 0` in `renovate.json`, and ADR-0077's window stands. The fi
 download, and 6.17.1 lints `openapi.yaml` clean with `--fail-severity=warn`. Published 2026-11-06, so well past
 the one-day gate. This is also the downstream proof the template's mirror procedure waits for before it
 bumps its own Spectral pin (template-propagation, 12-16).
+
+**`auditConfig` → `audit.ignore`** (Ryan: *"Add the key"*). pnpm 12.31 warns that pnpm 13 won't read
+`auditConfig`. In a scratch project with a known critical advisory, `audit.ignore` was honored on both pnpm 12.16.1
+and 12.31.0, with no warning. The list is still empty here, so nothing changes in behavior; `osv-scanner.toml`'s
+comment names the new key. The template's `project-conventions` two-scanner line still says `auditConfig.ignoreGhsas`.
+It changes in the template first (from the other machine, which holds unpushed template work), then comes here.

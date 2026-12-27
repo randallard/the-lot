@@ -122,11 +122,15 @@ overrides:
   # bump is checked by `pnpm licenses:check` passing rather than by the API.
   "tar@7": ">=8.0.2 <9" # GHSA-25mm-r35j-6hgm, -mhqm-9wj8-w7r4, -jmj2-9c5q-vw73, -7c32-79xj-j3jp and 16 more
 
-auditConfig:
+audit:
   # Governs `pnpm audit` only. CI also runs osv-scanner, which reads its own ignores
   # from osv-scanner.toml — the same posture in a second format. Change one, change
   # the other.
   #
+  # 2026-12-26: was `auditConfig.ignoreGhsas`. pnpm 12.31 deprecates that key and pnpm 13 won't read it
+  # (its own warning: "move its ignoreGhsas to audit.ignore"). Checked on 12.16.1 and 12.31.0: both honor
+  # `audit.ignore`.
+  #
   # Empty again from 2026-11-01: GHSA-g3hv-75wg-m249 (minimatch) is cleared by the minimatch@10
   # override above, now eslint 10 has dropped minimatch 3.
-  ignoreGhsas: []
+  ignore: []
