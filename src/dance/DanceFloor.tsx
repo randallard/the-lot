@@ -1199,7 +1199,7 @@ export function DanceFloor({
         const rb = keys[1] === undefined ? null : rigs[keys[1]]?.current;
         if (span !== undefined && bake !== undefined && ra && rb) {
           const t = span.beats > 0 ? (runtime.beat() - span.startBeat) / span.beats : 0;
-          const values = sampleBaked(bake, t);
+          const values = sampleBaked(bake, t, [occupantShapes[0]?.forearm.radialSegments ?? 1, occupantShapes[1]?.forearm.radialSegments ?? 1]);
           // Only where the engine has the pair as far apart as the solve did: arms solved across
           // one gap can't hold hands across another, and the floor's own pose beats hands that miss.
           const off = gapOff([ra, rb], values);

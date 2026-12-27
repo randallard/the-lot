@@ -1,8 +1,9 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { bakeName, filing, readVerdict } from './src/dance/solve-verdict.ts'
 
 // Dev only: a phone on the tailnet POSTs a file here, and it lands in ~/Downloads on the dev machine.
 // The voice test (#voice-test) sends its results, and #review2 its keyframe bundle (phone posing,
@@ -40,6 +41,40 @@ const saveToDownloads = (routes: readonly { path: string; format: string; prefix
   },
 })
 
+// Dev only: Keep or Toss on a solve in #review2 (2026-12-26). Keep replaces that couple's bake in the working
+// tree, so every floor draws it at once; git has the one before. Both leave an example. JSON only: a
+// page from elsewhere can't send that without asking first, and the server doesn't say yes.
+const fileVerdicts = (): Plugin => ({
+  name: 'file-solve-verdicts',
+  apply: 'serve',
+  configureServer(server) {
+    const bakes = join(server.config.root, 'src/dance/baked')
+    const examples = join(server.config.root, 'scripts/whole-move/examples')
+    const file = async (body: string) => {
+      const v = readVerdict(JSON.parse(body))
+      if (typeof v === 'string') throw new Error(v)
+      const existing: unknown = JSON.parse(await readFile(join(bakes, bakeName(v)), 'utf8'))
+      const files = filing(v, existing, new Date().toISOString().slice(0, 23).replace(/[:.]/g, ''))
+      if (typeof files === 'string') throw new Error(files)
+      await mkdir(examples, { recursive: true })
+      // The example first: if the bake then fails to write, nothing he decided is lost.
+      await writeFile(join(examples, files.example.name), JSON.stringify(files.example.body, null, 1) + '\n')
+      if (files.bake !== undefined) await writeFile(join(bakes, files.bake.name), JSON.stringify(files.bake.body, null, 1) + '\n')
+    }
+    server.middlewares.use('/__solve-verdict', (req, res) => {
+      if (req.method !== 'POST') { res.statusCode = 405; res.end(); return }
+      if (req.headers['content-type'] !== 'application/json') { res.statusCode = 415; res.end(); return }
+      const chunks: Buffer[] = []
+      let size = 0
+      req.on('data', (c: Buffer) => { size += c.length; if (size <= 2_000_000) chunks.push(c) })
+      req.on('end', () => {
+        const done = size > 2_000_000 ? Promise.reject(new Error('too large')) : file(Buffer.concat(chunks).toString('utf8'))
+        done.then(() => { res.end('filed') }, (e: unknown) => { res.statusCode = 400; res.end(String(e)) })
+      })
+    })
+  },
+})
+
 // https://vite.dev/config/
 // `.ts.net`: the phone reaches the dev server through Tailscale Serve
 // (`tailscale serve --bg http://localhost:5173`), whose real certificate is the secure origin the
@@ -47,6 +82,7 @@ const saveToDownloads = (routes: readonly { path: string; format: string; prefix
 export default defineConfig({
   plugins: [
     react(),
+    fileVerdicts(),
     saveToDownloads([
       { path: '/__voice-results', format: 'voice-test', prefix: 'voice-test' },
       { path: '/__pose-bundle', format: 'townage-pose-events', prefix: 'townage-pose' },

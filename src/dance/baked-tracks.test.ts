@@ -200,4 +200,17 @@ describe("baked tracks", () => {
     expect(defined(k, "k").sizing).toEqual({ accommodation: "reshape", overhead: 0, close: 0 });
     expect(defined(k, "k").keyframes.every((f) => f.values[GAP_KEY] !== undefined)).toBe(true);
   });
+
+  it("turns the forearm a bake asks for, about its own length", () => {
+    const rig = new THREE.Group();
+    const arm = new THREE.Group();
+    const [fore, hand] = [new THREE.Mesh(), new THREE.Mesh()];
+    fore.name = "forearm-left";
+    hand.name = "hand-left";
+    arm.add(fore, hand);
+    rig.add(arm);
+    applyBaked([rig], [getBodyShape("ember")], { "0.forearm-left.turn": 70 });
+    expect(fore.rotation.y).toBeCloseTo(70 * D2R, 9);
+    expect(hand.rotation.y).toBeCloseTo(0, 9);
+  });
 });
