@@ -42,13 +42,28 @@ export function joinAt(path: readonly Frame[], bodies: readonly [Body, Body]): n
   return 1;
 }
 
-/** 🧪 The samples she's under the arch: from halfway to just before the end, round the crossing. */
-export function underArch(n: number, clear: number): (number | undefined)[] {
+/**
+ * 🧪 The samples she's under the arch: from halfway to just before the end, round the crossing, and only
+ * once they've joined. Asked of a reach it grew the beau's body to lift a hand nobody held yet (Ryan,
+ * 2026-12-28: *"Beaus hand goes way higher than necessary"*, 78 cm over her crown).
+ */
+export function underArch(n: number, clear: number, join = 0): (number | undefined)[] {
   return Array.from({ length: n }, (_, i) => {
     const t = n > 1 ? i / (n - 1) : 0;
-    return t >= 0.5 && t <= 0.9 ? clear : undefined;
+    return t >= Math.max(0.5, join - 1e-9) && t <= 0.9 ? clear : undefined;
   });
 }
+
+/**
+ * 🧪 How a held arm looks (ADR-1037), at the amounts Ryan picked by eye on six couples nobody had solved (`#judge`, 2026-12-28).
+ * Weights are the solver's; lengths are metres and angles radians.
+ */
+export const HELD_ARM = {
+  evenStretch: 200,
+  elbowBend: { least: (55 * Math.PI) / 180, weight: 3000 },
+  reachStretch: 6,
+  handForward: { least: 0.03, weight: 3000 },
+} as const satisfies Partial<Move>;
 
 export function starThruMove(
   P: Pick<TwirlPaths, "beau" | "belle">,
@@ -73,7 +88,8 @@ export function starThruMove(
   move.stepCap = 0.1;
   Object.assign(move, growRoom(grow, bodies));
   // The hands go over her head as she passes under them: a hand's width and 3 cm, as the twirl's.
-  move.over = underArch(n, bodies[1].handR + 0.03);
+  move.over = underArch(n, bodies[1].handR + 0.03, join);
+  Object.assign(move, HELD_ARM);
 
   const crown = bodies[1].head.c[1] + bodies[1].head.r;
   const eye = Math.min(bodies[0].head.c[1], bodies[1].head.c[1]);

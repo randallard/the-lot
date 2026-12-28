@@ -86,6 +86,7 @@ export default defineConfig({
     saveToDownloads([
       { path: '/__voice-results', format: 'voice-test', prefix: 'voice-test' },
       { path: '/__pose-bundle', format: 'townage-pose-events', prefix: 'townage-pose' },
+      { path: '/__judge', format: 'townage-judge', prefix: 'townage-judge' },
     ]),
   ],
   server: { allowedHosts: ['.ts.net'] },

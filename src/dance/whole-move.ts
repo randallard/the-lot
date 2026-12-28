@@ -467,6 +467,37 @@ export interface Move {
    * collide"*. Absent: only `WEIGHTS.step`'s soft pull, as before.
    */
   stepCap?: number;
+  /**
+   * 🧪 An arm that stretches does it evenly (Ryan, 2026-12-28: *"I'd really like the upper arm and the forearm to
+   * stretch the same amount"*). The weight on the difference between the two segments' stretch, and
+   * it takes the place of the upper arm's length limit ({@link OVER}). Absent: the forearm takes it all.
+   */
+  evenStretch?: number;
+  /**
+   * 🧪 The least a held arm bends at the elbow (radians; 0 is straight), and the weight on falling short of it
+   * (Ryan, 2026-12-28: *"it seems like there's no elbow bend"*, on a couple still reaching for each
+   * other, so a reach's weak hold counts too).
+   */
+  elbowBend?: { readonly least: number; readonly weight: number };
+  /** 🧪 The weight on a held arm stretching while they only reach for each other: not joined yet, so nothing to stretch for (12-28). Eases off over {@link REACH_EASE} before they join. */
+  reachStretch?: number;
+  /**
+   * 🧪 How far forward of its shoulder a held hand stays (m, the dancer's own forward), and the weight on falling behind that
+   * (Ryan, 2026-12-28, sprout → ember: *"her arm can stay in front of her body if only just a couple bits over her head"*).
+   */
+  handForward?: { readonly least: number; readonly weight: number };
+}
+
+/** How long before the join (fraction of the call; a beat of Star Thru) an arm starts being free to stretch for it. */
+const REACH_EASE = 0.25;
+
+/** How much `Move.reachStretch` counts for an arm at `t`: 1 while the join is far off, 0 once it's joined or not held. */
+function reachingFor(m: Move, dancer: number, side: number, t: number): number {
+  const mine = m.holds.filter((h) => (dancer === 0 ? h.beau : h.belle) === side);
+  const now = mine.filter((h) => t >= h.from - 1e-9 && t <= h.to + 1e-9);
+  if (now.length === 0 || now.some((h) => (h.weight ?? 1) >= 1)) return 0;
+  const join = Math.min(Infinity, ...mine.filter((h) => (h.weight ?? 1) >= 1 && h.from >= t).map((h) => h.from));
+  return Math.min(1, (join - t) / REACH_EASE) ** 2;
 }
 
 export interface Weights {
@@ -697,9 +728,20 @@ export function frameCost(m: Move, i: number, f: Frame, w: Weights = WEIGHTS, gu
       const sf = a.flen / body.fore0 - 1;
       c += w.stretch * (su * su + sf * sf);
       if (su < -SHRINK) c += w.range * (su + SHRINK) ** 2;
-      if (a.ulen > body.upper0) c += OVER * w.clip * (a.ulen - body.upper0) ** 2;
+      if (m.evenStretch !== undefined) c += m.evenStretch * (Math.max(0, su) - Math.max(0, sf)) ** 2;
+      else if (a.ulen > body.upper0) c += OVER * w.clip * (a.ulen - body.upper0) ** 2;
       if (a.ulen < FOLD * body.upper0) c += OVER * w.clip * (FOLD * body.upper0 - a.ulen) ** 2;
       if (sf < -SHRINK) c += w.range * (sf + SHRINK) ** 2;
+      const mine = hs.filter((h) => (k === 0 ? h.beau : h.belle) === side);
+      if (m.reachStretch !== undefined) c += m.reachStretch * reachingFor(m, k, side, t) * (Math.max(0, su) ** 2 + Math.max(0, sf) ** 2);
+      if (m.handForward !== undefined && mine.length > 0) {
+        const forward = Math.sin(a.raise) * Math.cos(a.toward) * a.ulen + Math.cos(a.pitch) * Math.cos(a.heading) * a.flen;
+        c += m.handForward.weight * Math.max(0, m.handForward.least - forward) ** 2;
+      }
+      if (m.elbowBend !== undefined && mine.length > 0) {
+        const along = Math.sin(a.raise) * Math.cos(a.pitch) * Math.cos(a.toward - a.heading) - Math.cos(a.raise) * Math.sin(a.pitch);
+        c += m.elbowBend.weight * Math.max(0, along - Math.cos(m.elbowBend.least)) ** 2;
+      }
       // Held arms low against their own shoulder, so growing isn't paid for twice.
       const isHeld = hs.some((h) => (k === 0 ? h.beau : h.belle) === side);
       if (isHeld) {
@@ -949,6 +991,8 @@ export interface SamplePlan {
   exempt: Uint8Array;
   /** dancer · 2 + side: that arm is held. */
   heldArm: [boolean, boolean, boolean, boolean];
+  /** {@link reachingFor}, per arm as `heldArm`. */
+  reaching: Float64Array;
   targets: Target[];
   growTargets: GrowTarget[];
 }
@@ -981,7 +1025,8 @@ export function planOf(m: Move): SamplePlan[] {
       heldArm[h.beau] = true;
       heldArm[2 + h.belle] = true;
     }
-    return { holds, exempt, heldArm, targets: (m.targets ?? []).filter((g) => g.i === i), growTargets: (m.growTargets ?? []).filter((g) => g.i === i) };
+    const reaching = Float64Array.from(heldArm, (_, k) => reachingFor(m, k < 2 ? 0 : 1, k % 2, t));
+    return { holds, exempt, heldArm, reaching, targets: (m.targets ?? []).filter((g) => g.i === i), growTargets: (m.growTargets ?? []).filter((g) => g.i === i) };
   });
 }
 
@@ -1268,7 +1313,12 @@ export function frameCostGrad(
         cost += w.range * (su + SHRINK) ** 2;
         grad[k + 2] = rd(grad, k + 2) + (2 * w.range * (su + SHRINK)) / b.upper0;
       }
-      if (ulen > b.upper0) {
+      if (m.evenStretch !== undefined) {
+        const uneven = Math.max(0, su) - Math.max(0, sf);
+        cost += m.evenStretch * uneven * uneven;
+        if (su > 0) grad[k + 2] = rd(grad, k + 2) + (2 * m.evenStretch * uneven) / b.upper0;
+        if (sf > 0) grad[k + 5] = rd(grad, k + 5) - (2 * m.evenStretch * uneven) / b.fore0;
+      } else if (ulen > b.upper0) {
         cost += OVER * w.clip * (ulen - b.upper0) ** 2;
         grad[k + 2] = rd(grad, k + 2) + 2 * OVER * w.clip * (ulen - b.upper0);
       }
@@ -1279,6 +1329,39 @@ export function frameCostGrad(
       if (sf < -SHRINK) {
         cost += w.range * (sf + SHRINK) ** 2;
         grad[k + 5] = rd(grad, k + 5) + (2 * w.range * (sf + SHRINK)) / b.fore0;
+      }
+      if (m.reachStretch !== undefined) {
+        const wr = m.reachStretch * rd(plan.reaching, d * 2 + sd);
+        cost += wr * (Math.max(0, su) ** 2 + Math.max(0, sf) ** 2);
+        grad[k + 2] = rd(grad, k + 2) + (2 * wr * Math.max(0, su)) / b.upper0;
+        grad[k + 5] = rd(grad, k + 5) + (2 * wr * Math.max(0, sf)) / b.fore0;
+      }
+      if (m.handForward !== undefined && plan.heldArm[d * 2 + sd] === true) {
+        const sr = Math.sin(raise), ct = Math.cos(toward), cp = Math.cos(pitch), ch = Math.cos(heading);
+        const behind = m.handForward.least - (sr * ct * ulen + cp * ch * flen);
+        if (behind > 0) {
+          const g = -2 * m.handForward.weight * behind;
+          cost += m.handForward.weight * behind * behind;
+          grad[k] = rd(grad, k) + g * Math.cos(raise) * ct * ulen;
+          grad[k + 1] = rd(grad, k + 1) - g * sr * Math.sin(toward) * ulen;
+          grad[k + 2] = rd(grad, k + 2) + g * sr * ct;
+          grad[k + 3] = rd(grad, k + 3) - g * Math.sin(pitch) * ch * flen;
+          grad[k + 4] = rd(grad, k + 4) - g * cp * Math.sin(heading) * flen;
+          grad[k + 5] = rd(grad, k + 5) + g * cp * ch;
+        }
+      }
+      if (m.elbowBend !== undefined && plan.heldArm[d * 2 + sd] === true) {
+        const sr = Math.sin(raise), cr = Math.cos(raise), sp = Math.sin(pitch), cp = Math.cos(pitch);
+        const turn = Math.cos(toward - heading), off = Math.sin(toward - heading);
+        const short = sr * cp * turn - cr * sp - Math.cos(m.elbowBend.least);
+        if (short > 0) {
+          const g = 2 * m.elbowBend.weight * short;
+          cost += m.elbowBend.weight * short * short;
+          grad[k] = rd(grad, k) + g * (cr * cp * turn + sr * sp);
+          grad[k + 1] = rd(grad, k + 1) - g * sr * cp * off;
+          grad[k + 3] = rd(grad, k + 3) + g * (-sr * sp * turn - cr * cp);
+          grad[k + 4] = rd(grad, k + 4) + g * sr * cp * off;
+        }
       }
       if (plan.heldArm[d * 2 + sd] === true) {
         const pe = (d * NPT + 4 + 4 * sd) * 3;

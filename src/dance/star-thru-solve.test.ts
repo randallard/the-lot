@@ -4,7 +4,7 @@ import { getBodyShape } from "../services/body-shapes";
 import { BAKED_TRACKS, findBake } from "./baked-tracks";
 import { fullChange, growOf, heldBetween, measureStarThru, SOLVE_WEIGHTS, starThruBake, starThruProblem } from "./star-thru-solve";
 import { bodyMeshScale } from "./dancer-mesh";
-import { SCHEDULE, solve, solveUntwisted } from "./whole-move";
+import { armPoints, SCHEDULE, solve, solveUntwisted, wornBody } from "./whole-move";
 
 const shapes = [getBodyShape("sprout"), getBodyShape("ember")] as const;
 const bake = findBake(BAKED_TRACKS, "star-thru", shapes, "meet");
@@ -69,6 +69,21 @@ describe("a Star Thru solved from #review2", () => {
     // −91° between them before.
     for (const k of made.keyframes.slice(22, 29)) expect(Math.abs((k.values[key] ?? 0) + 45)).toBeLessThan(15);
     // A whole solve, and CI's runner takes twice as long over it as a desktop.
+  }, 30_000);
+
+  it("keeps a held arm bent, evenly stretched and in front (ADR-1037)", () => {
+    const p = starThruProblem(ask);
+    const { frames } = solveUntwisted(p.move, { ...SCHEDULE, iterations: 1500, weights: SOLVE_WEIGHTS });
+    for (const f of frames) for (const [d, side] of [[0, 1], [1, 0]] as const) {
+      const arm = f[d].arms[side];
+      const { s, e, h } = armPoints(wornBody(p.bodies[d], f[d].grow ?? 0), side, arm);
+      const [ux, uy, uz] = [e[0] - s[0], e[1] - s[1], e[2] - s[2]];
+      const [fx, fy, fz] = [h[0] - e[0], h[1] - e[1], h[2] - e[2]];
+      const bend = Math.acos((ux * fx + uy * fy + uz * fz) / (Math.hypot(ux, uy, uz) * Math.hypot(fx, fy, fz)));
+      expect((bend * 180) / Math.PI).toBeGreaterThan(50);
+      expect(h[2] - s[2]).toBeGreaterThan(-0.03);
+      expect(Math.abs(Math.max(1, arm.ulen / p.bodies[d].upper0) - Math.max(1, arm.flen / p.bodies[d].fore0))).toBeLessThan(0.25);
+    }
   }, 30_000);
 
   // The limit is a steep cost, not a wall, so a solve sits up to 2 cm past it (12-26, at 600 and 6000 steps).

@@ -1,12 +1,43 @@
 # Progress & Status
 
-_Last updated: 2026-12-27_
+_Last updated: 2026-12-28_
 
 ## Status / next
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-27 (4) — back to live calling
+> ### ▶ PICK UP HERE — 2026-12-28 (2) — Ryan's eye, and an even stretch
+>
+> [`journal/2026-12-28-2-ryans-eye-and-an-even-stretch.md`](journal/2026-12-28-2-ryans-eye-and-an-even-stretch.md).
+> Four rounds on `#judge` (dev server) settled how a held arm looks: it bends, stretches evenly, doesn't overreach, and stays in front. On for
+> every Star Thru solve ([ADR-1037](adr/1037-a-held-arm-in-a-solved-star-thru-bends-and-stretches-evenly.md)); sprout → ember is solved again with it and kept. Unseen couples:
+> 43 of 48 near and 36 of 48 far inside his line with 300 steps, 43 and 40 with 600. Branch `star-thru-any-body`.
+>
+> ⏳ **Next:**
+>
+> 1. The live floor: library in the repo, lookup, polish in workers, his line, the floor's own pose as the fallback. Time it on the phone.
+> 2. Ember × 2 solved again with the new look, if Ryan wants it.
+> 3. Keyframes stored relative to the partner. The Solve button for the other figures.
+>
+> ---
+>
+> ### 2026-12-28 (1) — Star Thru on bodies nobody solved
+>
+> [`journal/2026-12-28-1-star-thru-on-bodies-nobody-solved.md`](journal/2026-12-28-1-star-thru-on-bodies-nobody-solved.md).
+> Starting from the three nearest solves with a 600-step polish does as well as a full solve on unseen bodies (37 of 48 like the
+> library, 27 of 48 far from it), in 0.5 s against 9 s. The rest mostly fail a full solve too. #53 is merged (`4052fac`).
+>
+> ⏳ **Next:**
+>
+> 1. Ryan judges eight made-up couples on `#judge` (dev server; built, uncommitted, branch `star-thru-any-body`) and taps Send. Read
+>    `~/Downloads/townage-judge-*.json` against the journal's key and move the OK line to fit his eye.
+> 2. The library, lookup and polish for a couple with no bake, checked, with the floor's own pose as the fallback. Time it on the phone.
+> 3. Keyframes stored relative to the partner. The Solve button for the other figures.
+> 4. Ryan practices the flow on ryan → ember, myco × 2, ember → player. Commit what he keeps, by PR.
+>
+> ---
+>
+> ### 2026-12-27 (4) — back to live calling
 >
 > [`journal/2026-12-27-4-back-to-live-calling.md`](journal/2026-12-27-4-back-to-live-calling.md).
 > The track is moves drawn for unknown bodies, fast enough for live calls. Nearest solve plus a short polish does it for the twirl
