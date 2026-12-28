@@ -12,7 +12,8 @@
 
 import { getBodyShape } from "../../src/services/body-shapes";
 import { defined } from "../../src/test/defined";
-import { BAKED_TRACKS, BREAK_SIZING, chooseBake, REVIEW2_SIZING, sampleBaked, stepToCouple, type BakedTrack } from "../../src/dance/baked-tracks";
+import { BAKED_TRACKS } from "../../src/dance/all-bakes";
+import { BREAK_SIZING, chooseBake, REVIEW2_SIZING, sampleBaked, stepToCouple, type BakedTrack } from "../../src/dance/baked-tracks";
 import { couplePaths } from "../../src/dance/engine-paths";
 import { joinChain } from "../../src/dance/chain-join";
 import { bodyOf, fromDials, metrics, restArm, shapesOf, type Frame, type Move } from "../../src/dance/whole-move";

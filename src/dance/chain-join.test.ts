@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { getBodyShape } from "../services/body-shapes";
 import { defined } from "../test/defined";
-import { BAKED_TRACKS, chooseBake, REVIEW2_SIZING, stepToCouple, type BakedTrack, type PathSample } from "./baked-tracks";
+import { BAKED_TRACKS } from "./all-bakes";
+import { chooseBake, REVIEW2_SIZING, stepToCouple, type BakedTrack, type PathSample } from "./baked-tracks";
 import { joinChain } from "./chain-join";
 import { couplePaths } from "./engine-paths";
 import { bodyOf, fromDials, metrics, shapesOf, type Body, type Frame } from "./whole-move";
