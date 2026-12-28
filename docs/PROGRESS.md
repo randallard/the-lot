@@ -6,7 +6,33 @@ _Last updated: 2026-12-27_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-26 (6) — keep or toss a solve
+> ### ▶ PICK UP HERE — 2026-12-27 (4) — back to live calling
+>
+> [`journal/2026-12-27-4-back-to-live-calling.md`](journal/2026-12-27-4-back-to-live-calling.md).
+> The track is moves drawn for unknown bodies, fast enough for live calls. Nearest solve plus a short polish does it for the twirl
+> (47 ms, 17 of 19 clean); no other move has been tested. Star Thru's couples are practice for the Solve flow, not a list to finish.
+>
+> Sprout → ember is solved again with `heldBetween` and kept by Ryan: the bounce is gone. It and ember × 2, with their examples, are in PR #53
+> (`review2-keep`).
+>
+> ⏳ **Next:**
+>
+> 1. Ryan practices the flow on ryan → ember, myco × 2, ember → player. Commit what he keeps, by PR.
+> 2. **Test Star Thru on made-up bodies**: nearest solve, polish, how many clean, how fast. Changes no bakes.
+> 3. If it holds: the lookup and polish on the live floor. Then keyframes stored relative to the partner, so his style carries over.
+> 4. The Solve button for the other figures. The rest of the list is under 12-26 (6).
+>
+> ---
+>
+> ### 2026-12-27 (3) — the arm between two keyframes
+>
+> [`journal/2026-12-27-3-the-arm-between-two-keyframes.md`](journal/2026-12-27-3-the-arm-between-two-keyframes.md).
+> Ryan kept ember × 2 and sprout → ember. Sprout → ember still bounced her arm between his keyframes at beats 2.17 and 2.84.
+> A solve now holds a dial between two keyframes that set it within a beat (`heldBetween`). He solved it again and kept it.
+>
+> ---
+>
+> ### 2026-12-26 (6) — keep or toss a solve
 >
 > [`journal/2026-12-26-6-keep-or-toss.md`](journal/2026-12-26-6-keep-or-toss.md).
 > **Keep** makes a solve from `#review2` the couple's bake, through the dev server; keep and toss both file an example in
@@ -15,8 +41,8 @@ _Last updated: 2026-12-27_
 >
 > **2026-12-27:** he tried Solve on ember × 2: almost perfect, but the belle's hand spun about her forearm. Fixed for every bake,
 > in the drawing ([journal 12-27 (2)](journal/2026-12-27-2-the-hand-that-spun.md)), on the same branch. He says the hand is fixed. Her
-> forearm spun too (ember's has three sides, so it shows). That's fixed the same way, and he has yet to look at it. Nothing is kept
-> or tossed so far.
+> forearm spun too (ember's has three sides, so it shows). That's fixed the same way, and he has yet to look at it. What's kept
+> since is under 12-27 (3) and (4).
 >
 > ⏳ **Next:**
 >

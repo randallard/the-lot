@@ -40,6 +40,43 @@ export function growOf(length: number, { body }: CharacterBodyShape): number {
   return (length / 100 / body.height - 1) * (body.height + 2 * body.radius);
 }
 
+/** Keyframes up to a beat apart (Star Thru is 4) are one held or moving pose, not two separate ones. */
+const HOLD_WITHIN = 0.25;
+/** How hard the samples in between pull, against a keyframe's own 1. */
+const HOLD_WEIGHT = 0.3;
+
+/**
+ * 🧪 His keyframes, and a lighter pull at the samples between any two within {@link HOLD_WITHIN} that set the
+ * same dial, along the line from one value to the next (angles the short way round).
+ *
+ * A keyframe pulls only at its own moment. With two close together, the arm sprang back toward the
+ * solver's own pose between them and out again (Ryan, 2026-12-27, sprout → ember: *"a little bounce of
+ * her arm"*: her forearm's heading went −49°, −91°, −47° in seven tenths of a beat).
+ */
+export function heldBetween(steers: readonly Steer[], n: number): Steer[] {
+  const byDial = new Map<string, { t: number; value: number; weight: number }[]>();
+  for (const { t, values, setKeys, weight } of steers) for (const key of setKeys) {
+    const value = values[key];
+    if (value !== undefined) byDial.set(key, [...(byDial.get(key) ?? []), { t, value, weight }]);
+  }
+  const between: Steer[] = [];
+  for (const [key, set] of byDial) {
+    set.sort((p, q) => p.t - q.t);
+    set.forEach((to, k) => {
+      const from = set[k - 1];
+      if (from === undefined || to.t - from.t > HOLD_WITHIN) return;
+      const change = to.value - from.value;
+      const way = key.endsWith(".length") ? change : change - 360 * Math.round(change / 360);
+      for (let i = Math.floor(from.t * (n - 1)) + 1; i / (n - 1) < to.t; i++) {
+        const t = i / (n - 1);
+        const value = from.value + (way * (t - from.t)) / (to.t - from.t);
+        between.push({ t, values: { [key]: value }, setKeys: [key], weight: HOLD_WEIGHT * Math.min(from.weight, to.weight) });
+      }
+    });
+  }
+  return [...steers, ...between];
+}
+
 const LENGTH = /^([01])\.torso\.length$/;
 function growTargets(steers: readonly Steer[], shapes: Shapes, n: number): GrowTarget[] {
   return steers.flatMap((k) => k.setKeys.flatMap((key) => {
@@ -97,9 +134,10 @@ export interface StarThruProblem {
 export function starThruProblem(ask: StarThruAsk): StarThruProblem {
   const bodies: [Body, Body] = [bodyOf(ask.shapes[0]), bodyOf(ask.shapes[1])];
   const paths = figurePaths("star-thru", "pair", ask.shapes, REVIEW2_SIZING);
-  const { targets, unused } = targetsFromKeyframes(ask.steers, paths.beau.length);
+  const steers = heldBetween(ask.steers, paths.beau.length);
+  const { targets, unused } = targetsFromKeyframes(steers, paths.beau.length);
   const { move, path, start } = starThruMove(paths, bodies, targets);
-  const torsos = growTargets(ask.steers, ask.shapes, paths.beau.length);
+  const torsos = growTargets(steers, ask.shapes, paths.beau.length);
   if (torsos.length > 0) move.growTargets = torsos;
   const { torso } = ask;
   if (torso !== undefined && torso.share < 1 && move.grow !== undefined) {
