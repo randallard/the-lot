@@ -16,6 +16,13 @@ export interface WorkerSolve {
   wall: number;
 }
 
+/**
+ * How long a worker may say nothing before it's taken for dead (s). It reports every 100 steps, a fraction of a
+ * second. One that never loads, or that iOS stops, sends no error: the page waited forever (Ryan's phone, 2026-12-28).
+ */
+export const QUIET_SECONDS = 12;
+
+/** Each seed gets a second worker if its first goes quiet or fails; if that one does too, this rejects. */
 export async function solveInWorkers(
   move: Move,
   options: Omit<SolveOptions, "onProgress" | "guide" | "seed"> = SCHEDULE,
@@ -25,25 +32,40 @@ export async function solveInWorkers(
   const t0 = performance.now();
   const count = Math.max(1, tries);
   const done = new Array<number>(count).fill(0);
-  const one = (seed: number) =>
+  const attempt = (seed: number) =>
     new Promise<SolveReply>((resolve, reject) => {
       const w = new Worker(new URL("./whole-move.worker.ts", import.meta.url), { type: "module" });
+      let quiet = 0;
+      const end = () => {
+        clearInterval(watch);
+        w.terminate();
+      };
+      // Counted in seconds the page is on screen: a phone stops its workers while it's in the background.
+      const watch = setInterval(() => {
+        if (document.visibilityState === "hidden") return;
+        quiet += 1;
+        if (quiet < QUIET_SECONDS) return;
+        end();
+        reject(new Error("part of it stopped answering"));
+      }, 1000);
       w.onmessage = (e: MessageEvent<SolveReply | SolveProgress>) => {
+        quiet = 0;
         if ("progress" in e.data) {
           done[seed - 1] = e.data.progress;
           onProgress?.(done.reduce((a, x) => a + x, 0) / count);
           return;
         }
-        w.terminate();
+        end();
         resolve(e.data);
       };
       w.onerror = (e) => {
-        w.terminate();
-        reject(new Error(e.message));
+        end();
+        reject(new Error(e.message === "" ? "part of it couldn't start" : e.message));
       };
       const req: SolveRequest = { move, options: { ...options, seed } };
       w.postMessage(req);
     });
+  const one = (seed: number) => attempt(seed).catch(() => attempt(seed));
   const replies = await Promise.all(Array.from({ length: count }, (_, k) => one(k + 1)));
   let best = 0;
   replies.forEach((r, k) => {

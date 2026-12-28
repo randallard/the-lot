@@ -161,7 +161,7 @@ describe("🧪 the exact gradient (2026-10-26, step 2)", () => {
     flen: b.fore0 * (0.5 + rnd() * 0.9),
   });
 
-  it("is frameCost's cost and frameCost's gradient, with every term in play", () => {
+  it.each([undefined, 200])("is frameCost's cost and frameCost's gradient, with every term in play (evenStretch %s)", (evenStretch) => {
     // Close enough that bodies, arms and heads overlap; a hold with a plane; a guide; targets.
     const frames: Frame[] = Array.from({ length: 5 }, (_, i) => [
       { x: -0.25 + 0.02 * i, z: 0.05, yaw: Math.PI / 2 + 0.3 * i, arms: [arm(ryan), arm(ryan)] },
@@ -173,6 +173,8 @@ describe("🧪 the exact gradient (2026-10-26, step 2)", () => {
       holds: [
         { from: 0, to: 0.6, beau: 1, belle: 0, plane: { p: [0, 0, 0.1], n: [0.6, 0, 0.8] } },
         { from: 0.4, to: 1, beau: 0, belle: 1 },
+        // Only reaching (10-27's weak pull), so `reachStretch` has something to bite on.
+        { from: 0, to: 0.1, beau: 0, belle: 1, weight: 0.02 },
         // 🧪 A forearm grip (step 7, 10-28): ryan's hand at myco's elbow, myco's (the shorter forearm) sliding on his.
         { from: 0.2, to: 0.8, beau: 1, belle: 1, forearm: true, gripHeight: 1.1 },
       ],
@@ -190,6 +192,8 @@ describe("🧪 the exact gradient (2026-10-26, step 2)", () => {
       lift: [undefined, 2.2, 0.1, 2.4, 1.9],
       // 🧪 The hands over her crown (10-29), riding on her grow: some samples short of it.
       over: [0.1, undefined, 0.6, 0.05, 1.2],
+      // 🧪 Both segments stretching alike (12-28), in place of the upper arm's limit; and a bend, past what most of these arms have.
+      ...(evenStretch === undefined ? {} : { evenStretch, elbowBend: { least: 1.6, weight: 300 }, handForward: { least: 0.05, weight: 500 }, reachStretch: 40 }),
     };
     const v = pack(frames);
     for (let i = 0; i < v.length; i += PER) {

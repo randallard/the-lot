@@ -212,6 +212,7 @@ Copy [`TEMPLATE.md`](TEMPLATE.md).
 | [1034](1034-provable-lite-has-a-python-form.md) | provable-lite has a Python form, and symbolic search strengthens rung 3 without reaching rung 4 | Accepted |
 | [1035](1035-python-logic-beyond-provable-lite-moves-to-a-rust-core.md) | Python logic that needs more than provable-lite moves into a Rust core | Accepted |
 | [1036](1036-no-behaviour-analysing-dependency-scanner-yet.md) | No behaviour-analysing dependency scanner yet; revisit when a compromise reaches a version range in use | Accepted |
+| [1037](1037-a-held-arm-in-a-solved-star-thru-bends-and-stretches-evenly.md) | A held arm in a solved Star Thru bends, stretches evenly and stays in front | Accepted |
 
 ## Decisions this repo inherits
 

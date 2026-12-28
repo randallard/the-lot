@@ -9,6 +9,7 @@ import { Review2Scene } from "./dance/Review2Scene.tsx";
 import { review2Target } from "./dance/review2-route.ts";
 import { SolveFourScene } from "./dance/SolveFourScene.tsx";
 import { solveFourCast } from "./dance/solve4-route.ts";
+import { JudgeScene } from "./dance/JudgeScene.tsx";
 import { VoiceTestScene } from "./voice/VoiceTestScene.tsx";
 
 // The M4 dance debug scene and the pose review are chosen here rather than inside App,
@@ -20,6 +21,8 @@ import { VoiceTestScene } from "./voice/VoiceTestScene.tsx";
 // to go first; neither hash can match the other's parser. `#review2` (the posing screen) is
 // disjoint from both for the same reason.
 // `#voice-test` (10-29): the spoken-call latency test, no floor.
+// `#judge` (12-28): made-up couples for Ryan to judge, dev server only.
+const judge = import.meta.env.DEV && window.location.hash === "#judge";
 const voiceTest = window.location.hash === "#voice-test";
 const solveFour = solveFourCast(window.location.hash);
 const pose = review2Target(window.location.hash);
@@ -31,7 +34,9 @@ if (root === null) throw new Error("index.html has no #root");
 
 createRoot(root).render(
   <StrictMode>
-    {voiceTest ? (
+    {judge ? (
+      <JudgeScene />
+    ) : voiceTest ? (
       <VoiceTestScene />
     ) : solveFour !== null ? (
       <SolveFourScene cast={solveFour} />
