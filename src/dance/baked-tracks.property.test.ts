@@ -1,7 +1,8 @@
 import * as fc from "fast-check";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { BAKED_TRACKS, sampleBaked } from "./baked-tracks";
+import { BAKED_TRACKS } from "./all-bakes";
+import { sampleBaked } from "./baked-tracks";
 import type { DialKey } from "./pose-events";
 
 const R = Math.PI / 180;

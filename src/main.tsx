@@ -10,6 +10,8 @@ import { review2Target } from "./dance/review2-route.ts";
 import { SolveFourScene } from "./dance/SolveFourScene.tsx";
 import { solveFourCast } from "./dance/solve4-route.ts";
 import { JudgeScene } from "./dance/JudgeScene.tsx";
+import { LiveScene } from "./dance/LiveScene.tsx";
+import { TimeScene } from "./dance/TimeScene.tsx";
 import { VoiceTestScene } from "./voice/VoiceTestScene.tsx";
 
 // The M4 dance debug scene and the pose review are chosen here rather than inside App,
@@ -23,6 +25,10 @@ import { VoiceTestScene } from "./voice/VoiceTestScene.tsx";
 // `#voice-test` (10-29): the spoken-call latency test, no floor.
 // `#judge` (12-28): made-up couples for Ryan to judge, dev server only.
 const judge = import.meta.env.DEV && window.location.hash === "#judge";
+// `#time` (12-28): how long this device takes over couples nobody has solved, dev server only.
+const timing = import.meta.env.DEV && window.location.hash === "#time";
+// `#live` (12-28): dancers nobody has solved, arriving on the floor.
+const live = window.location.hash === "#live";
 const voiceTest = window.location.hash === "#voice-test";
 const solveFour = solveFourCast(window.location.hash);
 const pose = review2Target(window.location.hash);
@@ -36,6 +42,10 @@ createRoot(root).render(
   <StrictMode>
     {judge ? (
       <JudgeScene />
+    ) : timing ? (
+      <TimeScene />
+    ) : live ? (
+      <LiveScene />
     ) : voiceTest ? (
       <VoiceTestScene />
     ) : solveFour !== null ? (

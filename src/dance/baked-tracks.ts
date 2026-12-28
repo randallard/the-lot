@@ -492,11 +492,6 @@ export function relativeKeyframes(
   });
 }
 
-const files = import.meta.glob("./baked/*.json", { eager: true, import: "default" });
-
-/** Every bake in `src/dance/baked/`. */
-export const BAKED_TRACKS: readonly BakedTrack[] = Object.values(files).filter(isBakedTrack);
-
 /**
  * Which call a beat falls in (the last whose span starts at or before it), and its index. A beat
  * on a boundary belongs to the call starting there; past the end, to the last call.

@@ -32,7 +32,9 @@ import {
 } from "./Dancer";
 import { joinChain } from "./chain-join";
 import { couplePaths } from "./engine-paths";
-import { applyBaked, BAKED_TRACKS, REVIEW2_SIZING, bakedGrow, bakeFits, chooseBake, findBake, gapOff, sampleBaked, spanAt, type BakedTrack } from "./baked-tracks";
+import { BAKED_TRACKS } from "./all-bakes";
+import { useQuickStarThru } from "./quick-floor";
+import { applyBaked, REVIEW2_SIZING, bakedGrow, bakeFits, chooseBake, findBake, gapOff, sampleBaked, spanAt, type BakedTrack } from "./baked-tracks";
 import { bodyMeshScale } from "./dancer-mesh";
 import { measurePose, type DancerSolids, type Finding, type Side } from "./pose-rules";
 import { readSolids } from "./pose-solids";
@@ -717,6 +719,19 @@ export function DanceFloor({
   }, [baked, trial, performanceOptions.sequence, performanceOptions.waits, performanceOptions.call, shapes, turnUnder, calledAccommodation, forced]);
 
   /**
+   * 🧪 A Star Thru for two bodies nobody has solved, worked out now they're here (`quick-floor.ts`, 12-28). Kept out of
+   * `bakes`, which the figure is built from: an answer arriving mid-call would start the dance again.
+   */
+  const unsolved = useMemo(() => {
+    const [a, b] = shapes;
+    const wanted = baked && performanceOptions.call === "star-thru" && performanceOptions.sequence === undefined && (calledAccommodation ?? forced) !== "break";
+    return wanted && a !== undefined && b !== undefined && bakes[0] === undefined ? ([a, b] as const) : null;
+  }, [baked, bakes, shapes, performanceOptions.call, performanceOptions.sequence, calledAccommodation, forced]);
+  const quick = useQuickStarThru(unsolved);
+  /** The one being drawn, and for whom: taken up only as a call begins, so nobody jumps mid-move. */
+  const quickDrawn = useRef<{ readonly couple: typeof unsolved; readonly bake: BakedTrack | undefined; readonly beat: number }>({ couple: null, bake: undefined, beat: 0 });
+
+  /**
    * 🧪 How far each dancer is willing to drop, for `sizeArch`'s duck step — the shape editor's
    * own room below their body height for anyone dancing `DUCK_UNDER`, and `0` for everyone else
    * (2026-09-26).
@@ -1194,7 +1209,11 @@ export function DanceFloor({
       let bakeNow: { values: Record<string, number>; off: number; drawn: boolean } | null = null;
       if (keys.length === 2) {
         const span = spanAt(runtime.steps, runtime.beat());
-        const bake = span === undefined ? undefined : bakes[span.index];
+        const was = quickDrawn.current;
+        const beat = runtime.beat();
+        const begins = seeking || beat <= 0.1 || beat < was.beat;
+        quickDrawn.current = { couple: unsolved, bake: begins ? quick : was.couple === unsolved ? was.bake : undefined, beat };
+        const bake = span === undefined ? undefined : bakes[span.index] ?? quickDrawn.current.bake;
         const ra = keys[0] === undefined ? null : rigs[keys[0]]?.current;
         const rb = keys[1] === undefined ? null : rigs[keys[1]]?.current;
         if (span !== undefined && bake !== undefined && ra && rb) {

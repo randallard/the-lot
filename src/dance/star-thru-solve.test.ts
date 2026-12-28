@@ -1,7 +1,8 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { getBodyShape } from "../services/body-shapes";
-import { BAKED_TRACKS, findBake } from "./baked-tracks";
+import { BAKED_TRACKS } from "./all-bakes";
+import { findBake } from "./baked-tracks";
 import { fullChange, growOf, heldBetween, measureStarThru, SOLVE_WEIGHTS, starThruBake, starThruProblem } from "./star-thru-solve";
 import { bodyMeshScale } from "./dancer-mesh";
 import { armPoints, SCHEDULE, solve, solveUntwisted, wornBody } from "./whole-move";

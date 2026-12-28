@@ -8,7 +8,8 @@
 
 import { getBodyShape } from "../../src/services/body-shapes";
 import { defined } from "../../src/test/defined";
-import { BAKED_TRACKS, chooseBake, REVIEW2_SIZING, stepToCouple } from "../../src/dance/baked-tracks";
+import { BAKED_TRACKS } from "../../src/dance/all-bakes";
+import { chooseBake, REVIEW2_SIZING, stepToCouple } from "../../src/dance/baked-tracks";
 import { couplePaths } from "../../src/dance/engine-paths";
 import { joinChain } from "../../src/dance/chain-join";
 import { bodyOf, fromDials, metrics, type Frame } from "../../src/dance/whole-move";
