@@ -28,6 +28,8 @@ export interface Solving {
   readonly keyframes: number;
   readonly unkept: boolean;
   readonly run: () => void;
+  /** Make the new solve the couple's own, or drop it. Null where there's no dev machine to file it. */
+  readonly decide: ((verdict: "kept" | "tossed") => void) | null;
 }
 
 export interface PhoneProps {
@@ -196,12 +198,20 @@ export function SolvePanel({ session: s, dispatch, solve, names }: { session: Se
   return (
     <>
       <Wheel label={TORSO.label} aspect={TORSO} v={Math.round(torsoHere(s, solve.share) * 100)} isSet={torsoHere(s, solve.share) !== solve.share} locked={busy} playing={false} onPause={() => undefined} onChange={(v) => { dispatch({ type: "torso", share: v === null ? solve.share : v / 100 }); }} />
+      <div className="r2p-decide">
       <button className="r2p-solve" disabled={busy} style={{ backgroundSize: `${String((s.solving?.done ?? 0) * 100)}% 100%` }} onClick={solve.run}>
         {s.solving !== null
           ? s.solving.loaded === s.loaded ? "Solving…" : "Solving another couple…"
           : solve.unkept ? "Set keyframe and solve"
           : solve.keyframes === 0 ? "Solve" : `Solve with ${String(solve.keyframes)} keyframe${solve.keyframes === 1 ? "" : "s"}`}
       </button>
+      {solve.decide !== null && solve.after !== undefined && !busy && (
+        <>
+          <button onClick={() => { solve.decide?.("tossed"); }}>Toss</button>
+          <button className="r2p-keepit" onClick={() => { solve.decide?.("kept"); }}>Keep</button>
+        </>
+      )}
+      </div>
       <Compare before={solve.before} after={solve.after} take={s.take} names={names} onTake={(to) => { dispatch({ type: "take", to }); }} />
     </>
   );

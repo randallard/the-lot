@@ -2,9 +2,9 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { getBodyShape } from "../services/body-shapes";
 import { BAKED_TRACKS, findBake } from "./baked-tracks";
-import { fullChange, growOf, measureStarThru, SOLVE_WEIGHTS, starThruBake, starThruProblem } from "./star-thru-solve";
+import { fullChange, growOf, heldBetween, measureStarThru, SOLVE_WEIGHTS, starThruBake, starThruProblem } from "./star-thru-solve";
 import { bodyMeshScale } from "./dancer-mesh";
-import { SCHEDULE, solve } from "./whole-move";
+import { SCHEDULE, solve, solveUntwisted } from "./whole-move";
 
 const shapes = [getBodyShape("sprout"), getBodyShape("ember")] as const;
 const bake = findBake(BAKED_TRACKS, "star-thru", shapes, "meet");
@@ -44,6 +44,32 @@ describe("a Star Thru solved from #review2", () => {
     const { frames } = solve(p.move, { ...SCHEDULE, iterations: 1500, weights: SOLVE_WEIGHTS });
     expect(Math.abs((frames[21]?.[0].grow ?? 0) - want)).toBeLessThan(0.05);
   });
+
+  it("holds a dial between two keyframes within a beat, and lets go of it further apart", () => {
+    const key = "1.forearm-left.heading";
+    const at = (t: number, value: number) => ({ t, values: { [key]: value }, setKeys: [key], weight: 1 });
+    // Out of order, as they're kept.
+    const steers = [at(1, 71), at(0.71, -39), at(0.543, -49)];
+    const added = heldBetween(steers, 41).slice(steers.length);
+    expect(added.map((k) => Math.round(k.t * 40))).toEqual([22, 23, 24, 25, 26, 27, 28]);
+    for (const k of added) {
+      expect(k.weight).toBeLessThan(1);
+      expect(k.values[key]).toBeGreaterThan(-49);
+      expect(k.values[key]).toBeLessThan(-39);
+    }
+    // 170° to −170° is 20° through straight behind, not 340° round the front.
+    for (const k of heldBetween([at(0.5, 170), at(0.6, -170)], 41).slice(2)) expect(Math.abs(k.values[key] ?? 0)).toBeGreaterThanOrEqual(170);
+  });
+
+  it("doesn't bounce her forearm between two keyframes (sprout → ember, beats 2.2 to 2.8)", () => {
+    const key = "1.forearm-left.heading";
+    const steers = [[0.543, -49], [0.71, -39]].map(([t = 0, v = 0]) => ({ t, values: { [key]: v }, setKeys: [key], weight: 1 }));
+    const p = starThruProblem({ ...ask, steers, torso: { share: 0.75, full } });
+    const { bake: made } = starThruBake(p, solveUntwisted(p.move, { ...SCHEDULE, iterations: 1500, weights: SOLVE_WEIGHTS }), "test");
+    // −91° between them before.
+    for (const k of made.keyframes.slice(22, 29)) expect(Math.abs((k.values[key] ?? 0) + 45)).toBeLessThan(15);
+    // A whole solve, and CI's runner takes twice as long over it as a desktop.
+  }, 30_000);
 
   // The limit is a steep cost, not a wall, so a solve sits up to 2 cm past it (12-26, at 600 and 6000 steps).
   it("neither torso goes past its share, and the bake remembers what the share was of", async () => {

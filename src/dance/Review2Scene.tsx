@@ -41,7 +41,8 @@ import { castRoster } from "../config/npcs";
 import { REVIEW2_FIGURES, isSolved, roleOf } from "./review2-figures";
 import { SolvedFloor } from "./SolvedFloor";
 import { BAKED_TRACKS, findBake, isBakedTrack, type BakedTrack } from "./baked-tracks";
-import { fullChange, measureStarThru, SOLVE_WEIGHTS, starThruBake, starThruProblem, steering } from "./star-thru-solve";
+import { fullChange, measureStarThru, SOLVE_WEIGHTS, starThruBake, starThruProblem, steering, type Steer } from "./star-thru-solve";
+import { VERDICT_FORMAT, type SolveVerdict } from "./solve-verdict";
 import { SCHEDULE } from "./whole-move";
 import { solveInWorkers } from "./whole-move-client";
 import { pairingId, reviewPairings } from "./review-route";
@@ -161,11 +162,14 @@ function readTab(key: string): unknown {
 }
 
 const bakeUnder = (trial: BakedTrack) => BAKED_TRACKS.find((k) => k.call === trial.call && k.grow === trial.grow && k.bodies.join() === trial.bodies.join());
-function readTrials(): ReadonlyMap<string, BakedTrack> {
+/** A solve made on this screen, and the keyframes that steered it. */
+interface Trial { readonly bake: BakedTrack; readonly steers: readonly Steer[] }
+const isSteer = (x: unknown): x is Steer => isRecord(x) && isNumber(x.t) && isNumber(x.weight) && isRecord(x.values) && Array.isArray(x.setKeys);
+function readTrials(): ReadonlyMap<string, Trial> {
   const raw = readTab(TRIALS_KEY);
-  const out = new Map<string, BakedTrack>();
+  const out = new Map<string, Trial>();
   // Only over the bake it was compared with: once that's re-baked, a solve from before would hide the new one.
-  if (isRecord(raw)) for (const [id, v] of Object.entries(raw)) if (isRecord(v) && isBakedTrack(v.bake) && v.over === bakeUnder(v.bake)?.note) out.set(id, v.bake);
+  if (isRecord(raw)) for (const [id, v] of Object.entries(raw)) if (isRecord(v) && isBakedTrack(v.bake) && v.over === bakeUnder(v.bake)?.note) out.set(id, { bake: v.bake, steers: Array.isArray(v.steers) ? v.steers.filter(isSteer) : [] });
   return out;
 }
 function writeTab(key: string, v: unknown): void {
@@ -785,13 +789,14 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
   // ── Solving from here ─────────────────────────────────────────────────────────────────────
 
   /** What's been solved on this screen, by couple. Kept in the tab, like your place: a phone reloads the page on every app switch. */
-  const [trials, setTrials] = useState<ReadonlyMap<string, BakedTrack>>(readTrials);
-  useEffect(() => { writeTab(TRIALS_KEY, Object.fromEntries([...trials].map(([id, bake]) => [id, { over: bakeUnder(bake)?.note, bake }]))); }, [trials]);
+  const [trials, setTrials] = useState<ReadonlyMap<string, Trial>>(readTrials);
+  useEffect(() => { writeTab(TRIALS_KEY, Object.fromEntries([...trials].map(([id, made]) => [id, { over: bakeUnder(made.bake)?.note, ...made }]))); }, [trials]);
   const canSolve = !four && figure.call === "star-thru";
   const couple = useMemo(() => [getBodyShape(pairing.beau), getBodyShape(pairing.belle)] as const, [pairing]);
   const bakeNow = useMemo(() => (canSolve ? findBake(BAKED_TRACKS, "star-thru", couple, "meet") : undefined), [canSolve, couple]);
   const bakedShare = bakeNow?.torso?.share ?? 1;
-  const trial = canSolve ? trials.get(pid) : undefined;
+  const made = canSolve ? trials.get(pid) : undefined;
+  const trial = made?.bake;
   const measured = useMemo(() => ({
     before: bakeNow === undefined ? undefined : measureStarThru(bakeNow, couple),
     after: trial === undefined ? undefined : measureStarThru(trial, couple),
@@ -814,11 +819,30 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
       const problem = starThruProblem({ pairing: pid, shapes: couple, steers: using, ...(bakeNow === undefined ? {} : { torso: { share, full: fullChange(bakeNow) } }) });
       const r = await solveInWorkers(problem.move, { ...SCHEDULE, weights: SOLVE_WEIGHTS }, SCHEDULE.tries, (done) => { dispatch({ type: "solveProgress", done }); });
       const { bake } = starThruBake(problem, r, "#review2");
-      setTrials((prev) => new Map(prev).set(pid, bake));
+      setTrials((prev) => new Map(prev).set(pid, { bake, steers: using }));
       dispatch({ type: "solveEnded", ok: true });
     } catch (e) {
       dispatch({ type: "solveEnded", ok: false });
       dispatch({ type: "notify", text: `The solve didn't finish: ${e instanceof Error ? e.message : String(e)}. Try it again.` });
+    }
+  };
+  /** Keep: the dev server makes this solve the couple's bake. Either way it files it as an example. */
+  const decide = async (verdict: "kept" | "tossed") => {
+    if (made === undefined) return;
+    const body: SolveVerdict<BakedTrack> = {
+      format: VERDICT_FORMAT, version: 1, verdict, torso: made.bake.torso?.share ?? 1, measured, bake: made.bake,
+      steers: made.steers.map((k) => ({ t: k.t, weight: k.weight, set: Object.fromEntries(k.setKeys.flatMap((key) => (k.values[key] === undefined ? [] : [[key, k.values[key]]]))) })),
+    };
+    // Off the floor before the answer: a kept one comes straight back as the bake, by hot reload.
+    const drop = (from: ReadonlyMap<string, Trial>) => new Map([...from].filter(([id]) => id !== pid));
+    try {
+      const r = await fetch("/__solve-verdict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error(await r.text());
+      setTrials(drop);
+      dispatch({ type: "repose" });
+      dispatch({ type: "notify", text: verdict === "kept" ? `Kept: this is ${pairName(pairing)}'s ${figure.label} now` : "Tossed: back to how it was" });
+    } catch (e) {
+      dispatch({ type: "notify", text: `Not ${verdict}: ${e instanceof Error ? e.message : String(e)}. The solve is still here, so try again.` });
     }
   };
   const setOpenFrame = (at: number | null) => { dispatch({ type: "openFrame", at }); };
@@ -1010,7 +1034,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
                   key={`${id}|${figure.id}|${accommodation}|${String(baked)}`}
                   {...(accommodation === "coin" ? {} : { accommodation })}
                   baked={baked}
-                  trial={session.take === "after" ? trials.get(id) : undefined}
+                  trial={session.take === "after" ? trials.get(id)?.bake : undefined}
                   call={figure.call}
                   {...(figure.sequence === undefined ? {} : { sequence: figure.sequence })}
                   {...(figure.waits === undefined ? {} : { waits: figure.waits })}
@@ -1041,7 +1065,7 @@ export function Review2Scene({ initialTarget }: { initialTarget: PoseTarget }) {
     />
   );
 
-  const solving: Solving | null = canSolve ? { ...measured, share: bakedShare, keyframes: steers.length, unkept: unkept && !frozen, run: () => { void solveHere(); } } : null;
+  const solving: Solving | null = canSolve ? { ...measured, share: bakedShare, keyframes: steers.length, unkept: unkept && !frozen, run: () => { void solveHere(); }, decide: import.meta.env.DEV ? (v) => { void decide(v); } : null } : null;
 
   if (phone) {
     return (

@@ -277,13 +277,102 @@ function mixArm(out: Record<DialKey, number>, a: Readonly<Record<DialKey, number
   out[`${fore}.length`] = flen;
 }
 
-/** The pose at `t` (0–1 of the call): linear between keyframes ({@link mixArm} for the arms), held past either end. */
-export function sampleBaked(track: BakedTrack, t: number): Record<DialKey, number> {
+/** How far a forearm is turned about its own length (deg). Not a dial: only {@link applyBaked} draws it. */
+const foreTurn = (d: number, side: "left" | "right"): DialKey => `${String(d)}.forearm-${side}.turn`;
+
+type V3 = readonly [number, number, number];
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** `n`, square to the unit vector `a`, taken along by the shortest turn from `a` to `b`. */
+const carry = (n: V3, a: V3, b: V3): V3 => {
+  const k = dot(n, b) / Math.max(1e-12, 1 + dot(a, b));
+  return [n[0] - k * (a[0] + b[0]), n[1] - k * (a[1] + b[1]), n[2] - k * (a[2] + b[2])];
+};
+const DOWN: V3 = [0, -1, 0];
+const SIDES = ["left", "right"] as const;
+
+/** Where a forearm points in the rig's frame, as `applyToRigs` draws it (the right arm mirrored). */
+function foreDir(v: Readonly<Record<DialKey, number>>, d: 0 | 1, side: "left" | "right"): V3 | null {
+  const pitch = v[`${String(d)}.forearm-${side}.pitch`];
+  const heading = v[`${String(d)}.forearm-${side}.heading`];
+  if (pitch === undefined || heading === undefined) return null;
+  const c = Math.cos(pitch * R);
+  return [(side === "left" ? 1 : -1) * c * Math.sin(heading * R), Math.sin(pitch * R), c * Math.cos(heading * R)];
+}
+
+/** The hand roll (rad) that draws the palm facing `n` on a forearm along `dir`. */
+function rollTo(n: V3, dir: V3): number {
+  // Exactly straight up, three.js's `setFromUnitVectors` turns half round about z.
+  if (1 - dir[1] < 1e-12) return Math.atan2(-n[0], n[2]);
+  return Math.atan2(dot(n, carry([1, 0, 0], DOWN, dir)), dot(n, carry([0, 0, 1], DOWN, dir)));
+}
+
+/** What's left of a turn (rad) that looks the same `n` times round. */
+const leftOver = (turn: number, n: number) => turn - ((2 * Math.PI) / n) * Math.round((turn * n) / (2 * Math.PI));
+
+/** One arm's palm at every keyframe, and the turn (rad) it's off by at the end. */
+interface Palms { readonly at: readonly { readonly dir: V3; readonly n: V3 }[]; readonly over: number }
+const palmsOf = new WeakMap<BakedTrack, ReadonlyMap<string, Palms>>();
+
+/**
+ * 🧪 Which way each palm faces through a bake, carried along from sample to sample (2026-12-27).
+ *
+ * A bake says where a forearm points, not how it's turned about its own length. Drawing it with the
+ * shortest turn from hanging down leaves that to chance near straight up, where a small swing of the arm
+ * spins the hand right round (Ryan, on ember × 2's Star Thru: *"the belle's arm still twists on its axis"*:
+ * 550° over the call). So the palm goes along with the forearm and never turns about it by itself.
+ *
+ * Carried round a loop it doesn't come back facing the same way, so what's left at the end is eased out
+ * over the call, and both ends are drawn as before. A hand is a flattened sphere, the same either way
+ * up, so that's never more than a quarter turn. The forearm is carried too, since it's drawn with few enough
+ * sides to see it spin (ember's has three), and what it has left over goes by its own number of sides.
+ */
+function carriedPalms(track: BakedTrack): ReadonlyMap<string, Palms> {
+  const known = palmsOf.get(track);
+  if (known !== undefined) return known;
+  const out = new Map<string, Palms>();
+  for (const d of [0, 1] as const) for (const side of SIDES) {
+    const dirs = track.keyframes.map((k) => foreDir(k.values, d, side));
+    const at: { dir: V3; n: V3 }[] = [];
+    for (const dir of dirs) {
+      if (dir === null) break;
+      const was = at.at(-1);
+      at.push({ dir, n: was === undefined ? carry([0, 0, 1], DOWN, dir) : carry(was.n, was.dir, dir) });
+    }
+    const end = at.at(-1);
+    if (end === undefined || at.length !== dirs.length) continue;
+    out.set(`${String(d)}.${side}`, { at, over: rollTo(end.n, end.dir) });
+  }
+  palmsOf.set(track, out);
+  return out;
+}
+
+/** Turns the hands and forearms of a pose sampled after keyframe `i`, at `t`, to go with {@link carriedPalms}. */
+function carryPalms(track: BakedTrack, out: Record<DialKey, number>, i: number, t: number, sides: readonly [number, number]): Record<DialKey, number> {
+  const start = nth(track.keyframes, 0).t;
+  const w = Math.min(1, Math.max(0, (t - start) / Math.max(1e-9, nth(track.keyframes, track.keyframes.length - 1).t - start)));
+  const eased = w * w * (3 - 2 * w);
+  const degrees = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)) / R;
+  for (const d of [0, 1] as const) for (const side of SIDES) {
+    const palms = carriedPalms(track).get(`${String(d)}.${side}`);
+    const dir = foreDir(out, d, side);
+    if (palms === undefined || dir === null) continue;
+    const from = nth(palms.at, i);
+    const key = `${String(d)}.hand-${side}.roll`;
+    const turn = rollTo(carry(from.n, from.dir, dir), dir);
+    out[key] = degrees((out[key] ?? 0) * R + turn - leftOver(palms.over, 2) * eased);
+    out[foreTurn(d, side)] = degrees(turn - leftOver(palms.over, sides[d]) * eased);
+  }
+  return out;
+}
+
+/** The pose at `t` (0–1 of the call): linear between keyframes ({@link mixArm} for the arms), held past either end. The palms and forearms turn
+ * as {@link carriedPalms}. `sides` is how many each dancer's forearm is drawn with; 1 if it isn't known. */
+export function sampleBaked(track: BakedTrack, t: number, sides: readonly [number, number] = [1, 1]): Record<DialKey, number> {
   const ks = track.keyframes;
   const first = nth(ks, 0);
   const last = nth(ks, ks.length - 1);
-  if (t <= first.t) return { ...first.values };
-  if (t >= last.t) return { ...last.values };
+  if (t <= first.t) return carryPalms(track, { ...first.values }, 0, t, sides);
+  if (t >= last.t) return carryPalms(track, { ...last.values }, ks.length - 1, t, sides);
   let i = 0;
   while (i < ks.length - 2 && nth(ks, i + 1).t <= t) i++;
   const a = nth(ks, i);
@@ -291,8 +380,8 @@ export function sampleBaked(track: BakedTrack, t: number): Record<DialKey, numbe
   const span = b.t - a.t;
   const u = span <= 1e-9 ? 0 : (t - a.t) / span;
   const out = mixPoses(a.values, b.values, u);
-  for (const d of [0, 1] as const) for (const side of ["left", "right"] as const) mixArm(out, a.values, b.values, u, d, side);
-  return out;
+  for (const d of [0, 1] as const) for (const side of SIDES) mixArm(out, a.values, b.values, u, d, side);
+  return carryPalms(track, out, i, t, sides);
 }
 
 /**
@@ -345,6 +434,13 @@ export function applyBaked(
   });
   // The `offset` keys aren't dials, so `applyToRigs` passes over them.
   applyToRigs(rigs, shapes, values);
+  rigs.forEach((rig, d) => {
+    for (const side of SIDES) {
+      const turn = values[foreTurn(d, side)];
+      const fore = turn === undefined ? undefined : rig.getObjectByName(`forearm-${side}`);
+      if (turn !== undefined && fore !== undefined) fore.rotation.y = turn * R;
+    }
+  });
 }
 
 /** One path sample: the engine's spot (cm, couple frame) and facing (deg, rig yaw). */
