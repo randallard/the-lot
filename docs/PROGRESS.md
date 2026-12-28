@@ -6,12 +6,26 @@ _Last updated: 2026-12-28_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-28 (3) — how fast on the phone
+> ### ▶ PICK UP HERE — 2026-12-28 (4) — squares of eight
+>
+> [`journal/2026-12-28-4-squares-of-eight.md`](journal/2026-12-28-4-squares-of-eight.md).
+> #55 (the live Star Thru) is merged. `#squares` has one to five squares of made-up dancers: the heads walk in, Star Thru with the dancer opposite,
+> pass home, then the sides. The floor holds at home until the pairs a figure needs are solved. Ryan tried it on his phone: all looks great.
+>
+> ⏳ **Next:**
+>
+> 1. Squaring up: dancers walk from the edge to home while the solves run, some stay to watch. Then greetings (wave, handshake, hug), then the arrival.
+> 2. He judges the couples ringed on `#live`: his line may be stricter than his eye.
+> 3. The pull by, solved once as a handhold and used in more than one call. square-one paths from a static square.
+>
+> ---
+>
+> ### 2026-12-28 (3) — how fast on the phone
 >
 > [`journal/2026-12-28-3-how-fast-on-the-phone.md`](journal/2026-12-28-3-how-fast-on-the-phone.md).
 > #54 is merged. His phone works out twenty couples in 1.9 s with the floor at 60 fps, so it's on the floor: a couple with no Star Thru bake gets
 > one in the background and takes it up at their next call (`quick-floor.ts`). 108 of 120 unseen couples pass his line; the rest are
-> drawn anyway, since the floor has no Star Thru arms of its own. `#live` shows it. Branch `star-thru-live`, uncommitted.
+> drawn anyway, since the floor has no Star Thru arms of its own. `#live` shows it. Merged as #55.
 >
 > ⏳ **Next:**
 >

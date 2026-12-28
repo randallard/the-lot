@@ -11,6 +11,7 @@ import { SolveFourScene } from "./dance/SolveFourScene.tsx";
 import { solveFourCast } from "./dance/solve4-route.ts";
 import { JudgeScene } from "./dance/JudgeScene.tsx";
 import { LiveScene } from "./dance/LiveScene.tsx";
+import { SquaresScene } from "./dance/SquaresScene.tsx";
 import { TimeScene } from "./dance/TimeScene.tsx";
 import { VoiceTestScene } from "./voice/VoiceTestScene.tsx";
 
@@ -29,6 +30,8 @@ const judge = import.meta.env.DEV && window.location.hash === "#judge";
 const timing = import.meta.env.DEV && window.location.hash === "#time";
 // `#live` (12-28): dancers nobody has solved, arriving on the floor.
 const live = window.location.hash === "#live";
+// `#squares` (12-28): one to five squares of eight.
+const squares = window.location.hash === "#squares";
 const voiceTest = window.location.hash === "#voice-test";
 const solveFour = solveFourCast(window.location.hash);
 const pose = review2Target(window.location.hash);
@@ -44,6 +47,8 @@ createRoot(root).render(
       <JudgeScene />
     ) : timing ? (
       <TimeScene />
+    ) : squares ? (
+      <SquaresScene />
     ) : live ? (
       <LiveScene />
     ) : voiceTest ? (
