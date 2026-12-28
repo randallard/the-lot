@@ -65,10 +65,11 @@ describe("a Star Thru solved from #review2", () => {
     const key = "1.forearm-left.heading";
     const steers = [[0.543, -49], [0.71, -39]].map(([t = 0, v = 0]) => ({ t, values: { [key]: v }, setKeys: [key], weight: 1 }));
     const p = starThruProblem({ ...ask, steers, torso: { share: 0.75, full } });
-    const { bake: made } = starThruBake(p, solveUntwisted(p.move, { ...SCHEDULE, weights: SOLVE_WEIGHTS }), "test");
+    const { bake: made } = starThruBake(p, solveUntwisted(p.move, { ...SCHEDULE, iterations: 1500, weights: SOLVE_WEIGHTS }), "test");
     // −91° between them before.
     for (const k of made.keyframes.slice(22, 29)) expect(Math.abs((k.values[key] ?? 0) + 45)).toBeLessThan(15);
-  });
+    // A whole solve, and CI's runner takes twice as long over it as a desktop.
+  }, 30_000);
 
   // The limit is a steep cost, not a wall, so a solve sits up to 2 cm past it (12-26, at 600 and 6000 steps).
   it("neither torso goes past its share, and the bake remembers what the share was of", async () => {
