@@ -365,6 +365,13 @@ function carryPalms(track: BakedTrack, out: Record<DialKey, number>, i: number, 
   return out;
 }
 
+/** Two whole poses blended, the arms by {@link mixArm}: into a call's first pose from hanging arms, and out of its last. */
+export function blendPoses(a: Readonly<Record<DialKey, number>>, b: Readonly<Record<DialKey, number>>, u: number): Record<DialKey, number> {
+  const out = mixPoses(a, b, u);
+  for (const d of [0, 1] as const) for (const side of SIDES) mixArm(out, a, b, u, d, side);
+  return out;
+}
+
 /** The pose at `t` (0–1 of the call): linear between keyframes ({@link mixArm} for the arms), held past either end. The palms and forearms turn
  * as {@link carriedPalms}. `sides` is how many each dancer's forearm is drawn with; 1 if it isn't known. */
 export function sampleBaked(track: BakedTrack, t: number, sides: readonly [number, number] = [1, 1]): Record<DialKey, number> {
