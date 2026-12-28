@@ -1,17 +1,21 @@
 /**
- * 🧪 `#squares` (2026-12-28): one to five squares of made-up dancers. The heads walk in and Star Thru with the dancer
- * opposite, go home, and the sides do the same. Everyone stands at home until the Star Thrus they need are worked out,
- * which is the wait that squaring up and greeting will fill.
+ * 🧪 `#squares` (2026-12-28): made-up dancers chat round the edge of the floor, square up when they're told to, and then
+ * the heads walk in and Star Thru with the dancer opposite, go home, and the sides do the same. The Star Thrus are worked
+ * out while all that goes on, and the first call waits for the last of the heads' if it has to.
  */
 import { createRef, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
 import { samplePair } from "./body-sample";
+import { chat, fade, fidget, idleDials, STILL, stride, wave, type Idle } from "./idle";
 import { applyBaked, blendPoses, sampleBaked, type BakedTrack } from "./baked-tracks";
+import type { CharacterBodyShape } from "../services/body-shapes";
 import { Dancer } from "./Dancer";
+import { applyToRigs } from "./pose-dials";
 import { coupleKey, theQuickFloor } from "./quick-floor";
 import { callAt, FIGURE, pairOf, ROUND, spotAt, squareOf, squarePlaces, turnOf, type Pair, type SquareSet } from "./square-set";
+import { EDGE, halfFloor, squaringUp, walkAt, wavesOf, type Walk } from "./squaring-up";
 import { DEFAULT_BPM } from "./useDancePerformance";
 import { bodyOf, restArm, toDials } from "./whole-move";
 import "./review2-phone.css";
@@ -19,6 +23,7 @@ import "./review2-phone.css";
 const SIZES = [1, 2, 3, 4, 5] as const;
 /** Past `#live`'s made-up dancers. */
 const FIRST_SAMPLE = 9000;
+const WATCHERS = 20000;
 /** Each couple's beau and belle, one shade a couple. */
 const COLORS = ["#e2725b", "#5b8ce2", "#c98a2b", "#3f9a8a", "#b4513c", "#3f68b4", "#8d6bb0", "#5f8f3e"] as const;
 /** Room between two squares (m). */
@@ -27,6 +32,28 @@ const PAIRS = [0, 1, 2, 3] as const;
 /** Beats to raise the arms out of a hang, or drop them back. */
 const ARMS = 1;
 const CALL_BEATS = 4;
+/** A breath between the last dancer home, or the last wave, and the call (s), and how long everyone takes to stand still for it. */
+const BREATH = 0.6;
+const CALM = 0.6;
+/** The watchers' colours, none of them a dancer's. */
+const WATCHERS_WEAR = ["#d4a5c9", "#e6c84f", "#7fc4d9", "#9ccb6b", "#e08fa0", "#b79ae0", "#f0a868", "#6fb7a4"] as const;
+
+/** What the floor is doing, written every frame: seconds on screen, and seconds since "square up" (null before it). */
+interface Night { clock: number; since: number | null; beat: number; /** 1 at ease, 0 standing still for the call. */ ease: number }
+type NightRef = { readonly current: Night };
+/** What someone who isn't dancing is doing. */
+function idleOf(night: Night, walk: Walk, who: number, waves: number | undefined, watching: boolean): Idle {
+  const { clock, since } = night;
+  if (since === null) return chat(clock, who);
+  const { gone, speed } = walkAt(walk, since);
+  // They go on talking, a little less.
+  if (watching) return fade(chat(clock, who), 1 - 0.35 * Math.min(1, since / 2));
+  if (since < walk.home) return blend(chat(clock, who), stride(gone, speed), Math.min(1, gone / 0.4));
+  const home = blend(STILL, fidget(clock, who), Math.min(1, since - walk.home));
+  return fade(waves === undefined ? home : wave(since - waves, home), night.ease);
+}
+/** From one to the other. Arms go by way of hanging, so nobody's elbow swings through them. */
+const blend = (a: Idle, b: Idle, u: number): Idle => (u < 0.5 ? fade(a, 1 - 2 * u) : fade(b, 2 * u - 1));
 
 interface Dance { readonly pair: Pair; readonly key: string; readonly rest: Record<string, number>; readonly sides: readonly [number, number] }
 
@@ -58,19 +85,30 @@ function armsAt({ rest, sides }: Dance, bake: BakedTrack | undefined, t: number)
   return away === 0 ? pose : blendPoses(pose, rest, away * away * (3 - 2 * away));
 }
 
-function Square({ set, at, beatRef }: { set: SquareSet; at: { x: number; z: number }; beatRef: { readonly current: number } }) {
+function Square({ set, at, walks, waves, first, nightRef }: { set: SquareSet; at: { x: number; z: number }; walks: readonly Walk[]; waves: readonly (number | undefined)[]; first: number; nightRef: NightRef }) {
   const rigs = useMemo(() => set.shapes.map(() => createRef<THREE.Group>()), [set]);
   const four = useMemo(() => dances(set), [set]);
   useFrame(() => {
-    rigs.forEach(({ current }, i) => {
-      if (current === null) return;
-      const p = spotAt(set, i, beatRef.current);
-      current.position.set(p.x, 0, p.z);
-      current.rotation.y = p.yaw;
-    });
-    four.forEach((d, k) => {
+    const night = nightRef.current;
+    const dancing = night.ease <= 0;
+    // Hanging arms at their own length first, whatever a call left them at.
+    if (!dancing) four.forEach((d, k) => {
       const [a, b] = pairOf(k).map((i) => rigs[i]?.current);
-      if (a && b) applyBaked([a, b], d.pair, armsAt(d, bakeOf(d.key), callAt(k, beatRef.current)));
+      if (a && b) applyBaked([a, b], d.pair, d.rest);
+    });
+    rigs.forEach(({ current }, i) => {
+      const walk = walks[i];
+      const shape = set.shapes[i];
+      if (current === null || walk === undefined || shape === undefined) return;
+      const p = dancing ? spotAt(set, i, night.beat) : walkAt(walk, night.since ?? 0);
+      const idle = dancing ? STILL : idleOf(night, walk, first + i, waves[first + i], false);
+      current.position.set(dancing ? p.x : p.x - at.x, 0, dancing ? p.z : p.z - at.z);
+      current.rotation.y = p.yaw + idle.sway;
+      applyToRigs([current], [shape], idleDials(idle, 0));
+    });
+    if (dancing) four.forEach((d, k) => {
+      const [a, b] = pairOf(k).map((i) => rigs[i]?.current);
+      if (a && b) applyBaked([a, b], d.pair, armsAt(d, bakeOf(d.key), callAt(k, night.beat)));
     });
   });
   return (
@@ -83,18 +121,44 @@ function Square({ set, at, beatRef }: { set: SquareSet; at: { x: number; z: numb
   );
 }
 
-/** One beat for the whole floor. It holds at the top of a figure until every pair in it has been worked out. */
-function Caller({ beatRef, waitingFor }: { beatRef: { current: number }; waitingFor: readonly [readonly string[], readonly string[]] }) {
-  useFrame((_, delta) => {
-    const now = beatRef.current;
-    const next = now + (Math.min(delta, 0.1) * DEFAULT_BPM) / 60;
-    const top = Math.ceil(now / FIGURE) * FIGURE;
-    if (next >= top) {
-      const turn = Math.round(top / FIGURE) % 2 === 0 ? 0 : 1;
-      const held = waitingFor[turn].some((k) => { const a = theQuickFloor.answer(k); return a === undefined || a === "asked"; });
-      if (held) { beatRef.current = top; return; }
+function Watcher({ shape, walk, who, nightRef }: { shape: CharacterBodyShape; walk: Walk; who: number; nightRef: NightRef }) {
+  const rig = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const g = rig.current;
+    if (g === null) return;
+    const night = nightRef.current;
+    const p = walkAt(walk, 0);
+    const idle = idleOf(night, walk, who, undefined, true);
+    // Once people leave to square up, they turn most of the way to the floor, and still partly to each other.
+    const floor = Math.atan2(-p.x, -p.z);
+    const u = night.since === null ? 0 : Math.min(1, Math.max(0, (night.since - 2) / 2));
+    const turn = Math.atan2(Math.sin(floor - p.yaw), Math.cos(floor - p.yaw));
+    g.position.set(p.x, 0, p.z);
+    g.rotation.y = p.yaw + 0.75 * turn * u * u * (3 - 2 * u) + idle.sway;
+    applyToRigs([g], [shape], idleDials(idle, 0));
+  });
+  return <Dancer rig={rig} shape={shape} color={WATCHERS_WEAR[who % WATCHERS_WEAR.length]} />;
+}
+
+/** One clock for the whole floor. It holds at the top of a figure until every pair in it has been worked out. */
+function Caller({ nightRef, settled, waitingFor, onDancing }: { nightRef: { current: Night }; settled: number; waitingFor: readonly [readonly string[], readonly string[]]; onDancing: () => void }) {
+  useFrame((_, frame) => {
+    const night = nightRef.current;
+    const delta = Math.min(frame, 0.1);
+    night.clock += delta;
+    if (night.since === null) return;
+    night.since += delta;
+    const held = (turn: 0 | 1) => waitingFor[turn].some((k) => { const a = theQuickFloor.answer(k); return a === undefined || a === "asked"; });
+    if (night.ease > 0) {
+      if (night.since < settled + BREATH || (night.ease === 1 && held(0))) return;
+      night.ease = Math.max(0, night.ease - delta / CALM);
+      if (night.ease === 0) onDancing();
+      return;
     }
-    beatRef.current = next % ROUND;
+    const next = night.beat + (delta * DEFAULT_BPM) / 60;
+    const top = Math.ceil(night.beat / FIGURE) * FIGURE;
+    if (next >= top && held(Math.round(top / FIGURE) % 2 === 0 ? 0 : 1)) { night.beat = top; return; }
+    night.beat = next % ROUND;
   });
   return null;
 }
@@ -108,21 +172,37 @@ export function SquaresScene() {
     const of = (turn: 0 | 1) => four.flatMap((ds) => ds.filter((_, k) => turnOf(k) === turn).map((d) => d.key));
     return [of(0), of(1)] as const;
   }, [four]);
-  const beatRef = useRef(0);
+  const apart = 2 * Math.max(...sets.map((s) => s.home + Math.max(...s.shapes.map((b) => b.body.radius)))) + AISLE;
+  const places = useMemo(() => squarePlaces(count, apart), [count, apart]);
+  const up = useMemo(() => squaringUp({ sets, places, apart }, Array.from({ length: 2 + count }, (_, i) => samplePair(WATCHERS + first + i).shapes[0]), first), [sets, places, apart, count, first]);
+  const { waves, settled } = useMemo(() => wavesOf(up, count), [up, count]);
+  const nightRef = useRef<Night>({ clock: 0, since: null, beat: 0, ease: 1 });
+  const [stage, setStage] = useState<"chatting" | "squaring" | "dancing">("chatting");
+  const gather = () => {
+    nightRef.current = { clock: 0, since: null, beat: 0, ease: 1 };
+    setStage("chatting");
+  };
+  const squareUp = () => {
+    nightRef.current.since = 0;
+    setStage("squaring");
+  };
+  const skip = () => {
+    nightRef.current.since = settled + BREATH;
+    setStage("squaring");
+  };
   useEffect(() => {
-    beatRef.current = 0;
     // The heads dance first, so theirs are worked out first.
     for (const turn of [0, 1]) for (const ds of four) ds.forEach((d, k) => { if (turnOf(k) === turn) theQuickFloor.ask(d.pair); });
   }, [four]);
   const left = useSyncExternalStore(theQuickFloor.subscribe, () => waitingFor.flat().filter((k) => { const a = theQuickFloor.answer(k); return a === undefined || a === "asked"; }).length);
 
-  const apart = 2 * Math.max(...sets.map((s) => s.home + Math.max(...s.shapes.map((b) => b.body.radius)))) + AISLE;
-  const places = squarePlaces(count, apart);
-  const wide = count === 1 ? 1 : 2;
-  const deep = count === 5 ? 3 : Math.ceil(count / 2);
+  const half = halfFloor({ places, apart });
+  const reach = Math.hypot(half.x, half.z) + EDGE + 1;
+  // The widest anyone stands: a group reaches past the edge it's on.
+  const wide = Math.max(...up.walks.map(({ at: [p] }) => Math.abs(p?.[0] ?? 0))) + 0.8;
   // Far enough back for the widest row to fit the screen's width, or all the rows its height, seen from 43° up.
   const screen = Math.min(1.6, window.innerWidth / (window.innerHeight - 140));
-  const back = apart * Math.max((1.25 * wide) / screen, 1.1 * deep) + (apart * deep) / 3;
+  const back = Math.max((2.75 * wide) / screen, 2.2 * (half.z + EDGE)) + 0.7 * (half.z + EDGE);
 
   return (
     <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: "#e8e8e4" }}>
@@ -130,24 +210,35 @@ export function SquaresScene() {
         <Canvas key={count} shadows camera={{ position: [0, back * 0.68, back * 0.73], fov: 45 }}>
           <OrbitControls makeDefault target={[0, 0.6, 0]} maxPolarAngle={Math.PI / 2} minDistance={1.5} maxDistance={80} />
           <ambientLight intensity={0.75} />
-          <directionalLight position={[4, 8, 4]} intensity={1.4} castShadow shadow-camera-left={-apart * 2} shadow-camera-right={apart * 2} shadow-camera-top={apart * 2} shadow-camera-bottom={-apart * 2} />
+          <directionalLight position={[4, 8, 4]} intensity={1.4} castShadow shadow-camera-left={-reach} shadow-camera-right={reach} shadow-camera-top={reach} shadow-camera-bottom={-reach} shadow-camera-near={-reach} shadow-camera-far={reach * 2} />
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
             <planeGeometry args={[80, 80, 20, 20]} />
             <meshStandardMaterial color="#e8e8e4" />
           </mesh>
           <gridHelper args={[80, 80, "#b9b9b3", "#d6d6d0"]} />
-          <Caller beatRef={beatRef} waitingFor={waitingFor} />
-          {sets.map((set, i) => <Square key={`${String(first)}-${String(i)}`} set={set} at={places[i] ?? { x: 0, z: 0 }} beatRef={beatRef} />)}
+          <Caller nightRef={nightRef} settled={settled} waitingFor={waitingFor} onDancing={() => { setStage("dancing"); }} />
+          {sets.map((set, i) => <Square key={`${String(first)}-${String(i)}`} set={set} at={places[i] ?? { x: 0, z: 0 }} walks={up.walks.slice(8 * i, 8 * i + 8)} waves={waves} first={8 * i} nightRef={nightRef} />)}
+          {up.watchers.map((shape, i) => {
+            const walk = up.walks[8 * count + i];
+            return walk === undefined ? null : <Watcher key={`${String(first)}-w${String(i)}`} shape={shape} walk={walk} who={8 * count + i} nightRef={nightRef} />;
+          })}
         </Canvas>
       </div>
       <div className="r2p">
         <p role="status" style={{ margin: 0 }}>
-          {left > 0 ? `Working out ${String(left)} of ${String(count * 4)} pairs…` : `${String(count * 8)} dancers ready`}
+          {stage === "chatting" ? `${String(count * 8)} dancers and ${String(up.watchers.length)} watching` : stage === "squaring" ? "Squaring up" : "Dancing"}
+          {left > 0 ? `. Working out ${String(left)} of ${String(count * 4)} pairs…` : ". Every pair is ready."}
         </p>
         <div role="group" aria-label="Squares" style={{ display: "flex", gap: 6 }}>
-          {SIZES.map((n) => <button key={n} aria-label={`${String(n)} ${n === 1 ? "square" : "squares"}`} aria-pressed={count === n} style={{ flex: 1, ...(count === n ? { background: "#1c2530", color: "#fff" } : {}) }} onClick={() => { setCount(n); }}>{n}</button>)}
+          {SIZES.map((n) => <button key={n} aria-label={`${String(n)} ${n === 1 ? "square" : "squares"}`} aria-pressed={count === n} style={{ flex: 1, ...(count === n ? { background: "#1c2530", color: "#fff" } : {}) }} onClick={() => { setCount(n); gather(); }}>{n}</button>)}
         </div>
-        <button style={{ minHeight: 50 }} onClick={() => { setFirst((k) => k + count * 4); }}>New dancers</button>
+        <div style={{ display: "flex", gap: 6 }}>
+          {stage === "chatting"
+            ? <button style={{ flex: 2, minHeight: 50 }} onClick={squareUp}>Square up</button>
+            : <button style={{ flex: 2, minHeight: 50 }} onClick={gather}>Back to chatting</button>}
+          {stage !== "dancing" && <button style={{ flex: 1, minHeight: 50 }} onClick={skip}>Skip</button>}
+          <button style={{ flex: 1, minHeight: 50 }} onClick={() => { setFirst((k) => k + count * 4); gather(); }}>New dancers</button>
+        </div>
       </div>
     </div>
   );
