@@ -1,10 +1,10 @@
 /* Over the buttons, so the dancers can be seen while a tune's picked. The three colours are the bench's: gold is home, blue is away, red wants home. */
 .music-sheet { --home: light-dark(#ffd886, #74581d); --away: light-dark(#bcd2f7, #2d4877); --back: light-dark(#f4bdb1, #7a3628); position: fixed; z-index: 2; inset: auto 0 0; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; height: min(436px, 70dvh); padding: 10px 12px max(10px, env(safe-area-inset-bottom)); background: light-dark(#fff, #161b21); box-shadow: 0 -2px 16px rgb(0 0 0 / 0.22); }
 .squares .music-sheet header { display: flex; gap: 6px; }
-.squares .music-play { flex: 1; min-width: 0; overflow: hidden; background: #ffc247; color: #1c2530; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.squares .music-play { flex: 1; min-width: 0; overflow: hidden; background: var(--ink); color: light-dark(#fff, #161b21); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .music-sheet ul { flex: 1; min-height: 0; margin: 0 -12px; padding: 0 12px; overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid var(--rail); }
 .squares .music-sheet li { display: block; min-height: 0; padding: 6px 0; }
-.squares .music-sheet li button { display: block; width: 100%; padding: 0; border-radius: 0; background: none; color: inherit; text-align: left; }
+.r2p.squares .music-sheet li button { display: block; width: 100%; padding: 0; border-radius: 0; background: none; color: var(--ink); text-align: left; }
 .tune-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 22px; }
 .tune-name b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .squares .tune-name small { flex: none; font-size: 13px; }
@@ -25,3 +25,4 @@
 .music-levels label { display: block; }
 .music-sheet input { display: block; width: 100%; height: 34px; margin: 0; accent-color: var(--ink); }
 .squares .music-button { flex: none; display: grid; place-items: center; width: 46px; padding: 0; }
+.music-sheet .tune-own { display: flex; align-items: center; min-height: 48px; color: inherit; text-underline-offset: 3px; }

@@ -56,8 +56,11 @@ export function useBand(calling: boolean): FloorBand {
   // A phone stops the sound of a page nobody's looking at, or for a call. It may let it go on after.
   useEffect(() => {
     const back = () => {
+      if (document.hidden) return;
+      // They may have been at the bench.
+      setSaved(savedSongs());
       const now = nowRef.current;
-      if (document.hidden || now === null || now.ctx.state === "running") return;
+      if (now === null || now.ctx.state === "running") return;
       void now.ctx.resume();
       setTimeout(() => { if (nowRef.current === now && now.ctx.state !== "running") stop(); }, 600);
     };

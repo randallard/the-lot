@@ -35,14 +35,15 @@ export function MusicSheet({ band, onClose }: { band: FloorBand; onClose: () => 
   const { tunes, tune, choice, playing } = band;
   const closeRef = useRef<HTMLButtonElement>(null);
   const { refresh } = band;
-  useEffect(() => { closeRef.current?.focus(); refresh(); }, [refresh]);
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => { closeRef.current?.focus(); refresh(); listRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" }); }, [refresh]);
   return (
     <div className="music-sheet" role="dialog" aria-label="Music" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <header>
         <button className="music-play" onClick={() => { if (playing) band.stop(); else band.play(tune); }}>{playing ? "Stop the music" : `Play ${tune.name}`}</button>
         <button ref={closeRef} onClick={onClose}>Done</button>
       </header>
-      <ul aria-label="Tunes">
+      <ul aria-label="Tunes" ref={listRef}>
         {tunes.map((t) => {
           const on = t.id === tune.id;
           return (
@@ -54,6 +55,8 @@ export function MusicSheet({ band, onClose }: { band: FloorBand; onClose: () => 
             </li>
           );
         })}
+        {/* In a tab of its own, so the floor's still here to come back to. */}
+        <li><a className="tune-own" href="#music" target="_blank" rel="noreferrer" onClick={() => { band.stop(); }}>Make your own on the music bench</a></li>
       </ul>
       <label className="music-tempo">
         <span>Tempo <output>{choice.bpm}</output>, {howFast(choice.bpm)}</span>
