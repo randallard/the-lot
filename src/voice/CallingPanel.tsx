@@ -3,25 +3,24 @@
  * floor has taken. Under them, one mark for each beat of what's being danced, going out as it's danced. The tall one is
  * the beat to start saying the next call on, so the dancers never have to stop (`when-to-call.ts`); the gold after it is time running out.
  */
-import { useLayoutEffect, useRef, useState } from "react";
-import type { Danced, SquareCall } from "square-one";
+import type { SquareCall } from "square-one";
 import type { Calling } from "./calling-session";
-import { pending } from "./calling-session";
-import { noteSays } from "./calling-words";
+import { pending, tooEarly } from "./calling-session";
+import { aheadSays, noteSays } from "./calling-words";
 import { asCall, leftover, nameOf, type Heard } from "./floor-calls";
 import type { Voice } from "./voice-profile";
+import { useBeats } from "./use-beats";
 import { callOn } from "./when-to-call";
 import "./calling-panel.css";
 
 export interface CallingPanelProps {
   readonly session: Calling;
-  /** The call being danced, how long it is, how far through it they are, and how long a beat lasts (s). */
-  readonly dancing: Danced | null;
+  /** How long the call being danced is, how far through it they are, and how long a beat lasts (s). */
   readonly beats: number;
   readonly gone: () => number;
   readonly beat: number;
-  /** The next call's already been taken, so there's nothing to say yet. */
-  readonly covered: boolean;
+  /** How many calls are waiting. With one, there's nothing to say yet. */
+  readonly waiting: number;
   /** What can be called next, by who it's to. */
   readonly next: readonly { readonly who: string; readonly calls: readonly string[] }[];
   readonly saying: (call: SquareCall) => string;
@@ -30,7 +29,7 @@ export interface CallingPanelProps {
   readonly onTeach: () => void;
 }
 
-export function CallingPanel({ session, dancing, beats, gone, beat, covered, next, saying, voice, onTeach }: CallingPanelProps) {
+export function CallingPanel({ session, beats, gone, beat, waiting, next, saying, voice, onTeach }: CallingPanelProps) {
   const say = (h: Heard): string => { const call = asCall(h); return call === null ? nameOf(h.id) : saying(call); };
   const { now, note, taken } = session;
   const last = taken.at(-1);
@@ -38,11 +37,14 @@ export function CallingPanel({ session, dancing, beats, gone, beat, covered, nex
   const forming = [...pending(session).map(say), ...(rest === "" ? [] : [rest])].join(", ");
   const words = forming !== "" ? forming : last === undefined ? "Say a call" : saying(last.call);
   const quiet = forming === "" && last === undefined;
+  const far = tooEarly(session);
+  // Until they've caught up to the last one.
+  const stacked = far?.early === "stacked" && waiting > 1 ? far : null;
   return (
     <section className="calling" aria-label="Calling by voice">
       <p className={`calling-words${forming !== "" || quiet ? " is-forming" : ""}${words.length > 24 ? " is-long" : ""}`}>{words}</p>
-      <Beats dancing={dancing} beats={beats} gone={gone} beat={beat} covered={covered} on={callOn(beats, voice, beat)} />
-      <p className="calling-note" role="status">{note === null ? (quiet ? "Listening. Your browser may send what it hears to Apple or Google to turn it into words." : "") : noteSays(note, say, saying)}</p>
+      <Beats beats={beats} gone={gone} covered={waiting > 0} on={callOn(beats, voice, beat)} />
+      <p className="calling-note" role="status">{note === null ? (stacked !== null ? aheadSays(stacked.by) : quiet ? "Listening. Your browser may send what it hears to Apple or Google to turn it into words." : "") : noteSays(note, say, saying)}</p>
       {quiet && voice === null && <button className="calling-teach" onClick={onTeach}>Teach it your voice, about a minute</button>}
       <dl className="calling-next" aria-label="Calls that fit next" tabIndex={0}>
         {next.map(({ who, calls }) => <div key={who}><dt>{who}</dt><dd>{calls.join(", ")}</dd></div>)}
@@ -51,16 +53,11 @@ export function CallingPanel({ session, dancing, beats, gone, beat, covered, nex
   );
 }
 
-function Beats({ dancing, beats, gone, beat, covered, on }: Pick<CallingPanelProps, "dancing" | "beats" | "gone" | "beat" | "covered"> & { on: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [run, setRun] = useState({ dancing, n: 0 });
-  if (run.dancing !== dancing) setRun({ dancing, n: run.n + 1 });
-  // They may be part way through when the panel opens.
-  useLayoutEffect(() => { ref.current?.style.setProperty("--gone", String(gone())); }, [run.n, gone]);
-  const all = Math.round(beats);
+function Beats({ beats, gone, covered, on }: Pick<CallingPanelProps, "beats" | "gone"> & { covered: boolean; on: number }) {
+  const ref = useBeats<HTMLDivElement>(gone, beats);
   return (
-    <div key={run.n} ref={ref} className={`calling-beats${covered ? " is-covered" : ""}`} style={{ "--beat": `${String(beat)}s` } as React.CSSProperties /* cast: a custom property, which `CSSProperties` doesn't list (ADR-0071) */} aria-hidden="true">
-      {Array.from({ length: all }, (_, i) => <i key={i} className={i === on ? "is-soon is-cue" : i > on ? "is-soon" : ""} style={{ "--at": i + 1 } as React.CSSProperties /* cast: a custom property, which `CSSProperties` doesn't list (ADR-0071) */} />)}
+    <div ref={ref} className={`calling-beats${covered ? " is-covered" : ""}`} aria-hidden="true">
+      {Array.from({ length: Math.round(beats) }, (_, i) => <i key={i} className={i === on ? "is-soon is-cue" : i > on ? "is-soon" : ""} />)}
     </div>
   );
 }

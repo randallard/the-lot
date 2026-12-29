@@ -1,7 +1,9 @@
 /** What `#squares` tells the caller when a call wasn't taken, or the microphone won't go. */
 import type { SquareCall } from "square-one";
-import type { Note, Trouble } from "./calling-session";
-import type { Heard } from "./floor-calls";
+import { formationName } from "../dance/fasr-words";
+import type { Note, Said, Trouble } from "./calling-session";
+import { asCall, nameOf, type Heard } from "./floor-calls";
+import { early } from "./lead";
 import { score, TEN, type Teaching } from "./teaching";
 
 const TROUBLE: Readonly<Record<Trouble, string>> = {
@@ -37,3 +39,40 @@ export function taughtSays(s: Teaching): string {
     missed > 0 ? `It still misses ${missed === 1 ? "one" : String(missed)}. A quieter room or a headset may help.` : first < asked ? "Now it should hear them all." : "It hears you fine as you are.",
   ].filter((x) => x !== "").join(" ");
 }
+
+/** Why something that was said wasn't taken, in a few words. */
+export function missSays({ became }: Said, saying: (call: SquareCall) => string): string {
+  switch (became.kind) {
+    case "not-here": {
+      const call = asCall(became.heard);
+      const name = call === null ? nameOf(became.heard.id) : saying(call);
+      return became.formation === null ? `${name} doesn't fit there` : `${name} doesn't fit ${formationName(became.formation).toLowerCase()}`;
+    }
+    case "not-danced": return `They don't know ${became.name}`;
+    case "who": return "It needs who: boys, girls, centers or ends";
+    case "nearly": return `Like ${nameOf(became.like)}, but not close enough`;
+    case "talk": case "taken": return "";
+  }
+}
+/** The same in a word or two, for the strip: the line under the marks says the rest. */
+export const MISSED: Readonly<Record<Said["became"]["kind"], string>> = { "not-here": "doesn't fit", "not-danced": "not known yet", who: "say who", nearly: "not sure", talk: "", taken: "" };
+/** What to say about a call that was taken. */
+export function becameSays({ words, how, became }: Said): string {
+  if (became.kind !== "taken") return "";
+  const { lead, back } = became;
+  return [
+    how === "spelled" ? "" : `Heard as “${words}”.`,
+    back ? "Taken back." : "",
+    lead !== null && early(lead) !== "no" ? `${String(Math.round(lead.ahead))} beats ahead.` : "",
+  ].filter((x) => x !== "").join(" ");
+}
+export function tallySays(said: readonly Said[]): string {
+  const of = (kind: Said["became"]["kind"]) => said.filter((x) => x.became.kind === kind).length;
+  const [taken, talk] = [of("taken"), of("talk")];
+  const missed = said.length - taken - talk;
+  const far = said.filter((x) => x.became.kind === "taken" && x.became.lead !== null && early(x.became.lead) !== "no").length;
+  if (said.length === 0) return "Nothing's been called by voice yet.";
+  return `${String(taken)} taken, ${String(missed)} missed${far > 0 ? `, ${String(far)} given too early` : ""}.`;
+}
+/** Too far ahead, once there's more than one waiting. */
+export const aheadSays = (by: number): string => `You're ${String(by)} beats ahead. Let them catch up.`;

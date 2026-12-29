@@ -4,7 +4,7 @@ Every `any`, and every `as` other than `as const`, in `src/` and `api/` (test fi
 why it's sound ([ADR-0071](adr/0071-every-cast-is-registered.md)). Each one also carries its reason
 inline, as a `/* cast: … (ADR-0071) */` comment right after the cast.
 
-**91 casts, 0 `any`** (2026-11-01; 3 added 2026-12-29 for calling by voice). Making the registry removed 86 others: they
+**91 casts, 0 `any`** (2026-11-01; 1 added 2026-12-29 for calling by voice). Making the registry removed 86 others: they
 were replaced by guards over untrusted JSON, `instanceof` checks, `satisfies`, or by typing the
 code that needed them ([journal 11-01 (3)](journal/2026-11-01-3-the-cast-registry.md)).
 
@@ -48,9 +48,7 @@ can replace is replaced instead. Like casts share a row; one-offs have their own
 | `src/overlay/useWheelGesture.ts`:77 | `handle as Capturable \| null \| undefined` | Widened only so the next line can check `typeof c?.setPointerCapture === "function"` before calling it. |
 | `src/services/fetch-pending-results.test.ts`:90 | `defined(deleteCall[1], "deleteCall[1]").body as string` | The code under test sends `body: JSON.stringify(...)`, so the mocked call's body is a string. |
 | `src/voice/web-speech.ts`:27 | `window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpe…` | Declares the speech-recognition constructors as optional properties of `window`; every use checks them for `undefined` first. |
-| `src/voice/CallingPanel.tsx`:66 | `{…} as React.CSSProperties` | Sets a custom property (`--beat`, `--at`), which `CSSProperties` doesn't list; the values are a string and a number. |
-| `src/voice/CallingPanel.tsx`:67 | `{…} as React.CSSProperties` | Sets a custom property (`--beat`, `--at`), which `CSSProperties` doesn't list; the values are a string and a number. |
-| `src/voice/floor-calls.ts`:173 | `(count ?? 4) as 1 \| 2 \| 3 \| 4` | The count comes from `COUNTS`, which only holds 1 to 4. |
+| `src/voice/floor-calls.ts`:177 | `(count ?? 4) as 1 \| 2 \| 3 \| 4` | The count comes from `COUNTS`, which only holds 1 to 4. |
 | `src/voice/chain.ts`:98 | `out[j] as T` | A Fisher–Yates swap: `i` runs from `length - 1` down to 1 and `j` is in `[0, i]`, so both elements exist. |
 | `src/voice/chain.ts`:98 | `out[i] as T` | A Fisher–Yates swap: `i` runs from `length - 1` down to 1 and `j` is in `[0, i]`, so both elements exist. |
 | `src/voice/sound-alike.ts`:210 | `best.s.call.id as ApplicationCallId` | The candidates are built from `STANDARD_APPLICATIONS` entries, so the id is an `ApplicationCallId`. |

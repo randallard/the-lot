@@ -4,21 +4,23 @@ import type { Danced, SquareSet } from "square-one";
 import { calling, NOT_CALLING, patience, pending, type Calling, type CallingAction, type Trouble } from "./calling-session";
 import type { Offers } from "./floor-calls";
 import { letGo, listen, openMicrophone } from "./listen";
+import type { Floor } from "./lead";
 import type { Voice } from "./voice-profile";
+import { LAG_MS } from "./when-to-call";
 import { recognitionHere } from "./web-speech";
 
-export function useCalling({ offers, voice, standing, onCalls }: { offers: Offers; /** What it's learned about whoever's calling. */ voice: Voice | null; /** Where the set will be after everything in the line. */ standing: () => SquareSet; onCalls: (more: readonly Danced[]) => void }): { session: Calling; start: () => void; stop: () => void; /** The microphone wouldn't go for somebody else on the page. */ fail: (why: Trouble) => void } {
+export function useCalling({ offers, length, floor, voice, standing, onCalls }: { offers: Offers; /** How long a call takes from there (beats). */ length: (from: SquareSet, danced: Danced) => number; /** Where the dancers have got to. */ floor: () => Floor; /** What it's learned about whoever's calling. */ voice: Voice | null; /** Where the set will be after everything in the line. */ standing: () => SquareSet; onCalls: (more: readonly Danced[]) => void }): { session: Calling; start: () => void; stop: () => void; /** The microphone wouldn't go for somebody else on the page. */ fail: (why: Trouble) => void; /** Calls taken back out of the line. */ back: (calls: readonly Danced[]) => void; clearLog: () => void } {
   const [session, setSession] = useState(NOT_CALLING);
   const nowRef = useRef<Calling>(NOT_CALLING);
   const send = useEffectEvent((action: CallingAction) => {
     const before = nowRef.current;
-    const next = calling(offers, voice?.learned)(before, action);
+    const next = calling({ offers, length, lag: voice?.lag ?? LAG_MS, ...(voice === null ? {} : { learned: voice.learned }) })(before, action);
     nowRef.current = next;
     setSession(next);
     if ((action.type === "heard" || action.type === "still") && next.taken.length > before.taken.length) onCalls(next.taken.slice(before.taken.length));
   });
-  const hear = useEffectEvent((text: string, final: boolean) => { send({ type: "heard", text, final, at: performance.now(), stand: standing() }); });
-  const settle = useEffectEvent(() => { send({ type: "still", stand: standing() }); });
+  const hear = useEffectEvent((text: string, final: boolean) => { send({ type: "heard", text, final, at: performance.now(), stand: standing(), floor: floor() }); });
+  const settle = useEffectEvent(() => { send({ type: "still", at: performance.now(), stand: standing(), floor: floor() }); });
   /** The microphone, held open for as long as it's listening. */
   const [open, setOpen] = useState<MediaStream | null>(null);
   /** Which tap's answer is still wanted: whatever's allowed after a stop is given straight back. */
@@ -43,7 +45,9 @@ export function useCalling({ offers, voice, standing, onCalls }: { offers: Offer
     return () => { end(); letGo(open); };
   }, [open]);
 
-  const trouble = useCallback((why: Trouble) => { const next = calling(() => [])(NOT_CALLING, { type: "stop", trouble: why }); nowRef.current = next; setSession(next); }, []);
+  /** For what needs nothing from the floor. */
+  const tell = useCallback((action: Extract<CallingAction, { type: "stop" | "back" | "clear-log" }>) => { const next = calling({ offers: () => [] })(nowRef.current, action); nowRef.current = next; setSession(next); }, []);
+  const trouble = useCallback((why: Trouble) => { tell({ type: "stop", trouble: why }); }, [tell]);
   // Asked for in the tap itself. Started without this, a recogniser can be refused on a phone with nobody being asked (12-29 (9)).
   const start = useCallback(() => {
     if (recognitionHere() === undefined) { trouble("none-here"); return; }
@@ -57,6 +61,8 @@ export function useCalling({ offers, voice, standing, onCalls }: { offers: Offer
     session,
     start,
     fail: trouble,
-    stop: useCallback(() => { nowRef.current = NOT_CALLING; setSession(NOT_CALLING); askRef.current++; setOpen(null); }, []),
+    stop: useCallback(() => { tell({ type: "stop" }); askRef.current++; setOpen(null); }, [tell]),
+    back: useCallback((calls: readonly Danced[]) => { tell({ type: "back", calls }); }, [tell]),
+    clearLog: useCallback(() => { tell({ type: "clear-log" }); }, [tell]),
   };
 }

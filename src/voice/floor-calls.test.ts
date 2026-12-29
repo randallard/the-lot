@@ -6,7 +6,7 @@ import { calling, NOT_CALLING, pending, type Calling, type CallingAction } from 
 import { asCall, hearForFloor, leftover, nameOf, onOffer, type Offers } from "./floor-calls";
 
 const offers: Offers = (at) => callsNow(at).filter((d) => drawn(d.call) && d.call.count !== 1);
-const step = calling(offers);
+const step = calling({ offers });
 const hear = (text: string, at: SquareSet = SQUARED_SET) => hearForFloor(text, at, offers).map((h) => { const c = asCall(h); return c === null ? nameOf(h.id) : saying(c); });
 /** Says something in one go, and gives the calls the floor takes. */
 const take = (text: string, at: SquareSet = SQUARED_SET) => step(step(NOT_CALLING, { type: "start" }), { type: "heard", text, final: true, at: 0, stand: at });
@@ -79,7 +79,7 @@ describe("hearForFloor", () => {
 
 describe("calling", () => {
   const say = (s: Calling, text: string, final = false, at = 0, stand = s.taken.at(-1)?.after ?? SQUARED_SET) => step(s, { type: "heard", text, final, at, stand });
-  const still = (s: Calling) => step(s, { type: "still", stand: s.taken.at(-1)?.after ?? SQUARED_SET });
+  const still = (s: Calling) => step(s, { type: "still", at: 0, stand: s.taken.at(-1)?.after ?? SQUARED_SET });
   const on = step(NOT_CALLING, { type: "start" });
   it("takes a call when another follows, or when the words stand still, and only once", () => {
     let s = say(on, "heads square thru two");
@@ -101,7 +101,7 @@ describe("calling", () => {
   it("still takes a call whose first word stood still by itself", () => {
     const s = still(say(step(NOT_CALLING, { type: "start" }), "swing", false, 0, waves));
     expect(s.taken).toHaveLength(0);
-    expect(names(step(step(s, { type: "heard", text: "swing thru", final: false, at: 1, stand: waves }), { type: "still", stand: waves }).taken)).toEqual(["Swing Thru"]);
+    expect(names(step(step(s, { type: "heard", text: "swing thru", final: false, at: 1, stand: waves }), { type: "still", at: 0, stand: waves }).taken)).toEqual(["Swing Thru"]);
   });
   it("drops the last final sent again, and takes the same call said again", () => {
     const first = say(on, "sides star thru", true, 1000);
@@ -120,7 +120,7 @@ describe("calling", () => {
     const words = fc.constantFrom("heads", "sides", "boys", "centers", "square thru", "two", "swing", "thru", "run", "step to a wave", "circulate", "trade", "star thru", "allemande left", "right and left grand", "hello", "bend the line", "pass thru");
     const action = fc.oneof(
       { weight: 5, arbitrary: fc.record({ type: fc.constant("heard" as const), text: fc.array(words, { maxLength: 7 }).map((w) => w.join(" ")), final: fc.boolean(), at: fc.nat(10_000) }) },
-      { weight: 2, arbitrary: fc.constant({ type: "still" as const }) },
+      { weight: 2, arbitrary: fc.constant({ type: "still" as const, at: 0 }) },
       { weight: 1, arbitrary: fc.constantFrom({ type: "start" as const }, { type: "stop" as const }) },
     );
     await fc.assert(fc.property(fc.array(action, { maxLength: 25 }), (actions) => {

@@ -174,7 +174,7 @@ export function dropCarry(transcript: string, lastFinal: string, beforeSpeech = 
  * rewrote one early word ("lead left view right" → "the right") pushed every later call to the
  * end of a 15 s utterance, though each had been named seconds before.
  */
-function rename(before: readonly Named[], heard: readonly Omit<Named, "at">[], at: number): readonly Named[] {
+export function rename<H extends { readonly id: string }>(before: readonly (H & { readonly at: number })[], heard: readonly H[], at: number): readonly (H & { readonly at: number })[] {
   const n = before.length;
   const m = heard.length;
   // lcs[i][j]: the longest common run of ids in before[i..] and heard[j..].
@@ -185,7 +185,7 @@ function rename(before: readonly Named[], heard: readonly Omit<Named, "at">[], a
       row[j] = before[i]?.id === heard[j]?.id ? (lcs[i + 1]?.[j + 1] ?? 0) + 1 : Math.max(lcs[i + 1]?.[j] ?? 0, row[j + 1] ?? 0);
     }
   }
-  const out: Named[] = [];
+  const out: (H & { readonly at: number })[] = [];
   let i = 0;
   for (let j = 0; j < m; j++) {
     const h = heard[j];
@@ -243,7 +243,7 @@ export function reduce(s: VoiceSession, a: VoiceAction): VoiceSession {
         interim: a.final ? "" : a.transcript,
         firstMatchAt: first ? a.at : s.now.firstMatchAt,
         early: first ? m.call.id : s.now.early,
-        named: rename(s.now.named, heard.map((h) => ({ id: h.call.id, exact: h.exact, distance: h.distance, from: h.from })), a.at),
+        named: rename<Omit<Named, "at">>(s.now.named, heard.map((h) => ({ id: h.call.id, exact: h.exact, distance: h.distance, from: h.from })), a.at),
         results: [...s.now.results, { at: a.at, text: a.transcript, final: a.final }],
       };
       if (!a.final) return { ...s, now };

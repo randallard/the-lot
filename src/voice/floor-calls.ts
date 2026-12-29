@@ -26,7 +26,11 @@ export interface Heard {
   readonly count: number | null;
   /** The word after it, counting only the words that count. */
   readonly ends: number;
+  /** The words it was heard in, and whether they spell it, are what it was taught, or only sound like it. */
+  readonly words: string;
+  readonly how: How;
 }
+export type How = "spelled" | "taught" | "sound";
 
 /** How this person's phone writes a call, learned by asking for it (`teaching.ts`): the words that count, without who or how many. */
 export interface Learned { readonly id: string; readonly words: readonly string[] }
@@ -84,7 +88,7 @@ const SPELLINGS: readonly Spelling[] = (() => {
   }));
 })();
 
-interface Best { readonly s: Spelling; readonly n: number; readonly d: number; readonly exact: boolean; readonly here: boolean }
+interface Best { readonly taught?: true; readonly s: Spelling; readonly n: number; readonly d: number; readonly exact: boolean; readonly here: boolean }
 /** The best call starting at word `i`: closest sound, then spelled right, then on offer, then the longer. */
 function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, learned: readonly Learned[]): Best | null {
   let best: Best | null = null;
@@ -105,7 +109,7 @@ function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, l
   // The longest right spelling beats a shorter one: "left square thru" isn't "square thru", and "swing thru" isn't "swing".
   if (best?.exact === true) for (const s of SPELLINGS) if (s.words.length > best.n && s.words.every((w, j) => said[i + j] === w)) best = { s, n: s.words.length, d: 0, exact: true, here: here.has(s.id) };
   // What they've taught it counts as spelled right, but only word for word.
-  for (const { id, words } of learned) if ((best?.exact !== true || words.length > best.n) && words.every((w, j) => said[i + j] === w)) best = { s: { id, words, key: keyOf(words) }, n: words.length, d: 0, exact: true, here: here.has(id) };
+  for (const { id, words } of learned) if ((best?.exact !== true || words.length > best.n) && words.every((w, j) => said[i + j] === w)) best = { s: { id, words, key: keyOf(words) }, n: words.length, d: 0, exact: true, here: here.has(id), taught: true };
   return best;
 }
 
@@ -141,7 +145,7 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers, lea
     let next = begins + best.n;
     const count = best.s.id.endsWith("square-thru") ? COUNTS[said[next] ?? ""] ?? null : null;
     if (count !== null) next++;
-    const heard: Heard = { id: best.s.id, who: own ? null : who?.who ?? null, count, ends: next };
+    const heard: Heard = { id: best.s.id, who: own ? null : who?.who ?? null, count, ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
     out.push(heard);
     i = next;
     const danced = onOffer(heard, now);

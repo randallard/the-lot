@@ -31,6 +31,11 @@ import { finishing, formationName, inWords } from "./fasr-words";
 import { SetTable } from "./SetTable";
 import { useMedia } from "./use-media";
 import { CallingPanel, Mic } from "../voice/CallingPanel";
+import { CallsList } from "../voice/CallsList";
+import { CallStrip } from "../voice/CallStrip";
+import { everything } from "../voice/calling-session";
+import { tallySays } from "../voice/calling-words";
+import type { Floor } from "../voice/lead";
 import { troubleSays } from "../voice/calling-words";
 import { TeachPanel } from "../voice/TeachPanel";
 import { useCalling } from "../voice/use-calling";
@@ -60,6 +65,13 @@ const offers = (at: Placements): readonly Danced[] => {
 const homeward = (at: Placements): readonly Danced[] => wayHome(at, 12, offered) ?? [];
 /** Where they'll be once everything in the line's been danced. */
 const after = (stand: Placements, line: readonly Danced[]): Placements => line.at(-1)?.after ?? stand;
+/** How much the dancers still have to do. */
+function floorNow({ stand, call, beat, line }: Night): Floor {
+  let [at, left] = [stand, call === null ? 0 : -beat];
+  for (const d of call === null ? line : [call, ...line]) { left += beatsOf(at, d); at = d.after; }
+  const idle = call === null && line.length === 0;
+  return { left: Math.max(0, left), waiting: line.length, idle, home: idle && isHome(stand), beat: 60 / DEFAULT_BPM };
+}
 /** Beats to raise the arms out of a hang, or drop them back. */
 const ARMS = 1;
 /** How long everyone takes to stand still for a call (s). */
@@ -475,14 +487,27 @@ export function SquaresScene() {
   const mine = inUse(voices);
   const changeVoices = (next: Voices) => { setVoices(next); saveVoices(next); };
   const [teaching, setTeaching] = useState(false);
-  const voice = useCalling({ offers, voice: mine, standing: () => { const { stand, call, line } = nightRef.current; return after(stand, call === null ? line : [call, ...line]); }, onCalls: add });
+  const [showCalls, setShowCalls] = useState(false);
+  const voice = useCalling({ offers, voice: mine, length: beatsOf, floor: () => floorNow(nightRef.current), standing: () => { const { stand, call, line } = nightRef.current; return after(stand, call === null ? line : [call, ...line]); }, onCalls: add });
   const learning = calling && teaching;
+  const said = everything(voice.session);
   const listening = calling && !teaching && voice.session.on;
   const startTeaching = () => { voice.stop(); setSettings(false); setTeaching(true); };
   const { stop: hush } = voice;
   useEffect(() => { if (!calling) hush(); }, [calling, hush]);
   const deaf = troubleSays(voice.session.note);
   const nameWho = (w: Whose) => (w === "outsides" && fits.some((d) => d.call.call === "circulate") ? "Ends" : WHO[w]);
+  const beats = useMemo(() => (call === null ? 0 : beatsOf(stand, call)), [stand, call]);
+  /** This call, and every one after it: they were chosen to follow it. */
+  const takeBack = (from: Danced) => {
+    const { line } = nightRef.current;
+    const at = line.indexOf(from);
+    // They may have started it since.
+    if (at < 0) return;
+    nightRef.current.line = line.slice(0, at);
+    voice.back(line.slice(at));
+    showLine();
+  };
   const beatNow = useCallback(() => nightRef.current.beat, []);
 
   /** Off the floor and chatting, with this many squares and this much room between them; anyone who has to move does. */
@@ -539,9 +564,11 @@ export function SquaresScene() {
   const reach = Math.ceil(Math.hypot(half.x, half.z) + EDGE + 3);
   const onTheWay = party.late.reduce((n, l) => n + l.squares.length, 0) - dancingLate;
   const why = party.change?.why;
+  const working = left > 0 ? `. Working out ${String(left)} of ${String(pairs.length)} Star Thrus…` : "";
+  const idling = stage === "squaring" ? "Squaring up" : line.length > 0 ? "Getting ready" : isHome(stand) ? "Home, waiting for a call" : "Waiting for a call";
   const doing = stage === "arriving" ? (why === "fewer" ? "Some are heading home" : why === "over" ? "Taking a break" : "People are arriving")
     : stage === "chatting" ? `${String(count * 8)} dancers and ${String(party.watchers.length)} watching`
-    : `${stage === "squaring" ? "Squaring up" : call !== null ? saying(call.call) : line.length > 0 ? "Getting ready" : isHome(stand) ? "Home, waiting for a call" : "Waiting for a call"}${line.length > 0 ? `, then ${line.map((d) => saying(d.call)).join(", ")}` : ""}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
+    : `${stage !== "squaring" && call !== null ? saying(call.call) : idling}${line.length > 0 ? `, then ${line.map((d) => saying(d.call)).join(", ")}` : ""}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
 
   /** With calling to do, how many squares and the rest of the evening go in here too. */
   const more = <button aria-expanded={settings} style={{ flex: "1 0 auto", minHeight: 44, paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>;
@@ -570,11 +597,10 @@ export function SquaresScene() {
         </Canvas>
       </div>
       <div className="r2p squares">
+        {showCalls && <CallsList said={said} voice={mine} saying={saying} onClear={voice.clearLog} onClose={() => { setShowCalls(false); }} />}
         <div style={{ display: "flex", gap: 6, ...(calling ? { height: 44 } : {}) }}>
-        <p role="status" style={{ margin: 0, flex: 1, overflowY: "auto" }}>
-          {doing}
-          {left > 0 ? `. Working out ${String(left)} of ${String(pairs.length)} Star Thrus…` : "."}
-        </p>
+        <p role="status" className={calling ? "strip-said" : undefined} style={calling ? undefined : { margin: 0, flex: 1, overflowY: "auto" }}>{doing}{working}.</p>
+        {calling && <CallStrip session={voice.session} dancing={call} beats={beats} gone={beatNow} line={line} saying={saying} onBack={takeBack} doing={`${idling}${working}`} />}
         {stage === "squaring" && <button onClick={skip}>Skip</button>}
         </div>
         {calling && (
@@ -598,6 +624,7 @@ export function SquaresScene() {
               </>}
               <button disabled={!calling} style={{ flex: voices.all.length > 0 ? undefined : 1 }} onClick={startTeaching}>Teach it a voice</button>
             </div>
+            <button style={{ minHeight: 44 }} onClick={() => { setShowCalls(true); }}>Your calls by voice: {said.length === 0 ? "none yet" : tallySays(said).slice(0, -1)}</button>
             <button style={{ minHeight: 44 }} onClick={() => { setCue((k) => k + 1); }}>View from the stage</button>
           </div>
         )}
@@ -606,7 +633,7 @@ export function SquaresScene() {
             {/* Room for three rows of calls, so that the picture stays the size it is. Settings go in their place. */}
             {!settings && learning && <TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); if (trouble !== undefined) voice.fail(trouble); }}
               onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); voice.start(); }} />}
-            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} session={voice.session} dancing={call} beats={call === null ? 0 : beatsOf(stand, call)} gone={beatNow} beat={60 / DEFAULT_BPM} covered={line.length > 0} saying={saying}
+            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} session={voice.session} beats={beats} gone={beatNow} beat={60 / DEFAULT_BPM} waiting={line.length} saying={saying}
               next={whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w).map((d) => callName(d.call)) }))} />}
             {!settings && !listening && !learning && whos.length > 0 && (
               <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
@@ -619,7 +646,7 @@ export function SquaresScene() {
             <div className="calling-row" style={{ display: "flex", gap: 6 }}>
               {deaf !== null && <p className="calling-deaf" role="alert">{deaf}</p>}
               <button className="calling-mic" aria-label="Call by voice" aria-pressed={listening} disabled={learning} onClick={listening ? voice.stop : voice.start}><Mic /></button>
-              <button disabled={line.length === 0} style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { nightRef.current.line = nightRef.current.line.slice(0, -1); showLine(); }}>Take back</button>
+              <button disabled={line.length === 0} style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { const last = nightRef.current.line.at(-1); if (last !== undefined) takeBack(last); }}>Take back</button>
               <button disabled={isHome(then)} style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { add(homeward(then)); }}>Take them home</button>
               {more}
             </div>
