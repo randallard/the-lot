@@ -85,6 +85,7 @@ export default defineConfig({
     fileVerdicts(),
     saveToDownloads([
       { path: '/__voice-results', format: 'voice-test', prefix: 'voice-test' },
+      { path: '/__beat-test', format: 'beat-test', prefix: 'beat-test' },
       { path: '/__pose-bundle', format: 'townage-pose-events', prefix: 'townage-pose' },
       { path: '/__judge', format: 'townage-judge', prefix: 'townage-judge' },
       { path: '/__timing', format: 'townage-timing', prefix: 'townage-timing' },

@@ -6,13 +6,14 @@ _Last updated: 2026-12-29_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-29 (5) — hurrying home for a call
+> ### ▶ PICK UP HERE — 2026-12-29 (6) — a band, and a page to call over it
 >
-> [`journal/2026-12-29-5-hurrying-home-for-a-call.md`](journal/2026-12-29-5-hurrying-home-for-a-call.md) · [`(4) the checkers, explained`](journal/2026-12-29-4-the-checkers-explained.md) · [`(2) the Grand without an Allemande`](journal/2026-12-29-2-the-grand-from-a-wave.md) · [`(1) Right and Left Thru`](journal/2026-12-29-1-right-and-left-thru.md). Branch `last-arms`, on top of #65 (merged), work in progress, not on GitHub. It needs square-one's branch `grand`, not released: check that out beside this and build it.
+> [`journal/2026-12-29-6-a-band-and-a-microphone.md`](journal/2026-12-29-6-a-band-and-a-microphone.md) · [`(5) hurrying home for a call`](journal/2026-12-29-5-hurrying-home-for-a-call.md) · [`(4) the checkers, explained`](journal/2026-12-29-4-the-checkers-explained.md) · [`(2) the Grand without an Allemande`](journal/2026-12-29-2-the-grand-from-a-wave.md) · [`(1) Right and Left Thru`](journal/2026-12-29-1-right-and-left-thru.md). Branch `last-arms`, on top of #65 (merged), work in progress, not on GitHub. It needs square-one's branch `grand`, not released: check that out beside this and build it.
 >
 > ⏳ **Next:**
 >
-> 1. Ryan tries Right and Left Thru, the Grand, tapping the checkers, and calling while they square up. On his yes: square-one releases `grand`, re-pin here, one PR.
+> 0. Ryan calls the ten calls on `#beat-test` three times (no music, speaker, headphones) and sends the results. Then the band and its clock go on `#squares`.
+> 1. Ryan tries Right and Left Thru, the Grand, and calling while they square up. (Tapping the checkers: "the explanations are good".) On his yes: square-one releases `grand`, re-pin here, one PR.
 > 2. California Twirl: ADR-0028 has couples who can't make the arch reshape or let go, at even odds. Ryan, 12-29: when they keep hold, their arms stretch too, so the hands stay together. Build it, with an ADR for the stretch.
 > 3. The voice driving the line of calls: the other chat has this, on its own branch `voice-calling`, built and waiting for Ryan to try it; its journal is 12-29 (3).
 >
