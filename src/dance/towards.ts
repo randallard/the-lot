@@ -1,28 +1,99 @@
-/** 🧪 What there is to call from here that's nearer to a Right and Left Grand, for `Hints.tsx` (2026-12-29, exploratory). */
-import { fasr, isAllemande, towardsGrand, type Danced, type SquareSet as Placements } from "square-one";
-import { roughIn } from "../chains/flow";
-import { saying } from "./called";
+/**
+ * 🧪 The sets that are nearer to a Right and Left Grand, and the ways to get to one, for `Hints.tsx` (2026-12-29, exploratory). Ryan: the
+ * set first, to work the call out from, and only when it's tapped a few calls or quick chains to it, by how they'd flow and vary after
+ * what's been called since home.
+ */
+import { callsNow, DANCERS, fasr, isAllemande, isGrand, isHome, towardsGrand, type Danced, type SquareSet as Placements } from "square-one";
+import { relations, type Relation } from "../chains/relation";
+import { callName, saying } from "./called";
 import { formationName, inWords } from "./fasr-words";
 import { offered } from "./offers";
 
-export interface Hint {
-  readonly next: Danced;
-  /** The set it leaves: its formation, then who's where, in what order and with whom. */
+export interface Target {
+  /** One of the sets like it, to draw. */
+  readonly set: Placements;
+  /** Its formation, then who's where, in what order and with whom. */
   readonly facts: readonly string[];
-  /** The calls after it, down to the one that finishes. */
-  readonly then: readonly string[];
-  /** It doesn't follow smoothly from what they've just danced, or are going to. */
-  readonly rough: boolean;
+  /** How many calls it is from there to the finish, and which that is. */
+  readonly left: number;
+  readonly finish: "Allemande Left" | "Right and Left Grand";
 }
-/** `before` is what they've danced to get to `at`, as much as is known. The ones that flow come first. */
-export function hintsFrom(at: Placements, before: readonly Danced[]): readonly Hint[] {
-  return towardsGrand(at, 12, offered).map(({ next, then }): Hint => {
-    const now = fasr(next.after);
-    const end = (then.at(-1) ?? next).after;
-    return {
-      next, facts: now === null ? [] : [formationName(now.formation), ...inWords(now)],
-      then: [...then.map((d) => saying(d.call)), isAllemande(end) ? "Allemande Left" : "Right and Left Grand"],
-      rough: (roughIn([...before.slice(-1), next]).at(-1) ?? []).length > 0,
-    };
-  }).sort((a, b) => Number(a.rough) - Number(b.rough));
+const factsOf = (set: Placements): readonly string[] => { const now = fasr(set); return now === null ? [] : [formationName(now.formation), ...inWords(now)]; };
+
+/** The sets one call nearer. Two calls that leave the same one are one target, and nothing here says which calls they are. */
+export function targetsFrom(at: Placements): readonly Target[] {
+  const found = new Map<string, Target>();
+  for (const { next, then } of towardsGrand(at, 12, offered)) {
+    const facts = factsOf(next.after);
+    if (!found.has(facts.join())) found.set(facts.join(), { set: next.after, facts, left: then.length, finish: isAllemande((then.at(-1) ?? next).after) ? "Allemande Left" : "Right and Left Grand" });
+  }
+  return [...found.values()];
 }
+
+export interface Route {
+  readonly calls: readonly Danced[];
+  /** What there is to say about calling it now. */
+  readonly note: string;
+  readonly tone: Relation["tone"];
+}
+/** As many calls as make a quick chain, how many ways to offer, and how many to look at closely. */
+const QUICK = 3;
+const FEW = 4;
+const CLOSELY = 30;
+/** These finish a chain, so they're no way on. */
+const FINISHES: ReadonlySet<string> = new Set(["allemande-left", "right-and-left-grand", "promenade"]);
+const keyOf = (set: Placements): string => DANCERS.map((k) => `${String(set[k].x)} ${String(set[k].y)} ${String(((set[k].facing % 360) + 360) % 360)}`).join();
+/** What's been called since they were last home. */
+export const sinceHome = (danced: readonly Danced[]): readonly Danced[] => danced.slice(danced.reduce((from, d, i) => (isHome(d.after) ? i + 1 : from), 0));
+
+/** Every way there in up to {@link QUICK} calls that never comes back to where it's been, or calls the same thing twice. */
+function every(at: Placements, { facts }: Target): readonly (readonly Danced[])[] {
+  const there = facts.join();
+  const formation = facts[0];
+  const out: (readonly Danced[])[] = [];
+  const go = (from: Placements, by: readonly Danced[], seen: readonly string[]) => {
+    for (const d of callsNow(from, by.at(-1))) {
+      if (!offered(d) || FINISHES.has(d.call.call) || by.some((b) => b.call.call === d.call.call)) continue;
+      const key = keyOf(d.after);
+      if (seen.includes(key)) continue;
+      const way = [...by, d];
+      if (formationName(d.formation) === formation && factsOf(d.after).join() === there) out.push(way);
+      else if (way.length < QUICK) go(d.after, way, [...seen, key]);
+    }
+  };
+  go(at, [], [keyOf(at)]);
+  return out;
+}
+/** Whether it's as near the finish as the target is, which the words alone don't promise. */
+const asNear = (set: Placements, left: number): boolean => (left === 0 ? isAllemande(set) || isGrand(set) : towardsGrand(set, left, offered)[0]?.then.length === left - 1);
+
+/** A few ways to a target, the ones that would go best after `danced` first: that's everything since home, up to `at`. */
+export function routesTo(at: Placements, target: Target, danced: readonly Danced[]): readonly Route[] {
+  const used = new Map<string, number>();
+  for (const d of danced) used.set(d.call.call, (used.get(d.call.call) ?? 0) + 1);
+  // What's new to the chain can be told at a glance; how it flows takes working out.
+  const stale = (way: readonly Danced[]) => way.reduce((sum, d) => sum + (used.get(d.call.call) ?? 0), 0) + (way.length - 1) / 2;
+  const all = every(at, target).map((calls) => ({ calls, stale: stale(calls) })).sort((a, b) => a.stale - b.stale);
+  // One call by itself is always looked at.
+  const close = [...all.filter((w) => w.calls.length === 1), ...all.filter((w) => w.calls.length > 1).slice(0, CLOSELY)];
+  const ranked = close.map(({ calls }) => {
+    const how = relations([...danced, ...calls], formationName).slice(-calls.length);
+    const cost = how.reduce((sum, r) => sum + (r.tone === "change" ? 4 : 0) + (r.join === "rough" ? 2 : r.join === "again" ? 1 : 0), 0) + (calls.length - 1) / 2;
+    return { calls, how, cost };
+  }).sort((a, b) => a.cost - b.cost);
+  const few: typeof ranked = [];
+  for (const way of ranked) {
+    if (few.length === FEW) break;
+    // Different from each other from the first call on, so there's a choice.
+    if (few.some((f) => f.calls[0]?.call.call === way.calls[0]?.call.call) || !asNear(way.calls.at(-1)?.after ?? at, target.left)) continue;
+    few.push(way);
+  }
+  return few.map(({ calls, how }) => {
+    const says = how.flatMap((r, i) => {
+      const name = calls[i] === undefined ? "" : callName(calls[i].call);
+      return r.why.length > 0 ? [`${name}: ${r.why.map((w) => (/^(Still|The|One|\d)/.test(w) ? w.charAt(0).toLowerCase() + w.slice(1) : w.toLowerCase())).join(" ")}`] : r.join === "again" ? [`${name} again.`] : [];
+    });
+    return { calls, note: says.length === 0 ? "Smooth, and new to this chain." : says.join(" "), tone: how.some((r) => r.tone === "change") ? "change" : how.some((r) => r.tone === "fun") ? "fun" : "plain" };
+  });
+}
+export const routeSays = (calls: readonly Danced[]): string => calls.map((d) => saying(d.call)).join(", ");
