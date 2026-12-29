@@ -115,7 +115,7 @@ const SIDES = ["left", "right"] as const;
 const ELBOW: Vec = [-0.35, -1, -1];
 
 /** Where the elbow and hand are for an arm with its hand at `to`, elbow toward `pole`. Too short for it, it's drawn longer, both halves alike. */
-function bent(body: Body, side: Side, to: Vec, pole: Vec): { e: Vec; h: Vec; u: number } {
+export function bent(body: Body, side: Side, to: Vec, pole: Vec): { e: Vec; h: Vec; u: number } {
   const s = body.shoulder[side];
   const d = Math.max(1e-6, away(to, s));
   const k = Math.max(1, d / (body.upper0 + body.fore0));
@@ -150,7 +150,7 @@ export function armTo(body: Body, to: Vec, side: Side = 1, pole: Vec = ELBOW): {
   };
 }
 
-function armDials(body: Body, side: Side, to: Vec, pole: Vec, d: number): Record<string, number> {
+export function armDials(body: Body, side: Side, to: Vec, pole: Vec, d: number): Record<string, number> {
   const arm = armTo(body, to, side, pole);
   const k = String(d);
   const s = SIDES[side];
@@ -163,7 +163,7 @@ function armDials(body: Body, side: Side, to: Vec, pole: Vec, d: number): Record
     [`${k}.forearm-${s}.length`]: arm.flen,
   };
 }
-const hanging = (body: Body, side: Side): Vec => { const s = body.shoulder[side]; return [s[0], s[1] - body.upper0 - body.fore0, s[2]]; };
+export const hanging = (body: Body, side: Side): Vec => { const s = body.shoulder[side]; return [s[0], s[1] - body.upper0 - body.fore0, s[2]]; };
 
 /** How far out the hand is, 0 to 1, `t` seconds in. Everything else they were doing fades by it. */
 export const shakeAt = (t: number): number => smooth(t / REACH) * smooth((SHAKE - t) / REACH);

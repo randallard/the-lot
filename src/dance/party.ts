@@ -10,7 +10,7 @@ import type { CharacterBodyShape } from "../services/body-shapes";
 import { arrival, eveningAt, moving, type Moves } from "./arrival";
 import { samplePair } from "./body-sample";
 import { cornerOf, floorOf, oneMore, seenFrom, setOut, type Place } from "./floor-plan";
-import { spotAt, squareOf, type Spot, type SquareSet } from "./square-set";
+import { spotAt, squareOf, type Call, type Spot, type SquareSet } from "./square-set";
 import { byGroup, gathering, halfFloor, homesOf, roomBetween, squaringUp, wavesOf, type Crowd, type Floor, type SquaringUp } from "./squaring-up";
 import { nth, walkAt, type Walk } from "./walking";
 
@@ -50,6 +50,7 @@ export interface Clock {
   /** Seconds since "square up", or null before it. */
   since: number | null;
   beat: number;
+  call: Call;
   /** 1 at ease, 0 standing still for the call. */
   ease: number;
   /** Late squares that are dancing now. */
@@ -97,7 +98,7 @@ export function whereIs(party: Party, now: Clock, who: Who): (Here & { readonly 
       const square = Math.floor(who.dancer / 8);
       const late = party.late.find((l) => l.squares.includes(square));
       if (late === undefined ? now.ease <= 0 : now.joined.has(square)) {
-        const p = spotAt(nth(party.sets, square), who.dancer % 8, now.beat);
+        const p = spotAt(nth(party.sets, square), who.dancer % 8, now.beat, now.call);
         const at = nth(party.floor.places, square);
         return { p: { x: p.x + at.x - party.corner.x, z: p.z + at.z - party.corner.z, yaw: p.yaw }, gone: 0, speed: 0, doing: "dancing" };
       }

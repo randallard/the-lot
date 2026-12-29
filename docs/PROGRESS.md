@@ -6,22 +6,24 @@ _Last updated: 2026-12-28_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-28 (10) — coming and going
+> ### ▶ PICK UP HERE — 2026-12-28 (11) — the pull by
 >
-> [`journal/2026-12-28-10-coming-and-going.md`](journal/2026-12-28-10-coming-and-going.md) · [`(9) the arrival`](journal/2026-12-28-9-the-arrival.md) · [`(6) greetings`](journal/2026-12-28-6-shaking-hands.md).
+> [`journal/2026-12-28-11-the-pull-by.md`](journal/2026-12-28-11-the-pull-by.md) · [`(10) coming and going`](journal/2026-12-28-10-coming-and-going.md) · [`(9) the arrival`](journal/2026-12-28-9-the-arrival.md) · [`(6) greetings`](journal/2026-12-28-6-shaking-hands.md).
+> On branch `pull-by`, in a PR: the pull by for any two bodies, worked out directly (`pull-by.ts`), and Right and Left Grand all the way round
+> on `#squares` (`grand.ts`). Star Thru and the Grand are buttons while there's calling.
 > `#squares` now opens with the arrival: people come in by a door in a 20 s time-lapse, visit, and gather along the right-hand wall (`arrival.ts`, `walking.ts`).
 > A new number of squares brings people in or sends them home, and a square can join while there's calling (`party.ts`, `floor-plan.ts`).
 > #57 (squaring up) is merged, and the walk "looks great like strolling" (Ryan). On `#squares`, one person a square now goes round
 > greeting each couple, both or neither, with a chat, by Ryan's etiquette (in the journal). Handshakes and hugs are worked out live for any two bodies
 > (`greeting.ts`). The camera starts and stays at the stage, behind the couple 1s (`floor-camera.ts`), and Settings has a dial for the room between squares (journal 12-28 (7)).
 > One finger looks round from where the camera stands. #58, merged.
-> On branch `arrival`, in a PR: squares start 3.8 m apart, Ryan's number ([`journal/2026-12-28-8-room-between-squares.md`](journal/2026-12-28-8-room-between-squares.md)).
+> #59, merged: squares start 3.8 m apart, Ryan's number ([`journal/2026-12-28-8-room-between-squares.md`](journal/2026-12-28-8-room-between-squares.md)).
 >
 > ⏳ **Next:**
 >
-> 1. Ryan tries the arrival, and changing the number, on his phone. Does tapping a number make it hang?
+> 1. Ryan's notes on the Right and Left Grand, if any: when the hands let go, and the speed. (Changing the number doesn't hang on his phone.)
 > 2. He judges the couples ringed on `#live`: his line may be stricter than his eye.
-> 3. The pull by, solved once as a handhold and used in more than one call. square-one paths from a static square.
+> 3. Square Thru on the same pull by. Then the next handhold: the arm turn, for Allemande Left. square-one paths from a static square.
 >
 > ---
 >
