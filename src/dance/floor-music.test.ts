@@ -67,6 +67,8 @@ describe("dancing to it", () => {
       for (const f of frames) {
         now.heard += f * 2;
         const { by, past } = stepOn(now.heard, was.beat, f, 120);
+        // They're free from when the band's first heard: a beat before that is nobody's to start on.
+        if (was.beat === null) now.free = now.heard;
         was.beat = now.heard;
         if (now.dancing) {
           now.at += by;
