@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
 import { NEW_BENCH, reduceBench, STEPS, type Bench, type BenchAction } from "./bench";
 import { coach } from "./bench-words";
-import { deleteSong, isSong, savedSongs, saveSong } from "./saved-songs";
+import { asText, deleteSong, isSong, savedSongs, saveSong } from "./saved-songs";
 import { chordsIn, NEW_SONG, TOP } from "./song";
 
 const run = (from: Bench, ...all: readonly BenchAction[]): Bench => all.reduce(reduceBench, from);
@@ -43,6 +43,17 @@ describe("the bench", () => {
   });
   it("only listens while it's recording", () => {
     expect(run(NEW_BENCH, { type: "played", note: { beat: 1, long: 1, step: 0 } }).song.melody).toEqual([]);
+  });
+});
+
+describe("a tune to send", () => {
+  it("is all there to open again, with where it was and what's heard in each quarter", () => {
+    const { song } = run(NEW_BENCH, { type: "idea" });
+    const text: unknown = JSON.parse(asText("Second", song, 14.2));
+    expect(text).toMatchObject({ tune: "Second", beat: 14.2, song });
+    expect(text).toHaveProperty("heard.length", 4);
+    expect(text).toHaveProperty("heard.1.slot", song.slots[1]);
+    expect(JSON.parse(asText("", song, null))).toMatchObject({ tune: "no name", beat: null });
   });
 });
 
