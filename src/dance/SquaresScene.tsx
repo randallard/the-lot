@@ -31,6 +31,8 @@ import { danceChain, savedChains, storeChains, withDanced, type Chain } from "..
 import { ChainsSheet } from "../chains/ChainsSheet";
 import { bodyOf, restArm, toDials, type Vec } from "./whole-move";
 import { finishing, formationName, inWords } from "./fasr-words";
+import { Hints } from "./Hints";
+import { hintsFrom } from "./towards";
 import { SetTable } from "./SetTable";
 import { useMedia } from "./use-media";
 import { CallingPanel, Mic } from "../voice/CallingPanel";
@@ -496,6 +498,11 @@ export function SquaresScene() {
     return { facts: now === null ? [] : [formationName(now.formation), ...inWords(now)], away: toAllemande(then, 12, offered)?.length ?? null };
   }, [then]);
   const finish = finishing(then, all.at(-1) ?? last, away);
+  /** The way to a Right and Left Grand, while it's asked for. The finish has a button of its own. */
+  const [hinting, setHinting] = useState(false);
+  const lost = hinting && calling && finish === null;
+  const before = all.at(-1) ?? last;
+  const ways = useMemo(() => (lost ? hintsFrom(then, before === null ? [] : [before]) : null), [lost, then, before]);
   const whos = [...new Set(fits.map(({ call }) => call.who))];
   // The last people picked, if there's anything for them here.
   const to = whos.includes(who) ? who : whos.includes("all") ? "all" : whos[0];
@@ -610,6 +617,7 @@ export function SquaresScene() {
     : stage === "chatting" ? `${String(count * 8)} dancers and ${String(party.watchers.length)} watching`
     : `${stage !== "squaring" && call !== null ? saying(call.call) : idling}${line.length > 0 ? `, then ${line.map((d) => saying(d.call)).join(", ")}` : ""}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
 
+  const hints = ways === null ? null : <Hints hints={ways} colors={COLORS} onCall={(next) => { add([next]); }} />;
   /** With calling to do, how many squares and the rest of the evening go in here too. */
   const more = <button aria-expanded={settings} style={{ flex: "1 0 auto", minHeight: 44, paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>;
 
@@ -649,7 +657,7 @@ export function SquaresScene() {
         <button className="music-button" aria-label="Music" aria-pressed={band.playing} onClick={() => { setChoosing(true); }}><Notes /></button>
         </div>
         {calling && (
-          <SetTable set={then} colors={COLORS} coming={all.length > 0} facts={facts} away={away}
+          <SetTable set={then} colors={COLORS} coming={all.length > 0} facts={facts} away={away} hinting={hinting} onHint={() => { setHinting((on) => !on); setSettings(false); }}
             finish={finish === null ? null : { say: finish.say, call: () => { add(finish.calls); } }} />
         )}
         {settings && (
@@ -679,14 +687,15 @@ export function SquaresScene() {
             {/* Room for three rows of calls and the top of a fourth, which says there are more, so that the picture stays the size it is. Settings go in their place. */}
             {!settings && learning && <TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); if (trouble !== undefined) voice.fail(trouble); }}
               onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); mic(true); voice.start(); }} />}
-            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} session={voice.session} beats={beats} gone={beatNow} beat={60 / bpm} waiting={line.length} saying={saying}
+            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} session={voice.session} beats={beats} gone={beatNow} beat={60 / bpm} waiting={line.length} saying={saying} hints={hints}
               next={whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w).map((d) => callName(d.call)) }))} />}
-            {!settings && !listening && !learning && whos.length > 0 && (
+            {!settings && !listening && !learning && hints === null && whos.length > 0 && (
               <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
                 {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 4px", fontSize: whos.length > 4 ? 13 : undefined }} onClick={() => { setWho(w); }}>{nameWho(w)}</button>)}
               </div>
             )}
-            {!settings && !listening && !learning && <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, height: 172, overflowY: "auto" }}>
+            {!settings && !listening && !learning && hints}
+            {!settings && !listening && !learning && hints === null && <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, height: 172, overflowY: "auto" }}>
               {fits.filter((d) => d.call.who === to).map((d) => <button key={saying(d.call)} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 7px", fontSize: 13, whiteSpace: "nowrap" }} onClick={() => { add([d]); }}>{callName(d.call)}</button>)}
             </div>}
             <div className="calling-row" style={{ display: "flex", gap: 6 }}>

@@ -72,7 +72,7 @@ const EASY = 1.2;
 /** In a short call the same arm may go from one hand to another, so one's down before the next comes up. */
 const easy = (beats: number): number => Math.min(EASY, 0.4 * beats);
 /** Out to the ring for a Grand. From a right-hand wave half of them have three quarters of the way round to go first, by the hand they have. */
-const outOf = (from: Placements): number => { const f = formationOf(from); return f === "rlg-circle" ? 0 : f === "rh-parallel-waves" ? 3 : 2; };
+const outOf = (from: Placements): number => { const f = formationOf(from); return f === "rlg-circle" ? 0 : 2; };
 /** A promenade's, more than the chart's four a quarter: getting together, and turning in at home. */
 const PROMENADE = { gather: 2, wheel: 2.5, more: 2 } as const;
 
@@ -414,6 +414,14 @@ function files(s: SquareSet, { start, end, beats }: Stops, d: number): Way {
 const TURN_WITH = 0.6;
 /** By the right hand already, as in a right-hand wave: level with their first, and half of that hand done. */
 const inRightHands = (from: Placements): boolean => formationOf(from) === "rh-parallel-waves";
+/** How far round to the right two in right hands would wheel to be along the ring at `middle`, him inside it (radians, less than a whole turn). */
+const wheelRound = (him: Spot, her: Spot, middle: number): number => ((((Math.atan2(him.x - her.x, him.z - her.z) - middle - Math.PI) % (2 * Math.PI)) + 2 * Math.PI + 1e-6) % (2 * Math.PI)) - 1e-6;
+/** Further than half round is the long way: those two let go and walk on ahead instead, curving on to the ring (Ryan, 2026-12-29). */
+const walksOn = (round: number): boolean => round > Math.PI;
+/** And when they let go: as they draw level apart (beats). */
+const LETS_GO = 1;
+/** Where on the ring they've joined it: past their first, and not yet at their second. */
+const JOINS = 1.25;
 /** Right and Left Grand: round the ring, weaving past one after another. */
 function grand(s: SquareSet, from: Placements, { steps }: Danced, { start, end, beats }: Stops, d: number): Way {
   const way = d % 2 === 0 ? 1 : -1;
@@ -441,12 +449,12 @@ function grand(s: SquareSet, from: Placements, { steps }: Danced, { start, end, 
   const home = nth(start, d);
   // By the right hand already, the two of them wheel round it until they're along the ring.
   const mate = nth(start, partnerIn(nth(steps, 0), d) ?? d);
+  const round = wheelRound(way > 0 ? home : mate, way > 0 ? mate : home, ringAngle(slot + way * had));
   const wheel = (u: number): Spot => {
     const to = on(had, 0, s.ring);
     const r = { angle: Math.atan2(home.x - mate.x, home.z - mate.z), far: Math.hypot(home.x - mate.x, home.z - mate.z) };
     const middle = ringAngle(slot + way * had);
     const far = passingClearance(nth(s.shapes, d), nth(s.shapes, partnerIn(nth(steps, 0), d) ?? d));
-    const round = ((((r.angle - middle - (way > 0 ? Math.PI : 0)) % (2 * Math.PI)) + 2 * Math.PI + 1e-6) % (2 * Math.PI)) - 1e-6;
     const angle = r.angle - round * u;
     const half = mix(r.far, far, u) / 2;
     return {
@@ -455,13 +463,24 @@ function grand(s: SquareSet, from: Placements, { steps }: Danced, { start, end, 
       yaw: near(home.yaw - round, to.yaw) + round * (1 - u),
     };
   };
+  const joins = out + (JOINS - had) / v + 0.5;
+  const onRing = (b: number, open: number) => on(given(b - out), ease((b - out) / 0.8) * ease((beats - b) / 0.8), s.ring * opened(b - out, beats - out, open));
+  /** Off the way they face, and on to the ring as fast as they'll go round it. */
+  const walkOn = (b: number, open: number): Spot => {
+    const [u, to, next] = [b / joins, onRing(joins, open), onRing(joins + 0.01, open)];
+    const far = Math.hypot(to.x - home.x, to.z - home.z);
+    const [h0, h1, h2, h3] = [2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u, 3 * u ** 2 - 2 * u ** 3, u ** 3 - u ** 2];
+    const at = (k: "x" | "z", ahead: number) => h0 * home[k] + h1 * far * ahead + h2 * to[k] + h3 * joins * 100 * (next[k] - to[k]);
+    return { x: at("x", Math.sin(home.yaw)), z: at("z", Math.cos(home.yaw)), yaw: mix(home.yaw, near(to.yaw, home.yaw), ease(u)) };
+  };
   return {
     levels: steps.map((_, n) => out + Math.max(0, (n + 0.5 - had) / v + (n + 0.5 > had ? 0.5 : 0))),
     walk: (beat, open) => {
       const b = Math.min(beats, Math.max(0, beat));
+      if (had > 0 && walksOn(round) && b < joins) return walkOn(b, open);
       if (b < out) return had > 0 ? wheel(ease(b / out)) : between({ ...home, yaw: near(home.yaw, facing) }, on(0, 0, s.ring), ease(b / out));
       if (b >= beats) return nth(end, d);
-      return on(given(b - out), ease((b - out) / 0.8) * ease((beats - b) / 0.8), s.ring * opened(b - out, beats - out, open));
+      return onRing(b, open);
     },
   };
 }
@@ -725,8 +744,15 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   } });
   // The rest they let go of as it starts, or take as it ends.
   // A Grand's first hand from a wave is the one they have, until they're round and stepping by.
-  const first = danced.call.call === "right-and-left-grand" && inRightHands(from) ? step.pairs.map((p) => p.map((k) => DANCERS.indexOf(k)).sort((x, y) => x - y).join()) : [];
-  for (const { pair: [a, b], sides, up, grip } of before) hold(a, b, sides, up, -Infinity, first.includes([a, b].join()) ? outOf(from) + 0.4 : 0, grip, first.includes([a, b].join()) ? UP : easy(beats));
+  for (const { pair: [a, b], sides, up, grip } of before) {
+    const theirs = danced.call.call === "right-and-left-grand" && inRightHands(from) && step.pairs.some((p) => partnerIn({ ...step, pairs: [p] }, a) === b);
+    if (!theirs) { hold(a, b, sides, up, -Infinity, 0, grip, easy(beats)); continue; }
+    const [him, her] = a % 2 === 0 ? [a, b] : [b, a];
+    const [p, q] = [nth(start, him), nth(start, her)];
+    // Halfway from his place on the ring to hers, which is where the first hand is.
+    const middle = ringAngle((slotOf(step.after[nth(DANCERS, him)]) ?? 0) - 0.5);
+    hold(a, b, sides, up, -Infinity, walksOn(wheelRound(p, q, middle)) ? LETS_GO : outOf(from) + 0.4, grip, UP);
+  }
   for (const { pair: [a, b], sides, up, grip } of after) hold(a, b, sides, up, beats, Infinity, grip, easy(beats));
   steps.forEach((now, i) => {
     if (now.figure === "box") for (const pair of now.pairs) {

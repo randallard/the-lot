@@ -11,7 +11,7 @@ import "./set-table.css";
 /** Dark numbers on the paler checkers, white on the deeper ones. */
 const PALE: ReadonlySet<number> = new Set([0, 1, 2, 3, 7]);
 
-function Checkers({ set, colors }: { set: Placements; colors: readonly string[] }) {
+export function Checkers({ set, colors }: { set: Placements; colors: readonly string[] }) {
   return (
     <svg className="set-table-checkers" viewBox="-4.1 -4.1 8.2 8.2" aria-hidden="true">
       {DANCERS.map((key, i) => {
@@ -43,11 +43,14 @@ export interface SetTableProps {
   readonly facts: readonly string[];
   /** Calls to an Allemande Left, or null when it's further than anybody looked. */
   readonly away: number | null;
+  /** Whether the way to a Right and Left Grand is being shown, and how to have it shown or not. */
+  readonly hinting: boolean;
+  readonly onHint: () => void;
   /** There's nothing left to do but finish. */
   readonly finish: Finish | null;
 }
 
-export function SetTable({ set, colors, coming, facts: [formation, ...facts], away, finish }: SetTableProps) {
+export function SetTable({ set, colors, coming, facts: [formation, ...facts], away, hinting, onHint, finish }: SetTableProps) {
   const [asked, setAsked] = useState(false);
   return (
     <section className="set-table" aria-label="Where the set stands">
@@ -60,15 +63,10 @@ export function SetTable({ set, colors, coming, facts: [formation, ...facts], aw
         <p className={`set-table-formation${coming && (formation?.length ?? 0) > 22 ? " set-table-long" : ""}`}>{coming && formation !== undefined ? `Then ${formation[0]?.toLowerCase() ?? ""}${formation.slice(1)}` : formation}</p>
         {facts.map((fact) => <p key={fact}>{fact}</p>)}
         {finish === null ? (
-          <p className="set-table-away">
-            {away === null ? "A long way from Allemande Left" : (
-              <>
-                <span>{away} {away === 1 ? "call" : "calls"}</span>
-                <span className="set-table-dots" role="img" aria-label="to">{Array.from({ length: away }, (_, i) => <i key={i} />)}<b /></span>
-                <span>Allemande Left</span>
-              </>
-            )}
-          </p>
+          <div className="set-table-away">
+            <button aria-pressed={hinting} onClick={onHint}>Hint</button>
+            <span>{away === null ? "A long way to go" : `${String(away)} ${away === 1 ? "call" : "calls"} to Allemande Left`}</span>
+          </div>
         ) : <button className="set-table-finish" onClick={finish.call}>{finish.say}</button>}
       </div>
     </section>

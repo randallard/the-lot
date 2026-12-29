@@ -554,7 +554,7 @@ describe("any call after any other", () => {
       const wave = formation === "rh-parallel-waves";
       // Four hands each, and the first of a wave's is the one they're standing with.
       expect(c.pulls, name).toHaveLength(wave ? 12 : 16);
-      if (wave) for (const uses of c.uses) expect(uses.some(({ side, from: a, to }) => side === 1 && a === -Infinity && to > 3), name).toBe(true);
+      if (wave) for (const uses of c.uses) expect(uses.some(({ side, from: a, to }) => side === 1 && a === -Infinity && to > 1), name).toBe(true);
     }
   });
 });
