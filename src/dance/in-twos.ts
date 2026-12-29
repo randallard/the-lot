@@ -144,13 +144,13 @@ const FAR = 1.12;
 
 type Dials = (beat: number, d: number) => Record<string, number>;
 type Pair<T> = readonly [T, T];
-const toOwn = (p: Vec, s: Spot): Vec => { const [x, z] = [p[0] - s.x, p[2] - s.z]; return [x * Math.cos(s.yaw) - z * Math.sin(s.yaw), p[1], x * Math.sin(s.yaw) + z * Math.cos(s.yaw)]; };
-const toFloor = (p: Vec, s: Spot): Vec => [s.x + p[0] * Math.cos(s.yaw) + p[2] * Math.sin(s.yaw), p[1], s.z + p[2] * Math.cos(s.yaw) - p[0] * Math.sin(s.yaw)];
+export const toOwn = (p: Vec, s: Spot): Vec => { const [x, z] = [p[0] - s.x, p[2] - s.z]; return [x * Math.cos(s.yaw) - z * Math.sin(s.yaw), p[1], x * Math.sin(s.yaw) + z * Math.cos(s.yaw)]; };
+export const toFloor = (p: Vec, s: Spot): Vec => [s.x + p[0] * Math.cos(s.yaw) + p[2] * Math.sin(s.yaw), p[1], s.z + p[2] * Math.cos(s.yaw) - p[0] * Math.sin(s.yaw)];
 
 const plus = (p: Vec, q: Vec): Vec => [p[0] + q[0], p[1] + q[1], p[2] + q[2]];
 const minus = (p: Vec, q: Vec): Vec => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
 /** Half an arm, `long` when it hangs, `u` of the way from hanging to `to`, swung evenly. */
-function swung(to: Vec, long: number, u: number): Vec {
+export function swung(to: Vec, long: number, u: number): Vec {
   const far = Math.max(1e-6, Math.hypot(...to));
   const angle = Math.acos(Math.max(-1, Math.min(1, -to[1] / far)));
   const flat = Math.hypot(to[0], to[2]);

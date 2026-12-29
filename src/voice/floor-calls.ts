@@ -43,7 +43,7 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "pass-thru", "star-thru", "square-thru", "right-and-left-thru", "dosado", "california-twirl", "partner-trade", "allemande-left", "right-and-left-grand",
   "promenade", "ocean-wave", "touch-a-quarter", "swing-thru", "run", "trade", "bend-the-line", "wheel-and-deal", "circulate", "extend", "double-pass-thru",
   "trade-by", "zoom", "pass-the-ocean", "slide-thru", "pass-to-the-center", "left-square-thru", "left-swing-thru", "ferris-wheel", "couples-trade",
-  "lead-right", "lead-left", "veer-left", "veer-right", "half-sashay", "rollaway", "u-turn-back",
+  "lead-right", "lead-left", "veer-left", "veer-right", "dive-thru", "box-the-gnat", "half-sashay", "rollaway", "u-turn-back",
   "courtesy-turn", "ladies-chain", "chain-down-the-line", "flutterwheel", "reverse-flutterwheel", "sweep-a-quarter", "wheel-around", "reverse-wheel-around", "first-couple-go-left",
   "circle-to-a-line", "cloverleaf", "separate", "split-two",
 ]);

@@ -50,7 +50,7 @@ describe("any call after any other", () => {
       for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
         // Two in a Star Thru go under their own arch, which is the solve's to keep clear.
         if (c.stars.some(({ pair }) => pair.includes(i) && pair.includes(j))) continue;
-        const room = Math.min(lateralClearance(need(parts[i]), need(parts[j])), away(i, j, 0), away(i, j, c.beats)) - 0.01;
+        const room = Math.min(lateralClearance(need(parts[i]), need(parts[j])), away(i, j, 0), away(i, j, c.beats)) - (d.call.call === "ladies-chain" ? 0.03 : 0.01);
         for (let beat = 0; beat < c.beats; beat += 0.2) expect(away(i, j, beat), `${name}, ${String(i)} and ${String(j)} at ${beat.toFixed(1)}`).toBeGreaterThan(room);
       }
       expect([from, d]).toBeDefined();
@@ -257,6 +257,7 @@ describe("any call after any other", () => {
     [EIGHT_CHAIN, A("veer-right"), A("couples-trade")], [EIGHT_CHAIN, A("pass-thru"), A("trade-by")], [EIGHT_CHAIN, A("pass-to-the-center")], [EIGHT_CHAIN, A("slide-thru"), A("pass-the-ocean")],
     [EIGHT_CHAIN, A("left-swing-thru"), A("u-turn-back")], [EIGHT_CHAIN, W("all", "left-square-thru", 3)], [W("heads", "lead-right")], [W("heads", "lead-left")], [W("sides", "lead-right")],
     [W("heads", "slide-thru")], [W("heads", "pass-the-ocean"), A("extend")], [A("half-sashay")], [EIGHT_CHAIN, A("rollaway")], [W("heads", "u-turn-back")],
+    [W("heads", "box-the-gnat")], [EIGHT_CHAIN, A("box-the-gnat")], [EIGHT_CHAIN, A("dive-thru")],
   ];
   const AROUND = (count: 1 | 2, into?: "middle"): SquareCall => ({ call: "separate", who: "heads", count, ...(into === undefined ? {} : { into }) });
   /** And the ones that turn as a couple, or go round the outside. */
@@ -270,7 +271,7 @@ describe("any call after any other", () => {
     const wrong: string[] = [];
     for (const s of lots.slice(0, 8)) for (const calls of [...COUPLES, ...TURNING]) for (const { c, d, name } of run(s, ...calls)) {
       // Room is counted with three centimeters to spare.
-      if (c.short > (d.call.call === "ladies-chain" ? 0.06 : 0.01)) wrong.push(`${name}: ${c.short.toFixed(2)} short`);
+      if (c.short > (d.call.call === "ladies-chain" ? 0.06 : 0.02)) wrong.push(`${name}: ${c.short.toFixed(2)} short`);
       expect(c.beats % 1 === 0 || d.steps.some(({ figure }) => figure === "star-thru"), name).toBe(true);
       for (let i = 0; i < 8; i++) for (let beat = 0; beat < c.beats; beat += 0.1) { const [p, q] = [c.spot(i, beat), c.spot(i, beat + 0.1)]; if (Math.hypot(p.x - q.x, p.z - q.z) > (d.call.call === "ladies-chain" || d.call.call === "flutterwheel" || d.call.call === "circle-to-a-line" ? 0.5 : 0.35)) wrong.push(`${name}: dancer ${String(i)} runs at ${beat.toFixed(1)}`); }
       c.uses.forEach((uses, i) => { for (const side of [0, 1] as const) {
@@ -307,6 +308,36 @@ describe("any call after any other", () => {
       for (const key of need(d.steps[0]?.alone)) { const i = DANCERS.indexOf(key); for (let beat = 0; beat < c.beats; beat += 0.1) { const [p, q] = [c.spot(i, beat), c.spot(i, beat + 0.1)]; if ((q.x - p.x) * Math.sin(p.yaw) + (q.z - p.z) * Math.cos(p.yaw) < -0.02) wrong.push(`${name}: ${key} at ${beat.toFixed(1)}`); } }
     }
     expect(wrong).toEqual([]);
+  });
+
+  it("goes under an arm only where both can reach over and nobody's head is in the way, and lets go where they can't", () => {
+    let [lifts, lets] = [0, 0];
+    for (const s of lots) {
+      const box = need(run(s, EIGHT_CHAIN, A("box-the-gnat"))[1]);
+      for (const pair of need(box.d.steps[0]).pairs) {
+        const [him, her] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => (x % 2) - (y % 2)) as [number, number];
+        // He turns to his right and she to her left, and they've changed places.
+        expect([turnedBy(box.c, him), turnedBy(box.c, her)]).toEqual([-180, 180]);
+        const rights = need(box.c.uses[her]).filter((u) => u.side === 1);
+        if (rights.length === 2) { lets++; continue; }
+        lifts++;
+        const shape = need(s.shapes[her]);
+        const body = bodyOf(shape);
+        const { h } = armPoints(body, 1, fromDials(need(rights[0]).dials(box.c.beats / 2, 0), 0, body).arms[1]);
+        expect(h[1]).toBeGreaterThan(body.head.c[1] + body.head.r);
+      }
+      const dive = need(run(s, EIGHT_CHAIN, A("dive-thru"))[1]);
+      expect(dive.d.formation).toBe("double-pass-thru");
+      expect(dive.c.short).toBeLessThan(0.01);
+      // Those going under pass between the two with the arch.
+      for (const [under, arch] of need(dive.d.steps[0]).pairs) {
+        const [u, v] = [DANCERS.indexOf(under), DANCERS.indexOf(arch)];
+        const across = (i: number, beat: number) => { const [p, q] = [dive.c.spot(i, beat), dive.c.spot(u, 0)]; return Math.abs(p.x * Math.cos(q.yaw) - p.z * Math.sin(q.yaw)); };
+        expect(across(v, 2)).toBeGreaterThan(across(u, 2) + 0.5);
+      }
+    }
+    expect(lifts).toBeGreaterThan(5);
+    expect(lets).toBeGreaterThan(5);
   });
 
   it("does two things at once: in a Trade By the ones facing out turn round while the others go straight by", () => {

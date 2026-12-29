@@ -67,8 +67,8 @@ describe("hearForFloor", () => {
       ["left swing through", ["Left Swing Thru"]], ["square through four", ["Square Thru 4"]],
     ] as const) expect(names(take(said, eight).taken), said).toEqual(calls);
     for (const [said, call] of [["heads lead right", "Heads Lead Right"], ["sides lead left", "Sides Lead Left"], ["heads pass the ocean", "Heads Pass the Ocean"], ["half sashay", "Half Sashay"], ["rollaway", "Rollaway"], ["heads you turn back", "Heads U-Turn Back"]] as const) expect(names(take(said).taken), said).toEqual([call]);
-    expect(take("dive through", eight).taken).toEqual([]);
-    expect(take("dive through", eight).note).toMatchObject({ kind: "not-danced" });
+    for (const [said, call] of [["dive through", "Dive Thru"], ["box the nat", "Box the Gnat"], ["box the gnat", "Box the Gnat"]] as const) expect(names(take(said, eight).taken), said).toEqual([call]);
+    expect(take("eight chain thru", eight).note).toMatchObject({ kind: "not-danced" });
   });
   it("hears where a Separate goes, which way the first couple does, and whose chain it is", () => {
     const out = after("heads pass thru");
@@ -88,6 +88,10 @@ describe("hearForFloor", () => {
     expect(names(take("heads flutter wheel sweep a quarter").taken)).toEqual(["Heads Flutterwheel", "Heads Sweep a Quarter"]);
     expect(names(take("sweep a quarter more", after("heads reverse flutterwheel")).taken)).toEqual(["Heads Sweep a Quarter"]);
     expect(take("heads sweep a quarter").taken).toEqual([]);
+    // Everybody's where they were after a Dosado, but nobody's still turning.
+    const turned = after("heads flutter wheel");
+    expect(names(take("heads dosado sweep a quarter", turned).taken)).toEqual(["Heads Dosado"]);
+    expect(names(take("sweep a quarter", turned).taken)).toEqual(["Heads Sweep a Quarter"]);
   });
   it("never hears a Trade in a stray thru", () => {
     for (const said of ["Hellman left through four", "star through through", "through", "bend the line through"]) for (const at of [SQUARED_SET, waves]) expect(hear(said, at).join(", "), said).not.toContain("Trade");
