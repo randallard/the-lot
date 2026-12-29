@@ -19,6 +19,8 @@ const AHEAD = 0.06;
 const SOONER = 0.3;
 /** The least they hold for, the most, and how long the hand takes to come up and to go down again (beats). */
 const LEAST = 0.45;
+/** Two who'd have to stretch for that hold on for less, down to this. */
+const BRIEF = 0.3;
 const MOST = 0.9;
 const UP = 0.6;
 const DOWN = 0.7;
@@ -44,12 +46,30 @@ const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const toFloor = (p: Vec, s: Spot): Vec => [s.x + p[0] * Math.cos(s.yaw) + p[2] * Math.sin(s.yaw), p[1], s.z + p[2] * Math.cos(s.yaw) - p[0] * Math.sin(s.yaw)];
 const toOwn = (p: Vec, s: Spot): Vec => { const [x, z] = [p[0] - s.x, p[2] - s.z]; return [x * Math.cos(s.yaw) - z * Math.sin(s.yaw), p[1], x * Math.sin(s.yaw) + z * Math.cos(s.yaw)]; };
 
-/** The pull by for these two, walking `where`, level with each other at `level`. */
+/** How far the clasp goes from halfway between their elbows to miss a head (m). */
+const HEIGHTS = [0, -0.08, -0.16, -0.24, -0.32, 0.1, 0.2] as const;
+
+/**
+ * The pull by for these two, walking `where`, level with each other at `level`. A big head on a short dancer can be just where a
+ * tall one's arm comes in, so of a few heights for the clasp it takes the one that goes into them least, for the least stretch.
+ */
 export function pullBy(shapes: readonly [CharacterBodyShape, CharacterBodyShape], hand: "left" | "right", where: (beat: number) => readonly [Spot, Spot], level: number): PullBy {
+  let best: { cost: number; pull: PullBy } | undefined;
+  for (const up of HEIGHTS) {
+    const { pull, into } = clasped(shapes, hand, where, level, up);
+    const cost = into + 0.3 * Math.max(0, pull.stretch - 1) + 0.03 * Math.abs(up);
+    if (best === undefined || cost < best.cost - 1e-9) best = { cost, pull };
+    if (into === 0 && pull.stretch <= 1) break;
+  }
+  if (best === undefined) throw new RangeError("pullBy: no height to clasp at");
+  return best.pull;
+}
+
+function clasped(shapes: readonly [CharacterBodyShape, CharacterBodyShape], hand: "left" | "right", where: (beat: number) => readonly [Spot, Spot], level: number, up: number): { pull: PullBy; into: number } {
   const side = hand === "left" ? 0 : 1;
   const bodies: readonly [Body, Body] = [bodyOf(shapes[0]), bodyOf(shapes[1])];
   const m = [armMetrics(shapes[0]), armMetrics(shapes[1])] as const;
-  const height = gripHeight(m[0], m[1]);
+  const height = gripHeight(m[0], m[1]) + up;
   const own = [bodies[0].upper0 + bodies[0].fore0, bodies[1].upper0 + bodies[1].fore0] as const;
   const share = own[0] / (own[0] + own[1]);
   // Palm to palm: each hand half a hand's thickness to its owner's side of the line between them.
@@ -70,12 +90,13 @@ export function pullBy(shapes: readonly [CharacterBodyShape, CharacterBodyShape]
   let release = level - LET_GO;
   while (release > level - LET_GO - SOONER && Math.min(clasp(release, 0).hand[2], clasp(release, 1).hand[2]) < AHEAD) release -= 0.02;
   let join = release - LEAST;
-  while (join - 0.02 > release - MOST && needs(join - 0.02) <= BENT) join -= 0.02;
+  while (join < release - BRIEF && needs(join) > 1.02) join += 0.02;
+  while (join <= release - LEAST && join - 0.02 > release - MOST && needs(join - 0.02) <= BENT) join -= 0.02;
   const steps = Array.from({ length: 21 }, (_, i) => join + ((release - join) * i) / 20);
   const reach = ([0, 1] as const).map((who) => Math.max(BENT, ...steps.map((b) => clasp(b, who).needs))) as [number, number];
   const last = [clasp(release, 0).hand, clasp(release, 1).hand] as const;
 
-  return {
+  const pull: PullBy = {
     join, release, side,
     stretch: Math.max(...steps.map(needs)),
     at: (who, beat) => {
@@ -89,6 +110,22 @@ export function pullBy(shapes: readonly [CharacterBodyShape, CharacterBodyShape]
       return { hand: k === 1 ? to : [s[0] + d[0] * k, s[1] + d[1] * k, s[2] + d[2] * k], out: smooth((beat - join + UP) / UP) };
     },
   };
+  /** The deepest either arm goes into the other's head or body, on the way up, held, and on the way down. */
+  let into = 0;
+  for (let k = 0; k <= 10; k++) {
+    const beat = join - 0.35 * UP + ((release + 0.35 * DOWN - join + 0.35 * UP) * k) / 10;
+    const at = where(beat);
+    for (const who of [0, 1] as const) {
+      const h = handAt(pull, who, bodies[who], beat);
+      if (h === null) continue;
+      const other = who === 0 ? 1 : 0;
+      const them = bodies[other];
+      const [e, to] = [toFloor(bent(bodies[who], side, h, pole(side, 0.35)).e, at[who]), toFloor(h, at[who])];
+      const head = toFloor(them.head.c, at[other]);
+      into = Math.max(into, them.head.r + bodies[who].forearmR - segSeg(e, to, head, head), them.torso.r + bodies[who].forearmR - segSeg(e, to, toFloor(them.torso.a, at[other]), toFloor(them.torso.b, at[other])));
+    }
+  }
+  return { pull, into };
 }
 
 /** Which way the elbow goes: down and back, and as far out as it takes to miss their own body. */

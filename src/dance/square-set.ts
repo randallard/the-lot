@@ -14,6 +14,7 @@ import { armMetrics, touchHold } from "./arm-pose";
 import { REVIEW2_SIZING, type PathSample } from "./baked-tracks";
 import { figurePaths } from "./engine-paths";
 import { grandOf, grandSpot, type Grand } from "./grand";
+import { squareThruOf, squareThruSpot, turnOfDancer, type SquareThru } from "./square-thru";
 import { passingClearance } from "./passing";
 
 export type Pair = readonly [CharacterBodyShape, CharacterBodyShape];
@@ -29,7 +30,7 @@ export const FIGURE = WALK_IN + CALL + WALK_HOME + STAND;
 /** The heads, then the sides. */
 export const ROUND = 2 * FIGURE;
 /** What a square can be called to do. Each takes a round, from home to home. */
-export type Call = "star-thru" | "grand";
+export type Call = "star-thru" | "square-thru" | "grand";
 
 /** Room to spare between two dancers who aren't dancing with each other (m): a solve may step someone off the engine's path. */
 const SPARE = 0.2;
@@ -46,6 +47,7 @@ export interface SquareSet {
   /** How far apart each pair passes on the way home. */
   readonly pass: readonly number[];
   readonly grand: Grand;
+  readonly squareThru: SquareThru;
 }
 
 const nth = <T>(a: readonly T[], i: number): T => {
@@ -109,9 +111,12 @@ function figureSpot(s: Sizes, dancer: number, beat: number): Spot {
   }, by);
 }
 
-/** Where a dancer is, `beat` beats into the round: for Star Thru, the heads and then the sides. */
+/** Where a dancer is, `beat` beats into the round: the heads and then the sides, or everyone for a Grand. */
 export function spotAt(s: SquareSet, dancer: number, beat: number, call: Call = "star-thru"): Spot {
-  return call === "grand" ? grandSpot(s.grand, s, dancer, ((beat % ROUND) + ROUND) % ROUND) : starThruSpot(s, dancer, beat);
+  const b = ((beat % ROUND) + ROUND) % ROUND;
+  if (call === "grand") return grandSpot(s.grand, s, dancer, b);
+  if (call === "square-thru") return squareThruSpot(s.squareThru, s, dancer, b - turnOfDancer(dancer) * FIGURE);
+  return starThruSpot(s, dancer, beat);
 }
 function starThruSpot(s: Sizes, dancer: number, beat: number): Spot {
   return figureSpot(s, dancer, (((beat % ROUND) + ROUND) % ROUND) - turnOf(danceOf(dancer).pair) * FIGURE);
@@ -149,9 +154,11 @@ export function squareOf(shapes: readonly CharacterBodyShape[]): SquareSet {
   }
   while (!clear(s, (i, j) => turnOf(pairNo(i)) !== turnOf(pairNo(j))) && s.home < 8) s.home += 0.1;
   // Home is outside the ring they go round for a Right and Left Grand, so squares sized apart by it stay apart.
+  const squareThru = squareThruOf(shapes, s);
+  s.home = squareThru.home;
   const grand = grandOf(shapes, s);
   s.home = Math.max(s.home, grand.ring + Math.max(...grand.sway.flat()));
-  return { shapes, ...s, grand };
+  return { shapes, ...s, grand, squareThru };
 }
 
 /** Where 1 to 5 squares stand, two across and the odd one in the middle of its row, for a phone held upright. */
