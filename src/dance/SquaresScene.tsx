@@ -26,7 +26,9 @@ import type { SquareSet } from "./square-set";
 import { EDGE, halfFloor } from "./squaring-up";
 import { DEFAULT_BPM } from "./useDancePerformance";
 import { bodyOf, restArm, toDials, type Vec } from "./whole-move";
+import { useMedia } from "./use-media";
 import "./review2-phone.css";
+import "./squares.css";
 
 const SIZES = [1, 2, 3, 4, 5] as const;
 /** Past `#live`'s made-up dancers. */
@@ -36,7 +38,7 @@ const COLORS = ["#e2725b", "#5b8ce2", "#c98a2b", "#3f9a8a", "#b4513c", "#3f68b4"
 /** Room between two squares, back to back (m): Ryan's number to start with, and the least and most the dial goes to. */
 const AISLE = { start: 3.8, min: 0.8, max: 6 } as const;
 /** Who a call is to, as the buttons say it. */
-const WHO = { all: "Everyone", heads: "Heads", sides: "Sides", centers: "Centers", outsides: "Outsides" } as const;
+const WHO = { all: "Everyone", heads: "Heads", sides: "Sides", centers: "Centers", outsides: "Outsides", boys: "Boys", girls: "Girls" } as const;
 type Whose = keyof typeof WHO;
 /** What there is to call from here. One hand of a Square Thru is only a pull by, so it isn't offered. */
 const offered = ({ call }: Danced): boolean => drawn(call) && call.count !== 1;
@@ -47,7 +49,7 @@ const offers = (at: Placements): readonly Danced[] => {
   return [...all].sort((a, b) => square(a) - square(b));
 };
 /** The shortest way home by calls there are paths for. */
-const homeward = (at: Placements): readonly Danced[] => wayHome(at, 8, offered) ?? [];
+const homeward = (at: Placements): readonly Danced[] => wayHome(at, 12, offered) ?? [];
 /** Where they'll be once everything in the line's been danced. */
 const after = (stand: Placements, line: readonly Danced[]): Placements => line.at(-1)?.after ?? stand;
 /** Beats to raise the arms out of a hang, or drop them back. */
@@ -213,15 +215,20 @@ function leaverAt(party: Party, night: Night, body: number, who: number): Return
   return here && { ...here.p, idle: blend(chat(night.clock, who), fade(stride(here.gone, here.speed), 1 / Math.sqrt(here.rate)), Math.min(1, here.speed / 0.6)), hand: {}, dancing: false };
 }
 
-const WALL_COLOR = "#e8e8e4";
+/** The hall by day and by night: the back wall is the colour of the sky, and the floor stays light enough for shadows to show. */
+const HALL = {
+  light: { sky: "#e8e8e4", side: "#deded9", floor: "#e8e8e4", lines: "#d6d6d0", frame: "#c4c2ba", door: "#8c8a82" },
+  dark: { sky: "#2a3038", side: "#313842", floor: "#59626e", lines: "#4d5560", frame: "#58606b", door: "#12161b" },
+} as const;
+type Hall = (typeof HALL)[keyof typeof HALL];
 /** The wall people gather along, and the back wall, the colour of the sky, with the door they come in by. They're behind it until they step through. The two walls meet at 0. */
-function Walls() {
+function Walls({ hall }: { hall: Hall }) {
   return (
     <>
-      <mesh position={[0, 30, FLOOR / 2]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[FLOOR, 60]} /><meshBasicMaterial toneMapped={false} color="#deded9" /></mesh>
-      <mesh position={[-FLOOR / 2, 30, -0.02]}><planeGeometry args={[FLOOR, 60]} /><meshBasicMaterial toneMapped={false} color={WALL_COLOR} /></mesh>
-      <mesh position={[-DOOR.along, DOOR.high / 2 + 0.08, -0.01]}><planeGeometry args={[DOOR.wide + 0.3, DOOR.high + 0.16]} /><meshBasicMaterial toneMapped={false} color="#c4c2ba" /></mesh>
-      <mesh position={[-DOOR.along, DOOR.high / 2, 0]}><planeGeometry args={[DOOR.wide, DOOR.high]} /><meshBasicMaterial toneMapped={false} color="#8c8a82" /></mesh>
+      <mesh position={[0, 30, FLOOR / 2]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[FLOOR, 60]} /><meshBasicMaterial toneMapped={false} color={hall.side} /></mesh>
+      <mesh position={[-FLOOR / 2, 30, -0.02]}><planeGeometry args={[FLOOR, 60]} /><meshBasicMaterial toneMapped={false} color={hall.sky} /></mesh>
+      <mesh position={[-DOOR.along, DOOR.high / 2 + 0.08, -0.01]}><planeGeometry args={[DOOR.wide + 0.3, DOOR.high + 0.16]} /><meshBasicMaterial toneMapped={false} color={hall.frame} /></mesh>
+      <mesh position={[-DOOR.along, DOOR.high / 2, 0]}><planeGeometry args={[DOOR.wide, DOOR.high]} /><meshBasicMaterial toneMapped={false} color={hall.door} /></mesh>
     </>
   );
 }
@@ -406,6 +413,7 @@ function Caller({ nightRef, party, onHere, onDancing, onJoined, onLine }: { nigh
 type Stage = "arriving" | "chatting" | "squaring" | "dancing";
 
 export function SquaresScene() {
+  const hall = HALL[useMedia("(prefers-color-scheme: dark)") ? "dark" : "light"];
   const [party, setParty] = useState(() => newParty(1, FIRST_SAMPLE, AISLE.start));
   const [stage, setStage] = useState<Stage>("arriving");
   const [settings, setSettings] = useState(false);
@@ -485,7 +493,7 @@ export function SquaresScene() {
     : `${stage === "squaring" ? "Squaring up" : call !== null ? saying(call.call) : line.length > 0 ? "Getting ready" : isHome(stand) ? "Home, waiting for a call" : "Waiting for a call"}${line.length > 0 ? `, then ${line.map((d) => saying(d.call)).join(", ")}` : ""}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
 
   return (
-    <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: "#e8e8e4" }}>
+    <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: hall.sky }}>
       <div style={{ flex: "1 1 0", minHeight: 0 }}>
         <Canvas shadows camera={{ position: [-7, 20, 30], fov: FOV }}>
           <OrbitControls makeDefault enableRotate={false} minDistance={1.5} maxDistance={FLOOR} />
@@ -493,10 +501,10 @@ export function SquaresScene() {
           <Sun at={middle} reach={reach} />
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-FLOOR / 2, -0.01, FLOOR / 2]} receiveShadow>
             <planeGeometry args={[FLOOR, FLOOR, 30, 30]} />
-            <meshStandardMaterial color="#e8e8e4" />
+            <meshStandardMaterial color={hall.floor} />
           </mesh>
-          <gridHelper args={[FLOOR, 80, "#d6d6d0", "#d6d6d0"]} position={[-FLOOR / 2, 0, FLOOR / 2]} />
-          <Walls />
+          <gridHelper args={[FLOOR, 80, hall.lines, hall.lines]} position={[-FLOOR / 2, 0, FLOOR / 2]} />
+          <Walls hall={hall} />
           <CameraCrew half={half} at={middle} cue={cue} />
           <Caller nightRef={nightRef} party={party} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} />
           {party.sets.map((set, i) => <Square key={`${String(party.first)}-${String(i)}`} set={set} square={i} party={party} nightRef={nightRef} />)}
@@ -507,8 +515,8 @@ export function SquaresScene() {
           })}
         </Canvas>
       </div>
-      <div className="r2p">
-        <p role="status" style={{ margin: 0, ...(calling ? { minHeight: "2.6em" } : {}) }}>
+      <div className="r2p squares">
+        <p role="status" style={{ margin: 0, ...(calling ? { height: "3.5em", overflowY: "auto" as const } : {}) }}>
           {doing}
           {left > 0 ? `. Working out ${String(left)} of ${String(pairs.length)} Star Thrus…` : "."}
         </p>
@@ -524,13 +532,13 @@ export function SquaresScene() {
         )}
         {calling && (
           <>
-            {/* Always there, and room for two rows of calls, so that the picture stays the size it is. */}
+            {/* Always there, and room for three rows of calls, so that the picture stays the size it is. */}
             {whos.length > 0 && (
               <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
-                {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: 1, minHeight: 44, ...(to === w ? { background: "#1c2530", color: "#fff" } : {}) }} onClick={() => { setWho(w); }}>{WHO[w]}</button>)}
+                {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: 1, minHeight: 44 }} onClick={() => { setWho(w); }}>{WHO[w]}</button>)}
               </div>
             )}
-            <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, minHeight: 94 }}>
+            <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, minHeight: 144 }}>
               {fits.filter((d) => d.call.who === to).map((d) => <button key={saying(d.call)} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 7px", fontSize: 13, whiteSpace: "nowrap" }} onClick={() => { add([d]); }}>{callName(d.call)}</button>)}
             </div>
             <div style={{ display: "flex", gap: 6 }}>
@@ -540,7 +548,7 @@ export function SquaresScene() {
           </>
         )}
         <div role="group" aria-label="Squares" style={{ display: "flex", gap: 6 }}>
-          {SIZES.map((n) => <button key={n} aria-label={`${String(n)} ${n === 1 ? "square" : "squares"}`} aria-pressed={count === n} disabled={calling && n < count} style={{ flex: 1, ...(count === n ? { background: "#1c2530", color: "#fff" } : {}) }} onClick={() => { setNumber(n); }}>{n}</button>)}
+          {SIZES.map((n) => <button key={n} aria-label={`${String(n)} ${n === 1 ? "square" : "squares"}`} aria-pressed={count === n} disabled={calling && n < count} style={{ flex: 1 }} onClick={() => { setNumber(n); }}>{n}</button>)}
           <button aria-expanded={settings} style={{ flex: "1.7 0 auto", paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>
         </div>
         <div style={{ display: "flex", gap: 6 }}>

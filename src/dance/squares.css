@@ -1,0 +1,14 @@
+/* #squares goes by the phone's light or dark setting. The hall's own colours are HALL, in SquaresScene. */
+.squares { color-scheme: light dark; }
+.squares button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+@media (prefers-color-scheme: dark) {
+  .r2p.squares {
+    --ink: #e6eaef;
+    --quiet: #a3adb8;
+    --rail: #2c343e;
+    background: #161b21;
+  }
+  .r2p.squares button:disabled { color: #76808b; }
+  .r2p.squares button:active:not(:disabled) { filter: brightness(1.2); }
+  .r2p.squares button[aria-pressed="true"] { color: #161b21; }
+}

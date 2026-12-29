@@ -13,9 +13,10 @@ import { armTurn, turnArm } from "./arm-turn";
 import { REVIEW2_SIZING, type PathSample } from "./baked-tracks";
 import { figurePaths } from "./engine-paths";
 import { armDials, hanging } from "./greeting";
+import { holding, inTwos, twoWalk, type Middle } from "./in-twos";
 import { passingClearance } from "./passing";
 import { pullArm, pullBy, type PullBy } from "./pull-by";
-import { halfOf, nth, onGrid, ringAngle, standing, type Spot, type SquareSet } from "./square-set";
+import { allStanding, halfOf, nth, onGrid, ringAngle, standing, type Spot, type SquareSet } from "./square-set";
 import { bodyOf, type Vec } from "./whole-move";
 
 /** The calls there are paths and hands for. */
@@ -72,7 +73,9 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       case "dosado": return home ? 8 : 6;
       case "promenade": return b - a + PROMENADE.more;
       case "back-out": return 2;
-      case "trade": case "arm-turn": case "courtesy-turn": return b - a;
+      case "trade": case "arm-turn": case "courtesy-turn": case "step-to-wave": case "wave-turn": case "run": case "bend": return b - a;
+      case "touch": return 3;
+      case "wheel": return 5;
     }
   });
 }
@@ -166,6 +169,34 @@ function straight(s: SquareSet, from: Placements, { steps }: Danced, { start, en
       const p = nth(legs, i)(b);
       const k = opened(b, beats, dances ? open : aside);
       return { x: p.x * k + p.bow.x, z: p.z * k + p.bow.z, yaw: first + turns.reduce((y, t) => y + t.by * ease((b - t.from) / (t.to - t.from)), 0) };
+    },
+  };
+}
+
+/** Everything in twos: from place to place in each step, the two of them round their own middle, which is what opens out. */
+function twos(s: SquareSet, { steps }: Danced, { start, end, at, beats }: Stops, d: number): Way {
+  const stops = steps.map((step, i) => (i === steps.length - 1 ? end : allStanding(s, step.after)));
+  const legs = steps.map((step, i): ((b: number) => Middle) => {
+    const [a, b] = [nth(at, i), nth(at, i + 1)];
+    const [from, to] = [i === 0 ? start : nth(stops, i - 1), nth(stops, i)];
+    const other = partnerIn(step, d);
+    const [p, q] = [nth(from, d), nth(to, d)];
+    if (other === undefined || !inTwos(step.figure)) return (x) => ({ ...between(p, { ...q, yaw: near(q.yaw, p.yaw) }, ease((x - a) / (b - a))), dx: 0, dz: 0 });
+    // The first of the pair is the one who runs.
+    const who = step.pairs.some(([k]) => k === nth(DANCERS, d)) ? 0 : 1;
+    const [one, two] = who === 0 ? [d, other] : [other, d];
+    const room = Math.max(passingClearance(nth(s.shapes, d), nth(s.shapes, other)), nth(nth(s.need, d), other) + 0.06);
+    const close = Math.max(2 * halfOf(s, Math.min(d, other), Math.max(d, other)), nth(nth(s.need, d), other) + 0.05);
+    const walk = twoWalk(step.figure, step.hand, [nth(from, one), nth(from, two)], [nth(to, one), nth(to, two)], close, room);
+    return (x) => walk(who, Math.min(1, Math.max(0, (x - a) / (b - a))));
+  });
+  const dances = steps.some((step) => partnerIn(step, d) !== undefined);
+  return {
+    walk: (beat, open, aside) => {
+      const b = Math.min(beats, Math.max(0, beat));
+      const m = nth(legs, at.slice(1, -1).filter((t) => t <= b).length)(b);
+      const k = opened(b, beats, dances ? open : aside);
+      return { x: m.x * k + m.dx, z: m.z * k + m.dz, yaw: m.yaw };
     },
   };
 }
@@ -330,7 +361,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   const uses: Use[][] = all.map(() => []);
   const stars: Star[] = [];
   const pulls: { who: readonly [number, number]; pull: PullBy }[] = [];
-  const ways: Way[] = all.map((d) => (danced.call.call === "right-and-left-grand" ? grand : straight)(s, from, danced, stops, d));
+  const ways: Way[] = all.map((d) => (steps.every(({ figure }) => inTwos(figure)) ? twos(s, danced, stops, d) : (danced.call.call === "right-and-left-grand" ? grand : straight)(s, from, danced, stops, d)));
   const give = (a: number, b: number, [ua, ub]: readonly [readonly Use[], readonly Use[]]) => { uses[a]?.push(...ua); uses[b]?.push(...ub); };
   const pathOf = (a: number, b: number, of: (beau: boolean) => Walk) => { ways[a] = { walk: of(true) }; ways[b] = { walk: of(false) }; };
   for (const [a, b] of couples) {
@@ -378,6 +409,28 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   const spot = (d: number, beat: number) => nth(ways, d).walk(beat, open, aside);
 
   steps.forEach((now, i) => {
+    if (!inTwos(now.figure) || now.figure === "run") return;
+    const couple = now.figure === "bend" || now.figure === "wheel";
+    // Stepping to a wave and turning in it is one hand, not two.
+    if (now.figure === "step-to-wave" && steps[i + 1]?.figure === "wave-turn") return;
+    const first = i > 0 && steps[i - 1]?.figure === "step-to-wave" ? i - 1 : i;
+    const [a0, b0] = [nth(at, first), nth(at, i + 1)];
+    const [join, release] = [a0 + (couple ? 0.8 : now.figure === "wave-turn" && first === i ? 0.75 : 1.2), b0 - 0.75];
+    for (const pair of now.pairs) {
+      const [a, b] = [DANCERS.indexOf(pair[0]), DANCERS.indexOf(pair[1])];
+      const where = (beat: number): readonly [Spot, Spot] => [spot(a, beat), spot(b, beat)];
+      const [p, q] = where((join + release) / 2);
+      const side = (who: 0 | 1): 0 | 1 => {
+        if (!couple) return now.hand === "left" ? 0 : 1;
+        const [me, them] = who === 0 ? [p, q] : [q, p];
+        return (them.x - me.x) * Math.cos(me.yaw) - (them.z - me.z) * Math.sin(me.yaw) > 0 ? 0 : 1;
+      };
+      const dials = holding([nth(s.shapes, a), nth(s.shapes, b)], [side(0), side(1)], !couple, where, join, release);
+      const arm = (who: 0 | 1): readonly Use[] => [{ side: side(who), from: join - 0.7, to: release + 0.7, dials: dials[who] }];
+      give(a, b, [arm(0), arm(1)]);
+    }
+  });
+  steps.forEach((now, i) => {
     if (now.figure !== "pull-by" || now.hand === "none") return;
     for (const pair of now.pairs) {
       const [a, b] = [DANCERS.indexOf(pair[0]), DANCERS.indexOf(pair[1])];
@@ -404,6 +457,7 @@ function levelOf(where: (beat: number) => readonly [Spot, Spot], from: number, t
 const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   "pass-thru": "Pass Thru", "star-thru": "Star Thru", "square-thru": "Square Thru", "right-and-left-thru": "Right and Left Thru", "california-twirl": "California Twirl",
   "partner-trade": "Partner Trade", dosado: "Dosado", "allemande-left": "Allemande Left", "right-and-left-grand": "Right and Left Grand", promenade: "Promenade Home",
+  "ocean-wave": "Step to a Wave", "touch-a-quarter": "Touch a Quarter", "swing-thru": "Swing Thru", run: "Run", trade: "Trade", "bend-the-line": "Bend the Line", "wheel-and-deal": "Wheel and Deal",
 };
 export const callName = ({ call, count }: SquareCall): string => `${NAMES[call]}${call === "square-thru" ? ` ${String(count ?? 4)}` : ""}`;
 /** A call as the caller says it. */

@@ -82,6 +82,10 @@ export function onGrid(s: SquareSet, at: Placements, d: number): Spot {
 }
 const SQUARES: ReadonlySet<FormationId> = new Set<FormationId>(["squared-set", "inverted-square", "out-facing-square"]);
 
+/** How far apart a column stands, in times what a line does. */
+const COLUMN_GAP = 1.45;
+const IN_LINE: ReadonlySet<FormationId> = new Set<FormationId>(["rh-parallel-waves", "lh-parallel-waves", "rh-two-faced-lines", "lh-two-faced-lines"]);
+
 /** Where dancer `d` stands in this formation: couples at home hand in hand, everyone round the ring, or in their place in the lines. */
 export function standing(s: SquareSet, at: Placements, formation: FormationId, d: number): Spot {
   const key = nth(DANCERS, d);
@@ -89,6 +93,18 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
   if (formation === "rlg-circle") {
     const angle = ringAngle(slotOf(p) ?? 0);
     return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + (d % 2 === 0 ? 1 : -1) * (HALF_TURN / 2) };
+  }
+  if (IN_LINE.has(formation)) {
+    // Shoulder to shoulder along the wave, and twice as far from the other one, so there's room to turn in the middle.
+    const alongX = DANCERS.some((k) => Math.abs(at[k].x) === 3);
+    const [x, z] = alongX ? [p.x, -2 * p.y] : [2 * p.x, -p.y];
+    return { x: x * s.near, z: z * s.near, yaw: yawOf(p) };
+  }
+  if (formation === "rh-columns" || formation === "lh-columns") {
+    // Hand in hand across the column, and further apart along it: a Run goes through the gap from both sides.
+    const alongX = DANCERS.some((k) => Math.abs(at[k].x) === 3);
+    const [x, z] = alongX ? [COLUMN_GAP * p.x, -p.y] : [p.x, -COLUMN_GAP * p.y];
+    return { x: x * s.near, z: z * s.near, yaw: yawOf(p) };
   }
   const spot = onGrid(s, at, d);
   const beside = SQUARES.has(formation) ? besideOf(at, key) : null;
