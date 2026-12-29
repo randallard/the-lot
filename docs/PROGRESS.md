@@ -6,7 +6,24 @@ _Last updated: 2026-12-28_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-28 (5) — squaring up
+> ### ▶ PICK UP HERE — 2026-12-28 (6) — handshakes and hugs
+>
+> [`journal/2026-12-28-6-shaking-hands.md`](journal/2026-12-28-6-shaking-hands.md).
+> #57 (squaring up) is merged, and the walk "looks great like strolling" (Ryan). On `#squares`, one person a square now goes round
+> greeting each couple, both or neither, with a chat, by Ryan's etiquette (in the journal). Handshakes and hugs are worked out live for any two bodies
+> (`greeting.ts`). The camera starts and stays at the stage, behind the couple 1s (`floor-camera.ts`), and Settings has a dial for the room between squares (journal 12-28 (7)).
+> One finger looks round from where the camera stands. In by PR from `greetings`.
+>
+> ⏳ **Next:**
+>
+> 1. The arrival, as a time-lapse.
+> 2. Open: whether about 40 s to the first call is too long, and the room between squares Ryan settles on (the dial starts at 1.8 m).
+> 3. He judges the couples ringed on `#live`: his line may be stricter than his eye.
+> 4. The pull by, solved once as a handhold and used in more than one call. square-one paths from a static square.
+>
+> ---
+>
+> ### 2026-12-28 (5) — squaring up
 >
 > [`journal/2026-12-28-5-squaring-up.md`](journal/2026-12-28-5-squaring-up.md).
 > #56 (squares) is merged. `#squares` now opens with dancers chatting round the edge. "Square up" walks them home without touching, some wave across

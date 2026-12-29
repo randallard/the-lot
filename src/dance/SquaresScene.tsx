@@ -4,10 +4,12 @@
  * out while all that goes on, and the first call waits for the last of the heads' if it has to.
  */
 import { createRef, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
 import { samplePair } from "./body-sample";
+import { FOV, look, LOOK_AT, stageView } from "./floor-camera";
+import { hugAt, hugDials, shakeAt, shakeDials } from "./greeting";
 import { chat, fade, fidget, idleDials, STILL, stride, wave, type Idle } from "./idle";
 import { applyBaked, blendPoses, sampleBaked, type BakedTrack } from "./baked-tracks";
 import type { CharacterBodyShape } from "../services/body-shapes";
@@ -15,7 +17,7 @@ import { Dancer } from "./Dancer";
 import { applyToRigs } from "./pose-dials";
 import { coupleKey, theQuickFloor } from "./quick-floor";
 import { callAt, FIGURE, pairOf, ROUND, spotAt, squareOf, squarePlaces, turnOf, type Pair, type SquareSet } from "./square-set";
-import { EDGE, halfFloor, squaringUp, walkAt, wavesOf, type Walk } from "./squaring-up";
+import { EDGE, halfFloor, squaringUp, walkAt, wavesOf, type Greeting, type Talk, type Walk } from "./squaring-up";
 import { DEFAULT_BPM } from "./useDancePerformance";
 import { bodyOf, restArm, toDials } from "./whole-move";
 import "./review2-phone.css";
@@ -26,8 +28,8 @@ const FIRST_SAMPLE = 9000;
 const WATCHERS = 20000;
 /** Each couple's beau and belle, one shade a couple. */
 const COLORS = ["#e2725b", "#5b8ce2", "#c98a2b", "#3f9a8a", "#b4513c", "#3f68b4", "#8d6bb0", "#5f8f3e"] as const;
-/** Room between two squares (m). */
-const AISLE = 0.8;
+/** Room between two squares, back to back (m): to start with, and the least and most the dial goes to. */
+const AISLE = { start: 1.8, min: 0.8, max: 4 } as const;
 const PAIRS = [0, 1, 2, 3] as const;
 /** Beats to raise the arms out of a hang, or drop them back. */
 const ARMS = 1;
@@ -49,7 +51,9 @@ function idleOf(night: Night, walk: Walk, who: number, waves: number | undefined
   // They go on talking, a little less.
   if (watching) return fade(chat(clock, who), 1 - 0.35 * Math.min(1, since / 2));
   if (since < walk.home) return blend(chat(clock, who), stride(gone, speed), Math.min(1, gone / 0.4));
-  const home = blend(STILL, fidget(clock, who), Math.min(1, since - walk.home));
+  // Off to say hello, they walk like anyone; standing, they fidget.
+  const going = Math.min(1, speed / 0.6);
+  const home = { ...fade(blend(STILL, fidget(clock, who), Math.min(1, since - walk.home)), 1 - going), arms: stride(gone, speed).arms };
   return fade(waves === undefined ? home : wave(since - waves, home), night.ease);
 }
 /** From one to the other. Arms go by way of hanging, so nobody's elbow swings through them. */
@@ -85,9 +89,13 @@ function armsAt({ rest, sides }: Dance, bake: BakedTrack | undefined, t: number)
   return away === 0 ? pose : blendPoses(pose, rest, away * away * (3 - 2 * away));
 }
 
-function Square({ set, at, walks, waves, first, nightRef }: { set: SquareSet; at: { x: number; z: number }; walks: readonly Walk[]; waves: readonly (number | undefined)[]; first: number; nightRef: NightRef }) {
+function Square({ set, at, walks, waves, greetings, talks, first, nightRef }: { set: SquareSet; at: { x: number; z: number }; walks: readonly Walk[]; waves: readonly (number | undefined)[]; greetings: readonly Greeting[]; talks: readonly Talk[]; first: number; nightRef: NightRef }) {
   const rigs = useMemo(() => set.shapes.map(() => createRef<THREE.Group>()), [set]);
   const four = useMemo(() => dances(set), [set]);
+  const hellos = useMemo(() => set.shapes.map((_, i) => ({
+    greetings: greetings.filter((g) => g.a === first + i || g.b === first + i),
+    talks: talks.filter((g) => g.who.includes(first + i)),
+  })), [set, greetings, talks, first]);
   useFrame(() => {
     const night = nightRef.current;
     const dancing = night.ease <= 0;
@@ -101,10 +109,20 @@ function Square({ set, at, walks, waves, first, nightRef }: { set: SquareSet; at
       const shape = set.shapes[i];
       if (current === null || walk === undefined || shape === undefined) return;
       const p = dancing ? spotAt(set, i, night.beat) : walkAt(walk, night.since ?? 0);
-      const idle = dancing ? STILL : idleOf(night, walk, first + i, waves[first + i], false);
+      const since = night.since ?? 0;
+      const hello = dancing ? undefined : hellos[i]?.greetings.find((g) => since > g.from && since < g.from + g.lasts);
+      const talk = dancing ? undefined : hellos[i]?.talks.find((g) => since > g.from && since < g.from + g.lasts);
+      const out = hello === undefined ? 0 : (hello.kind === "shake" ? shakeAt : hugAt)(since - hello.from);
+      const own = dancing ? STILL : idleOf(night, walk, first + i, waves[first + i], false);
+      const talking = talk === undefined ? 0 : Math.min(1, (since - talk.from) / 0.4, (talk.from + talk.lasts - since) / 0.4);
+      const idle = talking > 0 ? blend(own, chat(night.clock * 1.4, first + i), talking) : fade(own, 1 - out);
       current.position.set(dancing ? p.x : p.x - at.x, 0, dancing ? p.z : p.z - at.z);
       current.rotation.y = p.yaw + idle.sway;
-      applyToRigs([current], [shape], idleDials(idle, 0));
+      const goer = hello?.a === first + i;
+      const hand = hello === undefined ? {} : hello.kind === "shake"
+        ? shakeDials(goer ? hello.pose.a : hello.pose.b, since - hello.from, 0)
+        : hugDials(goer ? hello.pose.a : hello.pose.b, since - hello.from, 0);
+      applyToRigs([current], [shape], { ...idleDials(idle, 0), ...hand });
     });
     if (dancing) four.forEach((d, k) => {
       const [a, b] = pairOf(k).map((i) => rigs[i]?.current);
@@ -140,6 +158,80 @@ function Watcher({ shape, walk, who, nightRef }: { shape: CharacterBodyShape; wa
   return <Dancer rig={rig} shape={shape} color={WATCHERS_WEAR[who % WATCHERS_WEAR.length]} />;
 }
 
+/** As much of the orbit controls as the camera needs. */
+interface Hands {
+  readonly target: THREE.Vector3;
+  addEventListener(type: "start", f: () => void): void;
+  removeEventListener(type: "start", f: () => void): void;
+}
+
+/** How wide the floor is, and the lowest the camera goes (m). */
+const FLOOR = 80;
+const LOW = 0.3;
+
+/**
+ * Puts the camera at the stage, and leaves it alone once somebody has moved it, until `cue` changes. One finger, or the
+ * mouse, looks round from where it stands; two fingers, or the wheel, are the orbit controls' own zoom and slide.
+ */
+function CameraCrew({ half, cue }: { half: { x: number; z: number }; cue: number }) {
+  const heldRef = useRef(false);
+  const controls = useThree((s) => s.controls) as unknown as Hands | null;
+  const camera = useThree((s) => s.camera);
+  const { width, height } = useThree((s) => s.size);
+  const canvas = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    if (controls === null) return;
+    const down = new Map<number, { x: number; y: number }>();
+    const press = (e: PointerEvent) => { if (e.pointerType !== "mouse" || e.button === 0) down.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
+    const move = (e: PointerEvent) => {
+      const was = down.get(e.pointerId);
+      if (was === undefined) return;
+      down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (down.size > 1) return;
+      heldRef.current = true;
+      const p = camera.position;
+      const t = controls.target;
+      t.set(...look([p.x, p.y, p.z], [t.x, t.y, t.z], e.clientX - was.x, e.clientY - was.y, canvas.clientHeight));
+      camera.lookAt(t);
+    };
+    const lift = (e: PointerEvent) => { down.delete(e.pointerId); };
+    canvas.addEventListener("pointerdown", press);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", lift);
+    window.addEventListener("pointercancel", lift);
+    return () => {
+      canvas.removeEventListener("pointerdown", press);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", lift);
+      window.removeEventListener("pointercancel", lift);
+    };
+  }, [controls, camera, canvas]);
+  useFrame((now) => {
+    // Zooming out while looking up would go down through the floor, or off the end of it to where there's nothing to see.
+    const hands = now.controls as unknown as Hands | null;
+    if (hands === null) return;
+    const p = now.camera.position;
+    const most = FLOOR / 2 - 2;
+    const [x, y, z] = [Math.min(most, Math.max(-most, p.x)), Math.max(LOW, p.y), Math.min(most, Math.max(-most, p.z))];
+    const t = hands.target;
+    t.set(t.x + x - p.x, t.y + y - p.y, t.z + z - p.z);
+    p.set(x, y, z);
+  });
+  useEffect(() => {
+    const hold = () => { heldRef.current = true; };
+    controls?.addEventListener("start", hold);
+    return () => { controls?.removeEventListener("start", hold); };
+  }, [controls]);
+  useEffect(() => { heldRef.current = false; }, [cue]);
+  useEffect(() => {
+    if (controls === null || heldRef.current) return;
+    controls.target.set(...LOOK_AT);
+    camera.position.set(...stageView(half, width / Math.max(1, height)));
+    camera.lookAt(controls.target);
+  }, [half, width, height, camera, controls, cue]);
+  return null;
+}
+
 /** One clock for the whole floor. It holds at the top of a figure until every pair in it has been worked out. */
 function Caller({ nightRef, settled, waitingFor, onDancing }: { nightRef: { current: Night }; settled: number; waitingFor: readonly [readonly string[], readonly string[]]; onDancing: () => void }) {
   useFrame((_, frame) => {
@@ -166,17 +258,26 @@ function Caller({ nightRef, settled, waitingFor, onDancing }: { nightRef: { curr
 export function SquaresScene() {
   const [count, setCount] = useState<number>(1);
   const [first, setFirst] = useState(FIRST_SAMPLE);
+  const [settings, setSettings] = useState(false);
+  // The dial's number follows the thumb; the floor is worked out again once it rests.
+  const [dial, setDial] = useState<number>(AISLE.start);
+  const [aisle, setAisle] = useState<number>(AISLE.start);
+  useEffect(() => {
+    const id = setTimeout(() => { setAisle(dial); }, 150);
+    return () => { clearTimeout(id); };
+  }, [dial]);
   const sets = useMemo(() => Array.from({ length: count }, (_, s) => squareOf(PAIRS.flatMap((c) => samplePair(first + s * 4 + c).shapes))), [first, count]);
   const four = useMemo(() => sets.map(dances), [sets]);
   const waitingFor = useMemo(() => {
     const of = (turn: 0 | 1) => four.flatMap((ds) => ds.filter((_, k) => turnOf(k) === turn).map((d) => d.key));
     return [of(0), of(1)] as const;
   }, [four]);
-  const apart = 2 * Math.max(...sets.map((s) => s.home + Math.max(...s.shapes.map((b) => b.body.radius)))) + AISLE;
+  const apart = 2 * Math.max(...sets.map((s) => s.home + Math.max(...s.shapes.map((b) => b.body.radius)))) + aisle;
   const places = useMemo(() => squarePlaces(count, apart), [count, apart]);
   const up = useMemo(() => squaringUp({ sets, places, apart }, Array.from({ length: 2 + count }, (_, i) => samplePair(WATCHERS + first + i).shapes[0]), first), [sets, places, apart, count, first]);
   const { waves, settled } = useMemo(() => wavesOf(up, count), [up, count]);
   const nightRef = useRef<Night>({ clock: 0, since: null, beat: 0, ease: 1 });
+  const [cue, setCue] = useState(0);
   const [stage, setStage] = useState<"chatting" | "squaring" | "dancing">("chatting");
   const gather = () => {
     nightRef.current = { clock: 0, since: null, beat: 0, ease: 1 };
@@ -196,28 +297,24 @@ export function SquaresScene() {
   }, [four]);
   const left = useSyncExternalStore(theQuickFloor.subscribe, () => waitingFor.flat().filter((k) => { const a = theQuickFloor.answer(k); return a === undefined || a === "asked"; }).length);
 
-  const half = halfFloor({ places, apart });
+  const half = useMemo(() => halfFloor({ places, apart }), [places, apart]);
   const reach = Math.hypot(half.x, half.z) + EDGE + 1;
-  // The widest anyone stands: a group reaches past the edge it's on.
-  const wide = Math.max(...up.walks.map(({ at: [p] }) => Math.abs(p?.[0] ?? 0))) + 0.8;
-  // Far enough back for the widest row to fit the screen's width, or all the rows its height, seen from 43° up.
-  const screen = Math.min(1.6, window.innerWidth / (window.innerHeight - 140));
-  const back = Math.max((2.75 * wide) / screen, 2.2 * (half.z + EDGE)) + 0.7 * (half.z + EDGE);
 
   return (
     <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: "#e8e8e4" }}>
       <div style={{ flex: "1 1 0", minHeight: 0 }}>
-        <Canvas key={count} shadows camera={{ position: [0, back * 0.68, back * 0.73], fov: 45 }}>
-          <OrbitControls makeDefault target={[0, 0.6, 0]} maxPolarAngle={Math.PI / 2} minDistance={1.5} maxDistance={80} />
+        <Canvas key={count} shadows camera={{ position: [0, 20, 20], fov: FOV }}>
+          <OrbitControls makeDefault target={LOOK_AT} enableRotate={false} minDistance={1.5} maxDistance={80} />
           <ambientLight intensity={0.75} />
           <directionalLight position={[4, 8, 4]} intensity={1.4} castShadow shadow-camera-left={-reach} shadow-camera-right={reach} shadow-camera-top={reach} shadow-camera-bottom={-reach} shadow-camera-near={-reach} shadow-camera-far={reach * 2} />
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
-            <planeGeometry args={[80, 80, 20, 20]} />
+            <planeGeometry args={[FLOOR, FLOOR, 20, 20]} />
             <meshStandardMaterial color="#e8e8e4" />
           </mesh>
-          <gridHelper args={[80, 80, "#b9b9b3", "#d6d6d0"]} />
+          <gridHelper args={[FLOOR, FLOOR, "#b9b9b3", "#d6d6d0"]} />
+          <CameraCrew half={half} cue={cue} />
           <Caller nightRef={nightRef} settled={settled} waitingFor={waitingFor} onDancing={() => { setStage("dancing"); }} />
-          {sets.map((set, i) => <Square key={`${String(first)}-${String(i)}`} set={set} at={places[i] ?? { x: 0, z: 0 }} walks={up.walks.slice(8 * i, 8 * i + 8)} waves={waves} first={8 * i} nightRef={nightRef} />)}
+          {sets.map((set, i) => <Square key={`${String(first)}-${String(i)}`} set={set} at={places[i] ?? { x: 0, z: 0 }} walks={up.walks.slice(8 * i, 8 * i + 8)} waves={waves} greetings={up.greetings} talks={up.talks} first={8 * i} nightRef={nightRef} />)}
           {up.watchers.map((shape, i) => {
             const walk = up.walks[8 * count + i];
             return walk === undefined ? null : <Watcher key={`${String(first)}-w${String(i)}`} shape={shape} walk={walk} who={8 * count + i} nightRef={nightRef} />;
@@ -229,8 +326,19 @@ export function SquaresScene() {
           {stage === "chatting" ? `${String(count * 8)} dancers and ${String(up.watchers.length)} watching` : stage === "squaring" ? "Squaring up" : "Dancing"}
           {left > 0 ? `. Working out ${String(left)} of ${String(count * 4)} pairs…` : ". Every pair is ready."}
         </p>
+        {settings && (
+          <div role="group" aria-label="Settings" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44 }}>
+              <span>Between squares</span>
+              <input type="range" min={AISLE.min} max={AISLE.max} step={0.1} value={dial} aria-valuetext={`${dial.toFixed(1)} meters`} style={{ flex: 1, minWidth: 0, minHeight: 44 }} onChange={(e) => { setDial(Number(e.target.value)); }} />
+              <span style={{ fontVariantNumeric: "tabular-nums" }}>{dial.toFixed(1)} m</span>
+            </label>
+            <button style={{ minHeight: 44 }} onClick={() => { setCue((k) => k + 1); }}>View from the stage</button>
+          </div>
+        )}
         <div role="group" aria-label="Squares" style={{ display: "flex", gap: 6 }}>
           {SIZES.map((n) => <button key={n} aria-label={`${String(n)} ${n === 1 ? "square" : "squares"}`} aria-pressed={count === n} style={{ flex: 1, ...(count === n ? { background: "#1c2530", color: "#fff" } : {}) }} onClick={() => { setCount(n); gather(); }}>{n}</button>)}
+          <button aria-expanded={settings} style={{ flex: 1.7 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           {stage === "chatting"
