@@ -6,7 +6,7 @@
 import type { CallStep } from "square-one";
 import type { CharacterBodyShape } from "../services/body-shapes";
 import { armMetrics, gripHeight } from "./arm-pose";
-import { armDials, bent, hanging } from "./greeting";
+import { bent, placedArm } from "./greeting";
 import type { Spot } from "./square-set";
 import { bodyOf, segSeg, type Body, type Vec } from "./whole-move";
 
@@ -104,7 +104,7 @@ export function twoWalk(figure: InTwos, hand: "left" | "right" | "none", from: r
 }
 
 /** Beats for a hand to come up, and to go down again. */
-const UP = 0.7;
+export const UP = 0.7;
 /** Heights to try for the hands, from the usual one (m), and ways for an elbow to go: out, down and back. The nearer the front, the better. */
 const HEIGHTS = [0, -0.1, 0.1, -0.2, 0.2, -0.3, -0.4, 0.3] as const;
 const POLES: readonly Vec[] = [[0.5, -1, -0.5], [1, -1, 0], [1, -0.5, -1], [0.3, -1, 0.6], [1.5, 0, -0.3], [1, 0.3, 0.5], [0.2, -0.3, -1], [0.2, -0.3, 1]];
@@ -116,21 +116,28 @@ type Pair<T> = readonly [T, T];
 const toOwn = (p: Vec, s: Spot): Vec => { const [x, z] = [p[0] - s.x, p[2] - s.z]; return [x * Math.cos(s.yaw) - z * Math.sin(s.yaw), p[1], x * Math.sin(s.yaw) + z * Math.cos(s.yaw)]; };
 const toFloor = (p: Vec, s: Spot): Vec => [s.x + p[0] * Math.cos(s.yaw) + p[2] * Math.sin(s.yaw), p[1], s.z + p[2] * Math.cos(s.yaw) - p[0] * Math.sin(s.yaw)];
 
-/**
- * Two hands held from `join` to `release`, wherever the two of them go: by each one's arm on `sides`. `up` is Hands Up, as in a
- * wave, about as high as the shorter one's shoulder (CALLERLAB's styling); a couple's hands are down where they both reach.
- * Bodies differ, so of a few heights and ways to bend an elbow it takes the ones that go into the two of them least.
- */
-export function holding(shapes: Pair<CharacterBodyShape>, sides: Pair<0 | 1>, up: boolean, where: (beat: number) => Pair<Spot>, join: number, release: number): Pair<Dials> {
+const plus = (p: Vec, q: Vec): Vec => [p[0] + q[0], p[1] + q[1], p[2] + q[2]];
+const minus = (p: Vec, q: Vec): Vec => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+/** Half an arm, `long` when it hangs, `u` of the way from hanging to `to`, swung evenly. */
+function swung(to: Vec, long: number, u: number): Vec {
+  const far = Math.max(1e-6, Math.hypot(...to));
+  const angle = Math.acos(Math.max(-1, Math.min(1, -to[1] / far)));
+  const flat = Math.hypot(to[0], to[2]);
+  const [x, z] = flat < 1e-6 ? [0, 1] : [to[0] / flat, to[2] / flat];
+  const k = mix(long, far, u);
+  return [x * Math.sin(angle * u) * k, -Math.cos(angle * u) * k, z * Math.sin(angle * u) * k];
+}
+
+/** How two people hold a hand: how high, and which way each one's elbow goes. */
+export interface Grip { readonly height: number; readonly poles: Pair<number> }
+/** The two of them, and which of their arms: what a hand held between them is worked out from. */
+function between(shapes: Pair<CharacterBodyShape>, sides: Pair<0 | 1>) {
   const metrics = [armMetrics(shapes[0]), armMetrics(shapes[1])] as const;
   const bodies = [bodyOf(shapes[0]), bodyOf(shapes[1])] as const;
   const long = [bodies[0].upper0 + bodies[0].fore0, bodies[1].upper0 + bodies[1].fore0] as const;
-  const shoulder = (who: 0 | 1) => metrics[who].rigOriginY + bodies[who].shoulder[0][1];
-  const usual = up ? Math.min(shoulder(0), shoulder(1)) - 0.06 : gripHeight(...metrics);
   const thick = shapes.map((s) => s.hand.open.radius * s.hand.open.flattenZ) as [number, number];
-  /** Where this one's hand is on the floor plan when it's held: between the two shoulders, nearer whoever has the shorter arm. */
-  const held = (who: 0 | 1, beat: number, height: number): Vec => {
-    const at = where(beat);
+  /** Where this one's hand is, in their own frame: between the two shoulders, nearer whoever has the shorter arm. */
+  const held = (who: 0 | 1, at: Pair<Spot>, height: number): Vec => {
     const [a, b] = [toFloor(bodies[0].shoulder[sides[0]], at[0]), toFloor(bodies[1].shoulder[sides[1]], at[1])];
     const share = long[0] / (long[0] + long[1]);
     const p = toOwn([a[0] + (b[0] - a[0]) * share, height - metrics[who].rigOriginY, a[2] + (b[2] - a[2]) * share], at[who]);
@@ -139,43 +146,78 @@ export function holding(shapes: Pair<CharacterBodyShape>, sides: Pair<0 | 1>, up
     const k = Math.min(1, (FAR * long[who]) / Math.hypot(own[0] - s[0], own[1] - s[1], own[2] - s[2]));
     return [s[0] + (own[0] - s[0]) * k, s[1] + (own[1] - s[1]) * k, s[2] + (own[2] - s[2]) * k];
   };
-  const pole = (who: 0 | 1, p: Vec): Vec => [sides[who] === 0 ? p[0] : -p[0], p[1], p[2]];
-  /** How far this arm goes into them, or the one they're holding, at the worst of it. */
-  const beats = [0, 0.33, 0.67, 1].map((u) => mix(join, release, u));
-  const into = (who: 0 | 1, height: number, p: Vec): number => Math.max(...beats.map((beat) => {
-    const hand = held(who, beat, height);
-    const { e } = bent(bodies[who], sides[who], hand, pole(who, p));
-    const at = where(beat);
+  const pole = (who: 0 | 1, i: number): Vec => { const p = POLES[i] ?? [0.5, -1, -0.5]; return [sides[who] === 0 ? p[0] : -p[0], p[1], p[2]]; };
+  return { metrics, bodies, held, pole };
+}
+
+/**
+ * The grip for these two, over the places they'll hold it. `up` is Hands Up, as in a wave, about as high as the shorter one's
+ * shoulder (CALLERLAB's styling); a couple's hands are down where they both reach. Bodies differ, so of a few heights and ways
+ * to bend an elbow it takes the ones that go into the two of them least.
+ */
+export function gripOf(shapes: Pair<CharacterBodyShape>, sides: Pair<0 | 1>, up: boolean, places: readonly Pair<Spot>[]): Grip {
+  const { metrics, bodies, held, pole } = between(shapes, sides);
+  const shoulder = (who: 0 | 1) => metrics[who].rigOriginY + bodies[who].shoulder[0][1];
+  const usual = up ? Math.min(shoulder(0), shoulder(1)) - 0.06 : gripHeight(...metrics);
+  /** At the worst of it, and all the way. */
+  const overall = (all: readonly number[]) => Math.max(...all) + all.reduce((a, b) => a + b, 0) / all.length;
+  /** How far this arm goes into them, or the one they're holding. */
+  const into = (who: 0 | 1, height: number, i: number): number => overall(places.map((at) => {
+    const hand = held(who, at, height);
+    const { e } = bent(bodies[who], sides[who], hand, pole(who, i));
     const other = who === 0 ? 1 : 0;
     const [fe, fh] = [toFloor(e, at[who]), toFloor(hand, at[who])];
     const lift = metrics[who].rigOriginY - metrics[other].rigOriginY;
     const [oe, oh] = [toOwn([fe[0], fe[1] + lift, fe[2]], at[other]), toOwn([fh[0], fh[1] + lift, fh[2]], at[other])];
     const depth = (b: Body, x: Vec, y: Vec) => Math.max(b.head.r - segSeg(x, y, b.head.c, b.head.c), b.torso.r - segSeg(x, y, b.torso.a, b.torso.b)) + bodies[who].forearmR;
-    return Math.max(0, depth(bodies[who], e, hand)) + Math.max(0, depth(bodies[other], oe, oh));
+    // An arm in line with the way its elbow points turns right over at the least move.
+    const [p, s] = [pole(who, i), bodies[who].shoulder[sides[who]]];
+    const d = minus(hand, s);
+    const inLine = Math.abs(p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / Math.max(1e-6, Math.hypot(...p) * Math.hypot(...d));
+    return Math.max(0, depth(bodies[who], e, hand)) + Math.max(0, depth(bodies[other], oe, oh)) + 0.3 * Math.max(0, inLine - 0.9);
+  }));
+  /** How far short of each other's hand they come, reaching as far as they do. */
+  const apart = (height: number): number => overall(places.map((at) => {
+    const [p, q] = [toFloor(held(0, at, height), at[0]), toFloor(held(1, at, height), at[1])];
+    return Math.max(0, Math.hypot(p[0] - q[0], p[1] + metrics[0].rigOriginY - q[1] - metrics[1].rigOriginY, p[2] - q[2]) - 0.05);
   }));
   let best = { cost: Infinity, height: usual, poles: [0, 0] as [number, number] };
   for (const by of HEIGHTS) {
     const poles: [number, number] = [0, 0];
-    let cost = 0.04 * Math.abs(by);
+    let cost = 0.04 * Math.abs(by) + 0.5 * apart(usual + by);
+    if (cost >= best.cost) continue;
     for (const who of [0, 1] as const) {
-      const costs = POLES.map((p, i) => into(who, usual + by, p) + 0.002 * i);
+      const costs = POLES.map((_, i) => into(who, usual + by, i) + 0.002 * i);
       poles[who] = costs.indexOf(Math.min(...costs));
       cost += Math.min(...costs);
     }
     if (cost < best.cost - 1e-9) best = { cost, height: usual + by, poles };
     if (cost < 0.005) break;
   }
+  return best;
+}
+
+/**
+ * Two hands held from `join` to `release`, wherever the two of them go: by each one's arm on `sides`. A hand they already have is
+ * held from −∞, and one they keep, to ∞. The grip is picked for the way they go, unless there's one they're keeping. `lift` is
+ * how long the hand takes to come up, and to go down.
+ */
+export function holding(shapes: Pair<CharacterBodyShape>, sides: Pair<0 | 1>, up: boolean, where: (beat: number) => Pair<Spot>, join: number, release: number, grip: Grip = gripOf(shapes, sides, up, [0, 0.33, 0.67, 1].map((u) => where(mix(join, release, u)))), lift = UP): Pair<Dials> {
+  const { bodies, held, pole } = between(shapes, sides);
   const arm = (who: 0 | 1): Dials => {
     const [body, side] = [bodies[who], sides[who]];
-    const hang = hanging(body, side);
-    const elbow = pole(who, POLES[best.poles[who]] ?? [0.5, -1, -0.5]);
+    const elbow = pole(who, grip.poles[who]);
     return (beat, d) => {
-      const out = ease((beat - join + UP) / UP) * ease((release + UP - beat) / UP);
+      const out = ease((beat - join + lift) / lift) * ease((release + lift - beat) / lift);
       if (out <= 0) return {};
-      const to = held(who, beat, best.height);
-      // Round their own body on the way up and down, not through it.
-      const [swing, front] = [(side === 0 ? 0.1 : -0.1) * Math.sin(Math.PI * out), (up ? 0.1 : 0) * Math.sin(Math.PI * out)];
-      return armDials(body, side, [mix(hang[0], to[0], out) + swing, mix(hang[1], to[1], out), mix(hang[2], to[2], out) + front], elbow, d);
+      // On its way up it goes where it'll be taken, and on its way down it comes from where it was let go, not after someone who's leaving.
+      const to = held(who, where(Math.min(release, Math.max(join, beat))), grip.height);
+      const { e } = bent(body, side, to, elbow);
+      if (out >= 1) return placedArm(body, side, e, to, d);
+      // Each half of the arm swings from hanging. Bending it to a hand on its way instead turns the elbow right over in a frame, wherever that hand passes in line with the way the elbow points.
+      const s = body.shoulder[side];
+      const at = plus(s, swung(minus(e, s), body.upper0, out));
+      return placedArm(body, side, at, plus(at, swung(minus(to, e), body.fore0, out)), d);
     };
   };
   return [arm(0), arm(1)];

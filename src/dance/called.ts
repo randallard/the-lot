@@ -13,7 +13,8 @@ import { armTurn, turnArm } from "./arm-turn";
 import { REVIEW2_SIZING, type PathSample } from "./baked-tracks";
 import { figurePaths } from "./engine-paths";
 import { armDials, hanging } from "./greeting";
-import { holding, inTwos, twoWalk, type Middle } from "./in-twos";
+import { holding, inTwos, UP, twoWalk, type Middle } from "./in-twos";
+import { closeOf, joinedIn, type Joined } from "./joined";
 import { passingClearance } from "./passing";
 import { pullArm, pullBy, type PullBy } from "./pull-by";
 import { allStanding, halfOf, nth, onGrid, ringAngle, standing, type Spot, type SquareSet } from "./square-set";
@@ -57,6 +58,8 @@ const JOIN = 1.5;
 const RELEASE = 6.3;
 /** Nobody's hands are together sooner than this, so that they come up after the call starts (beats). */
 const ARMS_FROM = 0.6;
+/** There's no hurry about a hand let go of as a call starts, or taken for the wait after it (beats). */
+const EASY = 1.2;
 /** Out to the ring from home, for a Grand. */
 const OUT = 2;
 /** A promenade's, more than the chart's four a quarter: getting together, and turning in at home. */
@@ -186,7 +189,7 @@ function twos(s: SquareSet, { steps }: Danced, { start, end, at, beats }: Stops,
     const who = step.pairs.some(([k]) => k === nth(DANCERS, d)) ? 0 : 1;
     const [one, two] = who === 0 ? [d, other] : [other, d];
     const room = Math.max(passingClearance(nth(s.shapes, d), nth(s.shapes, other)), nth(nth(s.need, d), other) + 0.06);
-    const close = Math.max(2 * halfOf(s, Math.min(d, other), Math.max(d, other)), nth(nth(s.need, d), other) + 0.05);
+    const close = closeOf(s, d, other);
     const walk = twoWalk(step.figure, step.hand, [nth(from, one), nth(from, two)], [nth(to, one), nth(to, two)], close, room);
     return (x) => walk(who, Math.min(1, Math.max(0, (x - a) / (b - a))));
   });
@@ -408,6 +411,13 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   for (const all8 of [false, true]) for (let by = 0.05; short > 0 && by <= 1.0001; by += 0.05) { const now = shortBy(by, all8 ? by : 0, short); if (now < short) [open, aside, short] = [by, all8 ? by : 0, now]; }
   const spot = (d: number, beat: number) => nth(ways, d).walk(beat, open, aside);
 
+  /** The hands they have before it, and the ones they have after: the call's own carry on from the one and into the other. */
+  const [before, after] = [new Set(joinedIn(s, from)), new Set(joinedIn(s, danced.after))];
+  const hold = (a: number, b: number, sides: readonly [0 | 1, 0 | 1], up: boolean, join: number, release: number, grip?: Joined["grip"], lift = UP) => {
+    const dials = holding([nth(s.shapes, a), nth(s.shapes, b)], sides, up, (beat) => [spot(a, beat), spot(b, beat)], join, release, grip, lift);
+    const arm = (who: 0 | 1): readonly Use[] => [{ side: sides[who], from: join - lift, to: release + lift, dials: dials[who] }];
+    give(a, b, [arm(0), arm(1)]);
+  };
   steps.forEach((now, i) => {
     if (!inTwos(now.figure) || now.figure === "run") return;
     const couple = now.figure === "bend" || now.figure === "wheel";
@@ -417,19 +427,21 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
     const [a0, b0] = [nth(at, first), nth(at, i + 1)];
     const [join, release] = [a0 + (couple ? 0.8 : now.figure === "wave-turn" && first === i ? 0.75 : 1.2), b0 - 0.75];
     for (const pair of now.pairs) {
-      const [a, b] = [DANCERS.indexOf(pair[0]), DANCERS.indexOf(pair[1])];
-      const where = (beat: number): readonly [Spot, Spot] => [spot(a, beat), spot(b, beat)];
-      const [p, q] = where((join + release) / 2);
-      const side = (who: 0 | 1): 0 | 1 => {
-        if (!couple) return now.hand === "left" ? 0 : 1;
-        const [me, them] = who === 0 ? [p, q] : [q, p];
-        return (them.x - me.x) * Math.cos(me.yaw) - (them.z - me.z) * Math.sin(me.yaw) > 0 ? 0 : 1;
-      };
-      const dials = holding([nth(s.shapes, a), nth(s.shapes, b)], [side(0), side(1)], !couple, where, join, release);
-      const arm = (who: 0 | 1): readonly Use[] => [{ side: side(who), from: join - 0.7, to: release + 0.7, dials: dials[who] }];
-      give(a, b, [arm(0), arm(1)]);
+      const [a, b] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => x - y) as [number, number];
+      const [p, q] = [spot(a, (join + release) / 2), spot(b, (join + release) / 2)];
+      const side = (me: Spot, them: Spot): 0 | 1 => (!couple ? (now.hand === "left" ? 0 : 1) : (them.x - me.x) * Math.cos(me.yaw) - (them.z - me.z) * Math.sin(me.yaw) > 0 ? 0 : 1);
+      const sides = [side(p, q), side(q, p)] as const;
+      const same = (j: Joined) => j.pair[0] === a && j.pair[1] === b && j.sides[0] === sides[0] && j.sides[1] === sides[1];
+      const had = first === 0 ? [...before].find(same) : undefined;
+      const keep = i === steps.length - 1 ? [...after].find(same) : undefined;
+      if (had) before.delete(had);
+      if (keep) after.delete(keep);
+      hold(a, b, sides, !couple, had ? -Infinity : join, keep ? Infinity : release, had?.grip ?? keep?.grip);
     }
   });
+  // The rest they let go of as it starts, or take as it ends.
+  for (const { pair: [a, b], sides, up, grip } of before) hold(a, b, sides, up, -Infinity, 0, grip, EASY);
+  for (const { pair: [a, b], sides, up, grip } of after) hold(a, b, sides, up, beats, Infinity, grip, EASY);
   steps.forEach((now, i) => {
     if (now.figure !== "pull-by" || now.hand === "none") return;
     for (const pair of now.pairs) {

@@ -22,6 +22,7 @@ import { Dancer } from "./Dancer";
 import { applyToRigs } from "./pose-dials";
 import { coupleKey, theQuickFloor } from "./quick-floor";
 import { beatsOf, called, callName, drawn, saying, STAR, type Called } from "./called";
+import { standingHands } from "./joined";
 import type { SquareSet } from "./square-set";
 import { EDGE, halfFloor } from "./squaring-up";
 import { DEFAULT_BPM } from "./useDancePerformance";
@@ -166,12 +167,28 @@ function armsIn(plan: Called, dancer: number, beat: number): { idle: Idle; hand:
   return { idle: { ...step, arms: [l, r] }, hand: Object.assign({}, ...uses.filter((a) => beat > a.from && beat < a.to).map((a) => a.dials(beat, 0))) as Record<string, number> };
 }
 
+/** How long hands take to drop when a wave breaks up to go and chat (s). */
+const LET_GO = 0.35;
+/** Dancer `i`'s joined hands, `u` of the way up from hanging. */
+function lowered(set: SquareSet, i: number, hands: Readonly<Record<string, number>>, u: number): Record<string, number> {
+  if (u >= 1) return hands;
+  const rest = pairIn(set, i, i).rest;
+  const hang = Object.fromEntries(Object.keys(hands).map((k) => [k, rest[k] ?? 0]));
+  return blendPoses(hang, hands, u * u * (3 - 2 * u));
+}
+
 function Square({ set, square, party, nightRef }: { set: SquareSet; square: number; party: Party; nightRef: NightRef }) {
   const rigs = useMemo(() => set.shapes.map(() => createRef<THREE.Group>()), [set]);
-  useFrame(() => {
+  /** The hands they were waiting with, if they've been sent off from a wave, and how much they've still got them up. */
+  const heldRef = useRef<{ at: Placements; left: number } | null>(null);
+  useFrame((_, frame) => {
     const night = nightRef.current;
     const bodies = set.shapes.map((_, i) => bodyAt(party, night, { dancer: 8 * square + i }));
     const plan = bodies[0]?.dancing === true && night.call !== null ? called(set, night.stand, night.call) : undefined;
+    const waits = bodies[0]?.dancing === true && night.call === null;
+    if (bodies[0]?.dancing === true) heldRef.current = { at: waits ? night.stand : (night.call?.after ?? night.stand), left: waits ? 1 : 0 };
+    else if (heldRef.current !== null) { heldRef.current.left -= Math.min(frame, 0.1) / LET_GO; if (heldRef.current.left <= 0) heldRef.current = null; }
+    const held = heldRef.current !== null && heldRef.current.left > 0 ? { hands: standingHands(set, heldRef.current.at), u: heldRef.current.left } : undefined;
     // Hanging arms at their own length first, whatever a call left them at.
     for (const c of [0, 2, 4, 6]) {
       const [a, b] = [rigs[c]?.current, rigs[c + 1]?.current];
@@ -181,7 +198,7 @@ function Square({ set, square, party, nightRef }: { set: SquareSet; square: numb
     rigs.forEach(({ current }, i) => {
       const shape = set.shapes[i];
       const body = bodies[i];
-      if (current !== null && shape !== undefined) put(current, shape, body && plan ? { ...body, ...armsIn(plan, i, night.beat) } : body);
+      if (current !== null && shape !== undefined) put(current, shape, body && plan ? { ...body, ...armsIn(plan, i, night.beat) } : body && held ? { ...body, hand: { ...body.hand, ...lowered(set, i, held.hands[i] ?? {}, held.u) } } : body);
     });
     for (const { pair, from } of plan?.stars ?? []) {
       const [a, b] = [rigs[pair[0]]?.current, rigs[pair[1]]?.current];

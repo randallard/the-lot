@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { lateralClearance, rigidParts } from "../services/body-shapes";
 import { samplePair } from "./body-sample";
 import { beatsOf, called, drawn, saying, STAR, type Called } from "./called";
+import { joinedIn, standingHands } from "./joined";
+import { armPoints, bodyOf, fromDials } from "./whole-move";
 import { homeOf, squareOf, standing, type SquareSet } from "./square-set";
 
 const need = <T>(x: T | null | undefined): T => { if (x === undefined || x === null) throw new Error("missing"); return x; };
@@ -62,14 +64,22 @@ describe("any call after any other", () => {
     }
   });
 
-  it("has every hand down by the end of a call and not up before the next, and nobody's arm stretched far", () => {
-    for (const steps of evenings) for (const { c, name } of steps) {
+  it("starts and ends every call with the hands they stand with, so none jump, and nobody's arm is stretched far", () => {
+    for (const steps of evenings) for (const { s, from, d, c, name } of steps) {
       for (const { pull } of c.pulls) {
         expect(pull.stretch, name).toBeLessThan(1.5);
         expect(pull.join - 0.6, name).toBeGreaterThan(-0.01);
         expect(pull.release + 0.7, name).toBeLessThan(c.beats + 0.01);
       }
-      c.uses.forEach((uses) => { for (const u of uses) for (const beat of [0, c.beats]) for (const [key, v] of Object.entries(u.dials(beat, 0))) if (key.endsWith(".raise")) expect(Math.abs(v), `${name} at ${String(beat)}`).toBeLessThan(3); });
+      for (const [beat, at] of [[0, from], [c.beats, d.after]] as const) c.uses.forEach((uses, i) => {
+        const now = Object.assign({}, ...uses.filter((u) => beat > u.from && beat < u.to).map((u) => u.dials(beat, 0))) as Record<string, number>;
+        const stand = need(standingHands(s, at)[i]);
+        for (const key of new Set([...Object.keys(now), ...Object.keys(stand)])) {
+          // Down is an arm that's hardly raised, whatever else its dials say.
+          if (key in stand) expect(Math.abs(need(now[key]) - need(stand[key])), `${name}, dancer ${String(i)}, ${key} at ${String(beat)}`).toBeLessThan(0.5);
+          else if (key.endsWith(".raise")) expect(Math.abs(need(now[key])), `${name}, dancer ${String(i)} at ${String(beat)}`).toBeLessThan(3);
+        }
+      });
       for (const { from } of c.stars) expect(from + STAR).toBeLessThan(c.beats);
     }
   });
@@ -128,7 +138,9 @@ describe("any call after any other", () => {
       expect(c.beats).toBe(8);
       // Right hands first, from the step to the wave, and left only for the centers.
       expect(c.uses.map((u) => u[0]?.side)).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
-      expect(c.uses.filter((u) => u.length === 2 && u[1]?.side === 0)).toHaveLength(4);
+      // They take left hands to turn, and keep them for the wave; the right they gave first is given again to a new end.
+      expect(c.uses.filter((u) => u.some((x) => x.side === 0 && x.from > 3 && x.from < 6 && x.to === Infinity))).toHaveLength(4);
+      expect(c.uses.every((u) => u.some((x) => x.side === 1 && x.to === Infinity))).toBe(true);
     }
   });
 
@@ -158,6 +170,33 @@ describe("any call after any other", () => {
         expect([c.uses[i]?.[0]?.side, c.uses[j]?.[0]?.side].sort()).toEqual([0, 1]);
       }
     }
+  });
+
+  it("never lets go of a hand it still wants, and doesn't snap one from place to place", () => {
+    for (const s of lots) for (const steps of [run(s, ...WAVES.slice(0, 2), { call: "swing-thru", who: "all" }, { call: "trade", who: "centers" }, { call: "run", who: "boys" }, { call: "bend-the-line", who: "all" }), run(s, ...WAVES)]) for (const { c, d, name } of steps) {
+      if (!d.steps.every((x) => ["step-to-wave", "touch", "wave-turn", "run", "bend", "wheel"].includes(x.figure))) continue;
+      c.uses.forEach((uses, i) => { for (const side of [0, 1] as const) {
+        const body = bodyOf(need(s.shapes[i]));
+        const arm = (b: number) => armPoints(body, side, fromDials(Object.assign({}, ...uses.filter((u) => b > u.from && b < u.to).map((u) => u.dials(b, 0))) as Record<string, number>, 0, body).arms[side]);
+        for (let beat = 0; beat < c.beats; beat += 0.05) {
+          const [p, q] = [arm(beat), arm(beat + 0.05)];
+          for (const part of ["e", "h"] as const) expect(Math.hypot(p[part][0] - q[part][0], p[part][1] - q[part][1], p[part][2] - q[part][2]), `${name}, dancer ${String(i)}'s ${side === 0 ? "left" : "right"} ${part} at ${beat.toFixed(2)}`).toBeLessThan(0.16);
+        }
+      } });
+    }
+    // Trading in the middle, they never let go of each other.
+    const { c, d } = need(run(need(lots[0]), ...WAVES.slice(0, 2), { call: "trade", who: "centers" })[2]);
+    const middle = need(d.steps[0]).pairs.flat().map((k) => ["1b", "1g", "2b", "2g", "3b", "3g", "4b", "4g"].indexOf(k));
+    for (const i of middle) expect(need(c.uses[i]).some((u) => u.side === 0 && u.from === -Infinity && u.to === Infinity)).toBe(true);
+  });
+
+  it("stands a wave with every neighbour's hand, and nobody holding on anywhere else", () => {
+    const s = need(lots[0]);
+    const steps = run(s, ...WAVES);
+    // Six hands in two waves of four, and six in two-faced lines, two of them Hands Up; none in facing lines; none facing couples.
+    expect(steps.map(({ d }) => joinedIn(s, d.after).length)).toEqual([0, 6, 6, 0, 4, 0]);
+    expect(steps.map(({ d }) => joinedIn(s, d.after).filter((j) => j.up).length)).toEqual([0, 6, 2, 0, 4, 0]);
+    expect(joinedIn(s, SQUARED_SET)).toEqual([]);
   });
 
   it("says a call the way a caller does", () => {
