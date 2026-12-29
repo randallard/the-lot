@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { look, LOOK_AT, stageView } from "./floor-camera";
+import { look, LOOK_AT, seenAt, stageView } from "./floor-camera";
 
 const phone = 919 / 1208;
 
@@ -9,6 +9,11 @@ describe("the view from the stage", () => {
     expect(x).toBe(0);
     expect(Math.abs(y - 10.57)).toBeLessThan(0.3);
     expect(Math.abs(z - 22.36)).toBeLessThan(0.3);
+  });
+  it("sees more of the back of the floor than the front, and all of one square", () => {
+    const half = { x: 3.2, z: 3.2 };
+    expect(seenAt(half, -4)).toBeGreaterThan(seenAt(half, 4));
+    expect(seenAt(half, 3.2)).toBeGreaterThan(3.2);
   });
   it("keeps the angle and stands farther back for a wider floor or a narrower picture", () => {
     const from = (half: number, screen: number) => { const [, y, z] = stageView({ x: half, z: half }, screen); return { up: Math.atan2(y - LOOK_AT[1], z), back: Math.hypot(y - LOOK_AT[1], z) }; };

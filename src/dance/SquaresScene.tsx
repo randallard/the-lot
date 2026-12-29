@@ -1,14 +1,18 @@
 /**
- * 🧪 `#squares` (2026-12-28): made-up dancers chat round the edge of the floor, square up when they're told to, and then
+ * 🧪 `#squares` (2026-12-28): made-up dancers arrive, chat round the edge of the floor, square up when they're told to, and then
  * the heads walk in and Star Thru with the dancer opposite, go home, and the sides do the same. The Star Thrus are worked
- * out while all that goes on, and the first call waits for the last of the heads' if it has to.
+ * out while all that goes on, and the first call waits for the last of the heads' if it has to. Who's there, and what a new
+ * number of squares does to them, is `party.ts`.
  */
-import { createRef, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createRef, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
-import { samplePair } from "./body-sample";
+import { Object3D } from "three";
+import { eveningAt } from "./arrival";
 import { FOV, look, LOOK_AT, stageView } from "./floor-camera";
+import { DOOR } from "./floor-plan";
+import { changing, gathered, joined, newParty, readyFor, squared, whereIs, type Clock, type Party, type Who } from "./party";
 import { hugAt, hugDials, shakeAt, shakeDials } from "./greeting";
 import { chat, fade, fidget, idleDials, STILL, stride, wave, type Idle } from "./idle";
 import { applyBaked, blendPoses, sampleBaked, type BakedTrack } from "./baked-tracks";
@@ -16,20 +20,19 @@ import type { CharacterBodyShape } from "../services/body-shapes";
 import { Dancer } from "./Dancer";
 import { applyToRigs } from "./pose-dials";
 import { coupleKey, theQuickFloor } from "./quick-floor";
-import { callAt, FIGURE, pairOf, ROUND, spotAt, squareOf, squarePlaces, turnOf, type Pair, type SquareSet } from "./square-set";
-import { EDGE, halfFloor, squaringUp, walkAt, wavesOf, type Greeting, type Talk, type Walk } from "./squaring-up";
+import { callAt, FIGURE, pairOf, ROUND, turnOf, type Pair, type SquareSet } from "./square-set";
+import { EDGE, halfFloor } from "./squaring-up";
 import { DEFAULT_BPM } from "./useDancePerformance";
-import { bodyOf, restArm, toDials } from "./whole-move";
+import { bodyOf, restArm, toDials, type Vec } from "./whole-move";
 import "./review2-phone.css";
 
 const SIZES = [1, 2, 3, 4, 5] as const;
 /** Past `#live`'s made-up dancers. */
 const FIRST_SAMPLE = 9000;
-const WATCHERS = 20000;
 /** Each couple's beau and belle, one shade a couple. */
 const COLORS = ["#e2725b", "#5b8ce2", "#c98a2b", "#3f9a8a", "#b4513c", "#3f68b4", "#8d6bb0", "#5f8f3e"] as const;
-/** Room between two squares, back to back (m): to start with, and the least and most the dial goes to. */
-const AISLE = { start: 1.8, min: 0.8, max: 4 } as const;
+/** Room between two squares, back to back (m): Ryan's number to start with, and the least and most the dial goes to. */
+const AISLE = { start: 3.8, min: 0.8, max: 6 } as const;
 const PAIRS = [0, 1, 2, 3] as const;
 /** Beats to raise the arms out of a hang, or drop them back. */
 const ARMS = 1;
@@ -40,21 +43,56 @@ const CALM = 0.6;
 /** The watchers' colours, none of them a dancer's. */
 const WATCHERS_WEAR = ["#d4a5c9", "#e6c84f", "#7fc4d9", "#9ccb6b", "#e08fa0", "#b79ae0", "#f0a868", "#6fb7a4"] as const;
 
-/** What the floor is doing, written every frame: seconds on screen, and seconds since "square up" (null before it). */
-interface Night { clock: number; since: number | null; beat: number; /** 1 at ease, 0 standing still for the call. */ ease: number }
+/** The clock, and how many figures have begun. */
+interface Night extends Clock { figures: number }
 type NightRef = { readonly current: Night };
-/** What someone who isn't dancing is doing. */
-function idleOf(night: Night, walk: Walk, who: number, waves: number | undefined, watching: boolean): Idle {
-  const { clock, since } = night;
-  if (since === null) return chat(clock, who);
-  const { gone, speed } = walkAt(walk, since);
-  // They go on talking, a little less.
-  if (watching) return fade(chat(clock, who), 1 - 0.35 * Math.min(1, since / 2));
-  if (since < walk.home) return blend(chat(clock, who), stride(gone, speed), Math.min(1, gone / 0.4));
+const startOf = (): Night => ({ clock: 0, arriving: 0, since: null, beat: 0, ease: 1, joined: new Set(), figures: 0 });
+
+/** Somebody in the hall: where they are and what they're doing with themselves, or undefined if they aren't here. */
+function bodyAt(party: Party, night: Night, who: Who): { x: number; z: number; yaw: number; idle: Idle; hand: Record<string, number>; dancing: boolean } | undefined {
+  const here = whereIs(party, night, who);
+  if (here === undefined) return undefined;
+  const { p, gone, speed, doing } = here;
+  const n = "dancer" in who ? who.dancer : 1000 + who.watcher;
+  const talk = chat(night.clock, n);
+  const just = (idle: Idle, yaw = p.yaw) => ({ ...p, yaw, idle, hand: {}, dancing: false });
+  if (doing === "dancing") return { ...just(STILL), dancing: true };
+  // Fast, their arms would only blur.
+  if (doing === "coming") return just(blend(talk, fade(stride(gone, speed), 1 / Math.sqrt(here.rate ?? 1)), Math.min(1, speed / 0.6)));
+  const since = night.since ?? 0;
+  if ("watcher" in who) {
+    if (night.since === null || doing !== "chatting") return just(blend(talk, stride(gone, speed), Math.min(1, speed / 0.6)));
+    // Once people leave to square up, they turn most of the way to the floor, and still partly to each other, and talk a little less.
+    const floor = Math.atan2(-party.corner.x - p.x, -party.corner.z - p.z);
+    const u = Math.min(1, Math.max(0, (since - 2) / 2));
+    const turn = Math.atan2(Math.sin(floor - p.yaw), Math.cos(floor - p.yaw));
+    return just(fade(talk, 1 - 0.35 * Math.min(1, since / 2)), p.yaw + 0.75 * turn * u * u * (3 - 2 * u));
+  }
+  if (doing === "chatting" || party.up === undefined) return just(talk);
+  if (doing === "late") {
+    // In their place, they stand ready.
+    const ready = readyFor(party, Math.floor(n / 8), night.clock);
+    return just(blend(fade(fidget(night.clock, n), 1 - Math.min(1, Math.max(0, ready / CALM))), stride(gone, speed), Math.min(1, speed / 0.6)));
+  }
+  const { walks, waves } = party.up;
+  const home = walks.walks[n]?.home ?? 0;
+  const hello = walks.greetings.find((g) => (g.a === n || g.b === n) && since > g.from && since < g.from + g.lasts);
+  const words = walks.talks.find((g) => g.who.includes(n) && since > g.from && since < g.from + g.lasts);
+  const own = squaringIdle(night, { gone, speed, home, since, wave: waves[n] }, n);
+  const out = hello === undefined ? 0 : (hello.kind === "shake" ? shakeAt : hugAt)(since - hello.from);
+  const talking = words === undefined ? 0 : Math.min(1, (since - words.from) / 0.4, (words.from + words.lasts - since) / 0.4);
+  const idle = talking > 0 ? blend(own, chat(night.clock * 1.4, n), talking) : fade(own, 1 - out);
+  const hand = hello === undefined ? {} : hello.kind === "shake"
+    ? shakeDials(hello.a === n ? hello.pose.a : hello.pose.b, since - hello.from, 0)
+    : hugDials(hello.a === n ? hello.pose.a : hello.pose.b, since - hello.from, 0);
+  return { ...p, idle, hand, dancing: false };
+}
+function squaringIdle(night: Night, { gone, speed, home, since, wave: waves }: { gone: number; speed: number; home: number; since: number; wave: number | undefined }, who: number): Idle {
+  if (since < home) return blend(chat(night.clock, who), stride(gone, speed), Math.min(1, gone / 0.4));
   // Off to say hello, they walk like anyone; standing, they fidget.
   const going = Math.min(1, speed / 0.6);
-  const home = { ...fade(blend(STILL, fidget(clock, who), Math.min(1, since - walk.home)), 1 - going), arms: stride(gone, speed).arms };
-  return fade(waves === undefined ? home : wave(since - waves, home), night.ease);
+  const idle = { ...fade(blend(STILL, fidget(night.clock, who), Math.min(1, since - home)), 1 - going), arms: stride(gone, speed).arms };
+  return fade(waves === undefined ? idle : wave(since - waves, idle), night.ease);
 }
 /** From one to the other. Arms go by way of hanging, so nobody's elbow swings through them. */
 const blend = (a: Idle, b: Idle, u: number): Idle => (u < 0.5 ? fade(a, 1 - 2 * u) : fade(b, 2 * u - 1));
@@ -89,73 +127,75 @@ function armsAt({ rest, sides }: Dance, bake: BakedTrack | undefined, t: number)
   return away === 0 ? pose : blendPoses(pose, rest, away * away * (3 - 2 * away));
 }
 
-function Square({ set, at, walks, waves, greetings, talks, first, nightRef }: { set: SquareSet; at: { x: number; z: number }; walks: readonly Walk[]; waves: readonly (number | undefined)[]; greetings: readonly Greeting[]; talks: readonly Talk[]; first: number; nightRef: NightRef }) {
+function Square({ set, square, party, nightRef }: { set: SquareSet; square: number; party: Party; nightRef: NightRef }) {
   const rigs = useMemo(() => set.shapes.map(() => createRef<THREE.Group>()), [set]);
   const four = useMemo(() => dances(set), [set]);
-  const hellos = useMemo(() => set.shapes.map((_, i) => ({
-    greetings: greetings.filter((g) => g.a === first + i || g.b === first + i),
-    talks: talks.filter((g) => g.who.includes(first + i)),
-  })), [set, greetings, talks, first]);
   useFrame(() => {
     const night = nightRef.current;
-    const dancing = night.ease <= 0;
+    const bodies = set.shapes.map((_, i) => bodyAt(party, night, { dancer: 8 * square + i }));
+    const dancing = bodies[0]?.dancing === true;
     // Hanging arms at their own length first, whatever a call left them at.
     if (!dancing) four.forEach((d, k) => {
       const [a, b] = pairOf(k).map((i) => rigs[i]?.current);
       if (a && b) applyBaked([a, b], d.pair, d.rest);
     });
     rigs.forEach(({ current }, i) => {
-      const walk = walks[i];
       const shape = set.shapes[i];
-      if (current === null || walk === undefined || shape === undefined) return;
-      const p = dancing ? spotAt(set, i, night.beat) : walkAt(walk, night.since ?? 0);
-      const since = night.since ?? 0;
-      const hello = dancing ? undefined : hellos[i]?.greetings.find((g) => since > g.from && since < g.from + g.lasts);
-      const talk = dancing ? undefined : hellos[i]?.talks.find((g) => since > g.from && since < g.from + g.lasts);
-      const out = hello === undefined ? 0 : (hello.kind === "shake" ? shakeAt : hugAt)(since - hello.from);
-      const own = dancing ? STILL : idleOf(night, walk, first + i, waves[first + i], false);
-      const talking = talk === undefined ? 0 : Math.min(1, (since - talk.from) / 0.4, (talk.from + talk.lasts - since) / 0.4);
-      const idle = talking > 0 ? blend(own, chat(night.clock * 1.4, first + i), talking) : fade(own, 1 - out);
-      current.position.set(dancing ? p.x : p.x - at.x, 0, dancing ? p.z : p.z - at.z);
-      current.rotation.y = p.yaw + idle.sway;
-      const goer = hello?.a === first + i;
-      const hand = hello === undefined ? {} : hello.kind === "shake"
-        ? shakeDials(goer ? hello.pose.a : hello.pose.b, since - hello.from, 0)
-        : hugDials(goer ? hello.pose.a : hello.pose.b, since - hello.from, 0);
-      applyToRigs([current], [shape], { ...idleDials(idle, 0), ...hand });
+      if (current !== null && shape !== undefined) put(current, shape, bodies[i]);
     });
     if (dancing) four.forEach((d, k) => {
       const [a, b] = pairOf(k).map((i) => rigs[i]?.current);
       if (a && b) applyBaked([a, b], d.pair, armsAt(d, bakeOf(d.key), callAt(k, night.beat)));
     });
   });
+  return set.shapes.map((shape, i) => {
+    const rig = rigs[i];
+    return rig === undefined ? null : <Dancer key={i} rig={rig} shape={shape} color={COLORS[i % COLORS.length]} />;
+  });
+}
+function put(g: THREE.Group, shape: CharacterBodyShape, body: ReturnType<typeof bodyAt>) {
+  g.visible = body !== undefined;
+  if (body === undefined) return;
+  g.position.set(body.x, 0, body.z);
+  g.rotation.y = body.yaw + body.idle.sway;
+  applyToRigs([g], [shape], { ...idleDials(body.idle, 0), ...body.hand });
+}
+
+/** Someone by themselves: a watcher, or anyone on their way out. */
+function Person({ shape, color, at }: { shape: CharacterBodyShape; color: string | undefined; at: () => ReturnType<typeof bodyAt> }) {
+  const rig = useRef<THREE.Group>(null);
+  useFrame(() => { if (rig.current !== null) put(rig.current, shape, at()); });
+  return <Dancer rig={rig} shape={shape} color={color} />;
+}
+/** On their way out, by where they come in a change's list of bodies. */
+function leaverAt(party: Party, night: Night, body: number, who: number): ReturnType<typeof bodyAt> {
+  if (party.change === undefined || night.arriving === null) return undefined;
+  const here = changing(party.change, body, night.arriving);
+  return here && { ...here.p, idle: blend(chat(night.clock, who), fade(stride(here.gone, here.speed), 1 / Math.sqrt(here.rate)), Math.min(1, here.speed / 0.6)), hand: {}, dancing: false };
+}
+
+const WALL_COLOR = "#e8e8e4";
+/** The wall people gather along, and the back wall, the colour of the sky, with the door they come in by. They're behind it until they step through. The two walls meet at 0. */
+function Walls() {
   return (
-    <group position={[at.x, 0, at.z]}>
-      {set.shapes.map((shape, i) => {
-        const rig = rigs[i];
-        return rig === undefined ? null : <Dancer key={i} rig={rig} shape={shape} color={COLORS[i % COLORS.length]} />;
-      })}
-    </group>
+    <>
+      <mesh position={[0, 30, FLOOR / 2]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[FLOOR, 60]} /><meshBasicMaterial toneMapped={false} color="#deded9" /></mesh>
+      <mesh position={[-FLOOR / 2, 30, -0.02]}><planeGeometry args={[FLOOR, 60]} /><meshBasicMaterial toneMapped={false} color={WALL_COLOR} /></mesh>
+      <mesh position={[-DOOR.along, DOOR.high / 2 + 0.08, -0.01]}><planeGeometry args={[DOOR.wide + 0.3, DOOR.high + 0.16]} /><meshBasicMaterial toneMapped={false} color="#c4c2ba" /></mesh>
+      <mesh position={[-DOOR.along, DOOR.high / 2, 0]}><planeGeometry args={[DOOR.wide, DOOR.high]} /><meshBasicMaterial toneMapped={false} color="#8c8a82" /></mesh>
+    </>
   );
 }
 
-function Watcher({ shape, walk, who, nightRef }: { shape: CharacterBodyShape; walk: Walk; who: number; nightRef: NightRef }) {
-  const rig = useRef<THREE.Group>(null);
-  useFrame(() => {
-    const g = rig.current;
-    if (g === null) return;
-    const night = nightRef.current;
-    const p = walkAt(walk, 0);
-    const idle = idleOf(night, walk, who, undefined, true);
-    // Once people leave to square up, they turn most of the way to the floor, and still partly to each other.
-    const floor = Math.atan2(-p.x, -p.z);
-    const u = night.since === null ? 0 : Math.min(1, Math.max(0, (night.since - 2) / 2));
-    const turn = Math.atan2(Math.sin(floor - p.yaw), Math.cos(floor - p.yaw));
-    g.position.set(p.x, 0, p.z);
-    g.rotation.y = p.yaw + 0.75 * turn * u * u * (3 - 2 * u) + idle.sway;
-    applyToRigs([g], [shape], idleDials(idle, 0));
-  });
-  return <Dancer rig={rig} shape={shape} color={WATCHERS_WEAR[who % WATCHERS_WEAR.length]} />;
+/** Light from over the stage's left shoulder, with shadows as far as `reach` round `at`. */
+function Sun({ at, reach }: { at: { x: number; z: number }; reach: number }) {
+  const [target] = useState(() => new Object3D());
+  return (
+    <>
+      <primitive object={target} position={[at.x, 0, at.z]} />
+      <directionalLight key={reach} target={target} position={[at.x + 4, 8, at.z + 4]} intensity={1.4} castShadow shadow-camera-left={-reach} shadow-camera-right={reach} shadow-camera-top={reach} shadow-camera-bottom={-reach} shadow-camera-near={-reach} shadow-camera-far={reach * 2} />
+    </>
+  );
 }
 
 /** As much of the orbit controls as the camera needs. */
@@ -166,15 +206,22 @@ interface Hands {
 }
 
 /** How wide the floor is, and the lowest the camera goes (m). */
-const FLOOR = 80;
+const FLOOR = 120;
 const LOW = 0.3;
 
+/** How long the camera takes to step back for more squares, or in for fewer (s). */
+const STEP_BACK = 2.5;
+
 /**
- * Puts the camera at the stage, and leaves it alone once somebody has moved it, until `cue` changes. One finger, or the
+ * Puts the camera at the stage, and leaves it alone once somebody has moved it, until `cue` changes. `at` is the middle of
+ * the squares: with more of them, or fewer, it steps back or in. One finger, or the
  * mouse, looks round from where it stands; two fingers, or the wheel, are the orbit controls' own zoom and slide.
  */
-function CameraCrew({ half, cue }: { half: { x: number; z: number }; cue: number }) {
+function CameraCrew({ half, at, cue }: { half: { x: number; z: number }; at: { x: number; z: number }; cue: number }) {
   const heldRef = useRef(false);
+  /** The floor it's looking at now, and the step it's taking to see another. */
+  const seenRef = useRef<{ half: unknown; cue: number; width: number; height: number } | null>(null);
+  const stepRef = useRef<{ t: number; from: readonly [Vec, Vec]; to: readonly [Vec, Vec] } | null>(null);
   const controls = useThree((s) => s.controls) as unknown as Hands | null;
   const camera = useThree((s) => s.camera);
   const { width, height } = useThree((s) => s.size);
@@ -206,14 +253,25 @@ function CameraCrew({ half, cue }: { half: { x: number; z: number }; cue: number
       window.removeEventListener("pointercancel", lift);
     };
   }, [controls, camera, canvas]);
-  useFrame((now) => {
-    // Zooming out while looking up would go down through the floor, or off the end of it to where there's nothing to see.
+  useFrame((now, frame) => {
     const hands = now.controls as unknown as Hands | null;
     if (hands === null) return;
     const p = now.camera.position;
-    const most = FLOOR / 2 - 2;
-    const [x, y, z] = [Math.min(most, Math.max(-most, p.x)), Math.max(LOW, p.y), Math.min(most, Math.max(-most, p.z))];
     const t = hands.target;
+    const going = stepRef.current;
+    if (heldRef.current) stepRef.current = null;
+    else if (going !== null) {
+      going.t = Math.min(1, going.t + Math.min(frame, 0.1) / STEP_BACK);
+      const u = going.t * going.t * (3 - 2 * going.t);
+      const mix = (a: Vec, b: Vec): Vec => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+      p.set(...mix(going.from[0], going.to[0]));
+      t.set(...mix(going.from[1], going.to[1]));
+      now.camera.lookAt(t);
+      if (going.t >= 1) stepRef.current = null;
+    }
+    // Zooming out while looking up would go down through the floor, or off the end of it to where there's nothing to see. Nor through a wall.
+    const most = FLOOR - 2;
+    const [x, y, z] = [Math.min(-1, Math.max(-most, p.x)), Math.max(LOW, p.y), Math.min(most, Math.max(1, p.z))];
     t.set(t.x + x - p.x, t.y + y - p.y, t.z + z - p.z);
     p.set(x, y, z);
   });
@@ -224,23 +282,49 @@ function CameraCrew({ half, cue }: { half: { x: number; z: number }; cue: number
   }, [controls]);
   useEffect(() => { heldRef.current = false; }, [cue]);
   useEffect(() => {
-    if (controls === null || heldRef.current) return;
-    controls.target.set(...LOOK_AT);
-    camera.position.set(...stageView(half, width / Math.max(1, height)));
-    camera.lookAt(controls.target);
-  }, [half, width, height, camera, controls, cue]);
+    if (controls === null) return;
+    const seen = seenRef.current;
+    seenRef.current = { half, cue, width, height };
+    if (heldRef.current) return;
+    const [x, y, z] = stageView(half, width / Math.max(1, height));
+    const to = [[x + at.x, y, z + at.z], [LOOK_AT[0] + at.x, LOOK_AT[1], LOOK_AT[2] + at.z]] as const;
+    const p = camera.position;
+    const t = controls.target;
+    if (seen !== null && seen.half !== half && seen.cue === cue) {
+      stepRef.current = { t: 0, from: [[p.x, p.y, p.z], [t.x, t.y, t.z]], to };
+      return;
+    }
+    stepRef.current = null;
+    t.set(...to[1]);
+    p.set(...to[0]);
+    camera.lookAt(t);
+  }, [half, at, width, height, camera, controls, cue]);
   return null;
 }
 
-/** One clock for the whole floor. It holds at the top of a figure until every pair in it has been worked out. */
-function Caller({ nightRef, settled, waitingFor, onDancing }: { nightRef: { current: Night }; settled: number; waitingFor: readonly [readonly string[], readonly string[]]; onDancing: () => void }) {
+const waiting = (key: string) => { const a = theQuickFloor.answer(key); return a === undefined || a === "asked"; };
+
+/**
+ * One clock for the whole floor. It holds at the top of a figure until every pair in it has been worked out. A square that
+ * came in late starts at the top of a figure too, once it's standing and its own four pairs are ready.
+ */
+function Caller({ nightRef, party, four, onHere, onDancing, onJoined }: { nightRef: { current: Night }; party: Party; four: readonly (readonly Dance[])[]; onHere: () => void; onDancing: () => void; onJoined: () => void }) {
   useFrame((_, frame) => {
     const night = nightRef.current;
     const delta = Math.min(frame, 0.1);
+    if (night.arriving !== null) {
+      const { long, lapse } = party.change?.moves ?? { long: 0, lapse: 0 };
+      // Talk goes faster too, but not so fast it's a blur.
+      night.clock += delta * (lapse > 0 ? Math.min(2.5, eveningAt(night.arriving, long, lapse).rate) : 1);
+      night.arriving += delta;
+      if (night.arriving >= lapse) { night.arriving = null; onHere(); }
+      return;
+    }
     night.clock += delta;
-    if (night.since === null) return;
+    if (night.since === null || party.up === undefined) return;
     night.since += delta;
-    const held = (turn: 0 | 1) => waitingFor[turn].some((k) => { const a = theQuickFloor.answer(k); return a === undefined || a === "asked"; });
+    const { squares, settled } = party.up;
+    const held = (turn: 0 | 1) => four.some((ds, q) => (q < squares || night.joined.has(q)) && ds.some((d, k) => turnOf(k) === turn && waiting(d.key)));
     if (night.ease > 0) {
       if (night.since < settled + BREATH || (night.ease === 1 && held(0))) return;
       night.ease = Math.max(0, night.ease - delta / CALM);
@@ -249,103 +333,134 @@ function Caller({ nightRef, settled, waitingFor, onDancing }: { nightRef: { curr
     }
     const next = night.beat + (delta * DEFAULT_BPM) / 60;
     const top = Math.ceil(night.beat / FIGURE) * FIGURE;
-    if (next >= top && held(Math.round(top / FIGURE) % 2 === 0 ? 0 : 1)) { night.beat = top; return; }
+    if (next >= top) {
+      if (held(Math.round(top / FIGURE) % 2 === 0 ? 0 : 1)) { night.beat = top; return; }
+      for (const late of party.late) for (const q of late.squares) {
+        if (night.joined.has(q) || readyFor(party, q, night.clock) < CALM || four[q]?.some((d) => waiting(d.key)) !== false) continue;
+        night.joined.add(q);
+        onJoined();
+      }
+    }
     night.beat = next % ROUND;
   });
   return null;
 }
 
+type Stage = "arriving" | "chatting" | "squaring" | "dancing";
+
 export function SquaresScene() {
-  const [count, setCount] = useState<number>(1);
-  const [first, setFirst] = useState(FIRST_SAMPLE);
+  const [party, setParty] = useState(() => newParty(1, FIRST_SAMPLE, AISLE.start));
+  const [stage, setStage] = useState<Stage>("arriving");
   const [settings, setSettings] = useState(false);
-  // The dial's number follows the thumb; the floor is worked out again once it rests.
   const [dial, setDial] = useState<number>(AISLE.start);
-  const [aisle, setAisle] = useState<number>(AISLE.start);
-  useEffect(() => {
-    const id = setTimeout(() => { setAisle(dial); }, 150);
-    return () => { clearTimeout(id); };
-  }, [dial]);
-  const sets = useMemo(() => Array.from({ length: count }, (_, s) => squareOf(PAIRS.flatMap((c) => samplePair(first + s * 4 + c).shapes))), [first, count]);
-  const four = useMemo(() => sets.map(dances), [sets]);
-  const waitingFor = useMemo(() => {
-    const of = (turn: 0 | 1) => four.flatMap((ds) => ds.filter((_, k) => turnOf(k) === turn).map((d) => d.key));
-    return [of(0), of(1)] as const;
-  }, [four]);
-  const apart = 2 * Math.max(...sets.map((s) => s.home + Math.max(...s.shapes.map((b) => b.body.radius)))) + aisle;
-  const places = useMemo(() => squarePlaces(count, apart), [count, apart]);
-  const up = useMemo(() => squaringUp({ sets, places, apart }, Array.from({ length: 2 + count }, (_, i) => samplePair(WATCHERS + first + i).shapes[0]), first), [sets, places, apart, count, first]);
-  const { waves, settled } = useMemo(() => wavesOf(up, count), [up, count]);
-  const nightRef = useRef<Night>({ clock: 0, since: null, beat: 0, ease: 1 });
   const [cue, setCue] = useState(0);
-  const [stage, setStage] = useState<"chatting" | "squaring" | "dancing">("chatting");
-  const gather = () => {
-    nightRef.current = { clock: 0, since: null, beat: 0, ease: 1 };
-    setStage("chatting");
+  const [dancingLate, setDancingLate] = useState(0);
+  const nightRef = useRef<Night>(startOf());
+  const count = party.sets.length;
+  const calling = stage === "squaring" || stage === "dancing";
+  const four = useMemo(() => party.sets.map(dances), [party.sets]);
+
+  /** Off the floor and chatting, with this many squares and this much room between them; anyone who has to move does. */
+  const gather = (n: number, aisle: number) => {
+    const next = gathered(party, nightRef.current, n, aisle);
+    nightRef.current = { ...startOf(), clock: nightRef.current.clock, arriving: next.change === undefined ? null : 0 };
+    setParty(next);
+    setStage(next.change === undefined ? "chatting" : "arriving");
+    setDancingLate(0);
+  };
+  const arrive = (n: number, first: number) => {
+    nightRef.current = startOf();
+    setParty(newParty(n, first, dial));
+    setStage("arriving");
+    setDancingLate(0);
+  };
+  const setNumber = (n: number) => {
+    if (n === count) return;
+    if (calling) setParty(joined(party, nightRef.current, n));
+    else gather(n, party.aisle);
   };
   const squareUp = () => {
     nightRef.current.since = 0;
+    setParty(squared(party));
     setStage("squaring");
   };
   const skip = () => {
-    nightRef.current.since = settled + BREATH;
+    const next = party.up === undefined ? squared(party) : party;
+    nightRef.current.since = (next.up?.settled ?? 0) + BREATH;
+    setParty(next);
     setStage("squaring");
   };
+  // The dial's number follows the thumb; people move over once it rests. It's for when they're chatting.
+  const respace = useEffectEvent(() => { if (stage === "chatting" && dial !== party.aisle) gather(count, dial); });
+  useEffect(() => {
+    const id = setTimeout(() => { respace(); }, 250);
+    return () => { clearTimeout(id); };
+  }, [dial]);
   useEffect(() => {
     // The heads dance first, so theirs are worked out first.
     for (const turn of [0, 1]) for (const ds of four) ds.forEach((d, k) => { if (turnOf(k) === turn) theQuickFloor.ask(d.pair); });
   }, [four]);
-  const left = useSyncExternalStore(theQuickFloor.subscribe, () => waitingFor.flat().filter((k) => { const a = theQuickFloor.answer(k); return a === undefined || a === "asked"; }).length);
+  const left = useSyncExternalStore(theQuickFloor.subscribe, () => four.flat().filter((d) => waiting(d.key)).length);
 
-  const half = useMemo(() => halfFloor({ places, apart }), [places, apart]);
-  const reach = Math.hypot(half.x, half.z) + EDGE + 1;
+  // The middle of the squares, from the corner of the hall, which is where the hall is drawn from.
+  const { half, middle } = useMemo(() => ({ half: halfFloor(party.floor), middle: { x: -party.corner.x, z: -party.corner.z } }), [party.floor, party.corner]);
+  const reach = Math.ceil(Math.hypot(half.x, half.z) + EDGE + 3);
+  const onTheWay = party.late.reduce((n, l) => n + l.squares.length, 0) - dancingLate;
+  const why = party.change?.why;
+  const doing = stage === "arriving" ? (why === "fewer" ? "Some are heading home" : why === "over" ? "Taking a break" : "People are arriving")
+    : stage === "chatting" ? `${String(count * 8)} dancers and ${String(party.watchers.length)} watching`
+    : `${stage === "squaring" ? "Squaring up" : "Dancing"}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
 
   return (
     <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: "#e8e8e4" }}>
       <div style={{ flex: "1 1 0", minHeight: 0 }}>
-        <Canvas key={count} shadows camera={{ position: [0, 20, 20], fov: FOV }}>
-          <OrbitControls makeDefault target={LOOK_AT} enableRotate={false} minDistance={1.5} maxDistance={80} />
+        <Canvas shadows camera={{ position: [-7, 20, 30], fov: FOV }}>
+          <OrbitControls makeDefault enableRotate={false} minDistance={1.5} maxDistance={FLOOR} />
           <ambientLight intensity={0.75} />
-          <directionalLight position={[4, 8, 4]} intensity={1.4} castShadow shadow-camera-left={-reach} shadow-camera-right={reach} shadow-camera-top={reach} shadow-camera-bottom={-reach} shadow-camera-near={-reach} shadow-camera-far={reach * 2} />
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
-            <planeGeometry args={[FLOOR, FLOOR, 20, 20]} />
+          <Sun at={middle} reach={reach} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-FLOOR / 2, -0.01, FLOOR / 2]} receiveShadow>
+            <planeGeometry args={[FLOOR, FLOOR, 30, 30]} />
             <meshStandardMaterial color="#e8e8e4" />
           </mesh>
-          <gridHelper args={[FLOOR, FLOOR, "#b9b9b3", "#d6d6d0"]} />
-          <CameraCrew half={half} cue={cue} />
-          <Caller nightRef={nightRef} settled={settled} waitingFor={waitingFor} onDancing={() => { setStage("dancing"); }} />
-          {sets.map((set, i) => <Square key={`${String(first)}-${String(i)}`} set={set} at={places[i] ?? { x: 0, z: 0 }} walks={up.walks.slice(8 * i, 8 * i + 8)} waves={waves} greetings={up.greetings} talks={up.talks} first={8 * i} nightRef={nightRef} />)}
-          {up.watchers.map((shape, i) => {
-            const walk = up.walks[8 * count + i];
-            return walk === undefined ? null : <Watcher key={`${String(first)}-w${String(i)}`} shape={shape} walk={walk} who={8 * count + i} nightRef={nightRef} />;
+          <gridHelper args={[FLOOR, 80, "#d6d6d0", "#d6d6d0"]} position={[-FLOOR / 2, 0, FLOOR / 2]} />
+          <Walls />
+          <CameraCrew half={half} at={middle} cue={cue} />
+          <Caller nightRef={nightRef} party={party} four={four} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} />
+          {party.sets.map((set, i) => <Square key={`${String(party.first)}-${String(i)}`} set={set} square={i} party={party} nightRef={nightRef} />)}
+          {party.watchers.map((shape, i) => <Person key={`${String(party.first)}-w${String(i)}`} shape={shape} color={WATCHERS_WEAR[i % WATCHERS_WEAR.length]} at={() => bodyAt(party, nightRef.current, { watcher: i })} />)}
+          {stage === "arriving" && party.change?.leaving.map(({ shape, who }, k) => {
+            const n = "dancer" in who ? who.dancer : 1000 + who.watcher;
+            return <Person key={`${String(party.first)}-l${String(n)}`} shape={shape} color={"dancer" in who ? COLORS[n % COLORS.length] : WATCHERS_WEAR[who.watcher % WATCHERS_WEAR.length]} at={() => leaverAt(party, nightRef.current, 8 * count + party.watchers.length + k, n)} />;
           })}
         </Canvas>
       </div>
       <div className="r2p">
         <p role="status" style={{ margin: 0 }}>
-          {stage === "chatting" ? `${String(count * 8)} dancers and ${String(up.watchers.length)} watching` : stage === "squaring" ? "Squaring up" : "Dancing"}
+          {doing}
           {left > 0 ? `. Working out ${String(left)} of ${String(count * 4)} pairs…` : ". Every pair is ready."}
         </p>
         {settings && (
           <div role="group" aria-label="Settings" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, opacity: calling ? 0.5 : 1 }}>
               <span>Between squares</span>
-              <input type="range" min={AISLE.min} max={AISLE.max} step={0.1} value={dial} aria-valuetext={`${dial.toFixed(1)} meters`} style={{ flex: 1, minWidth: 0, minHeight: 44 }} onChange={(e) => { setDial(Number(e.target.value)); }} />
+              <input type="range" disabled={calling || stage === "arriving"} min={AISLE.min} max={AISLE.max} step={0.1} value={dial} aria-valuetext={`${dial.toFixed(1)} meters`} style={{ flex: 1, minWidth: 0, minHeight: 44 }} onChange={(e) => { setDial(Number(e.target.value)); }} />
               <span style={{ fontVariantNumeric: "tabular-nums" }}>{dial.toFixed(1)} m</span>
             </label>
             <button style={{ minHeight: 44 }} onClick={() => { setCue((k) => k + 1); }}>View from the stage</button>
           </div>
         )}
         <div role="group" aria-label="Squares" style={{ display: "flex", gap: 6 }}>
-          {SIZES.map((n) => <button key={n} aria-label={`${String(n)} ${n === 1 ? "square" : "squares"}`} aria-pressed={count === n} style={{ flex: 1, ...(count === n ? { background: "#1c2530", color: "#fff" } : {}) }} onClick={() => { setCount(n); gather(); }}>{n}</button>)}
+          {SIZES.map((n) => <button key={n} aria-label={`${String(n)} ${n === 1 ? "square" : "squares"}`} aria-pressed={count === n} disabled={calling && n < count} style={{ flex: 1, ...(count === n ? { background: "#1c2530", color: "#fff" } : {}) }} onClick={() => { setNumber(n); }}>{n}</button>)}
           <button aria-expanded={settings} style={{ flex: 1.7 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>
         </div>
         <div style={{ display: "flex", gap: 6 }}>
-          {stage === "chatting"
+          {stage === "arriving"
+            ? <button style={{ flex: 2, minHeight: 50 }} onClick={() => { nightRef.current.arriving = null; setStage("chatting"); }}>Skip to chatting</button>
+            : stage === "chatting"
             ? <button style={{ flex: 2, minHeight: 50 }} onClick={squareUp}>Square up</button>
-            : <button style={{ flex: 2, minHeight: 50 }} onClick={gather}>Back to chatting</button>}
-          {stage !== "dancing" && <button style={{ flex: 1, minHeight: 50 }} onClick={skip}>Skip</button>}
-          <button style={{ flex: 1, minHeight: 50 }} onClick={() => { setFirst((k) => k + count * 4); gather(); }}>New dancers</button>
+            : <button style={{ flex: 2, minHeight: 50 }} onClick={() => { gather(count, dial); }}>Back to chatting</button>}
+          {(stage === "chatting" || stage === "squaring") && <button style={{ flex: 1, minHeight: 50 }} onClick={skip}>Skip</button>}
+          <button style={{ flex: 1, minHeight: 50 }} onClick={() => { arrive(count, party.first + 20); }}>New dancers</button>
         </div>
       </div>
     </div>

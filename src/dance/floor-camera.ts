@@ -11,12 +11,22 @@ export const FOV = 45;
 /** His screenshot measures 23.8° up. */
 const UP = (23.8 * Math.PI) / 180;
 
+/** An upright phone's picture, width over height: his. */
+const PHONE = 0.76;
+
+/** How far back it stands (m). Three metres more each side, for the people round the edge: that matters most for one square. */
+const backFor = (half: { readonly x: number; readonly z: number }, screen: number) => Math.max((1.965 * (half.x + 3)) / Math.min(1.6, screen), 2.2 * half.z);
+
+/** How far to either side of the middle of the floor an upright phone sees from the stage, `z` toward it (m). */
+export const seenAt = (half: { readonly x: number; readonly z: number }, z: number): number =>
+  Math.tan((FOV * Math.PI) / 360) * PHONE * (backFor(half, PHONE) - z * Math.cos(UP));
+
 /**
  * Where the camera stands, for a floor `half` as wide and deep as this and a picture `screen` times as wide as it's high.
  * His screenshot's floor comes out 24.4 m back, as it was; a bigger or smaller one is seen from as much farther or nearer.
  */
 export function stageView(half: { readonly x: number; readonly z: number }, screen: number): Vec {
-  const back = Math.max((2.88 * half.x) / Math.min(1.6, screen), 2.2 * half.z);
+  const back = backFor(half, screen);
   return [LOOK_AT[0], LOOK_AT[1] + back * Math.sin(UP), LOOK_AT[2] + back * Math.cos(UP)];
 }
 
