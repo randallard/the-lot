@@ -6,6 +6,7 @@ const FORMATION: Readonly<Partial<Record<FormationId, string>>> = {
   "eight-chain-thru": "Eight chain thru", "trade-by": "Trade by", "double-pass-thru": "Double pass thru", "completed-double-pass-thru": "Completed double pass thru",
   "facing-lines": "Facing lines", "lines-facing-out": "Lines facing out", "rh-parallel-waves": "Right-hand waves", "lh-parallel-waves": "Left-hand waves",
   "rh-two-faced-lines": "Right-hand two-faced lines", "lh-two-faced-lines": "Left-hand two-faced lines", "rh-columns": "Right-hand columns", "lh-columns": "Left-hand columns",
+  "rh-quarter-tag": "Right-hand quarter tag", "lh-quarter-tag": "Left-hand quarter tag", "rh-three-quarter-tag": "Right-hand three-quarter tag", "lh-three-quarter-tag": "Left-hand three-quarter tag",
 };
 const ARRANGEMENT: Readonly<Record<ArrangementId, string>> = {
   "normal-couples": "Normal couples",

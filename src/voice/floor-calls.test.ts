@@ -43,6 +43,14 @@ describe("hearForFloor", () => {
     expect(hear("Brighten left through")).toEqual(["Right and Left Thru"]);
     expect(hear("has the ocean beer left veer lift")).toEqual(["Pass the ocean", "Veer left", "Veer left"]);
   });
+  it("hears the thru in a square 23", () => {
+    const doublePass = after("heads star thru");
+    expect(names(take("Center Square 23", doublePass).taken)).toEqual(["Centers Square Thru 3"]);
+    expect(names(take("centers square 2 3", doublePass).taken)).toEqual(["Centers Square Thru 3"]);
+    expect(hear("Ed's square 24")).toEqual(["Heads Square Thru 4"]);
+    expect(hear("heads square thru two three")).toEqual(["Heads Square Thru 2"]);
+    expect(hear("heads square thru 2 swing thru", SQUARED_SET)).toEqual(["Heads Square Thru 2", "Swing Thru"]);
+  });
   it("never hears a Trade in a stray thru", () => {
     for (const said of ["Hellman left through four", "star through through", "through", "bend the line through"]) for (const at of [SQUARED_SET, waves]) expect(hear(said, at).join(", "), said).not.toContain("Trade");
     expect(names(take("girls trade", waves).taken)).toEqual(["Girls Trade"]);
