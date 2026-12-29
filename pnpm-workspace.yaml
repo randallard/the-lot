@@ -120,7 +120,7 @@ overrides:
   # tar via license-checker → @npmcli/arborist → pacote / node-gyp: 20 advisories, fixed only in
   # tar 8. license-checker reads installed packages and never unpacks a tarball, so the major
   # bump is checked by `pnpm licenses:check` passing rather than by the API.
-  "tar@7": ">=8.0.2 <9" # GHSA-25mm-r35j-6hgm, -mhqm-9wj8-w7r4, -jmj2-9c5q-vw73, -7c32-79xj-j3jp and 16 more
+  "tar@7": ">=8.1.4 <9" # GHSA-q6pp-gp3x-fc7h, GHSA-25mm-r35j-6hgm, -mhqm-9wj8-w7r4, -jmj2-9c5q-vw73, -7c32-79xj-j3jp and 16 more
 
 audit:
   # Governs `pnpm audit` only. CI also runs osv-scanner, which reads its own ignores
