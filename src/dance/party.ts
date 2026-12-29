@@ -6,11 +6,13 @@
  *
  * Every place that comes out of here is measured from the corner of the hall (`floor-plan.ts`).
  */
+import type { Danced, SquareSet as Placements } from "square-one";
 import type { CharacterBodyShape } from "../services/body-shapes";
 import { arrival, eveningAt, moving, type Moves } from "./arrival";
 import { samplePair } from "./body-sample";
 import { cornerOf, floorOf, oneMore, seenFrom, setOut, type Place } from "./floor-plan";
-import { spotAt, squareOf, type Call, type Spot, type SquareSet } from "./square-set";
+import { called } from "./called";
+import { allStanding, squareOf, type Spot, type SquareSet } from "./square-set";
 import { byGroup, gathering, halfFloor, homesOf, roomBetween, squaringUp, wavesOf, type Crowd, type Floor, type SquaringUp } from "./squaring-up";
 import { nth, walkAt, type Walk } from "./walking";
 
@@ -49,8 +51,10 @@ export interface Clock {
   arriving: number | null;
   /** Seconds since "square up", or null before it. */
   since: number | null;
+  /** Where everyone stood before the call they're dancing, or stands now if there isn't one; the call; and how far into it they are. */
+  stand: Placements;
+  call: Danced | null;
   beat: number;
-  call: Call;
   /** 1 at ease, 0 standing still for the call. */
   ease: number;
   /** Late squares that are dancing now. */
@@ -80,6 +84,9 @@ const along = (walk: Walk, t: number, corner: Place, doing: Here["doing"]): Here
   const { gone, speed, ...p } = walkAt(walk, t);
   return { p: seenFrom(p, corner, ORIGIN), gone, speed, doing };
 };
+/** Where one of a square's eight is, dancing or waiting for the next call. */
+export const danceAt = (s: SquareSet, now: Pick<Clock, "stand" | "call" | "beat">, d: number): Spot =>
+  now.call === null ? nth(allStanding(s, now.stand), d) : called(s, now.stand, now.call).spot(d, now.beat);
 const bodyOfWho = (party: Party, who: Who) => ("dancer" in who ? who.dancer : 8 * party.sets.length + who.watcher);
 
 /** Where one of the bodies in a change is, `rate` times as fast as real. */
@@ -98,7 +105,7 @@ export function whereIs(party: Party, now: Clock, who: Who): (Here & { readonly 
       const square = Math.floor(who.dancer / 8);
       const late = party.late.find((l) => l.squares.includes(square));
       if (late === undefined ? now.ease <= 0 : now.joined.has(square)) {
-        const p = spotAt(nth(party.sets, square), who.dancer % 8, now.beat, now.call);
+        const p = danceAt(nth(party.sets, square), now, who.dancer % 8);
         const at = nth(party.floor.places, square);
         return { p: { x: p.x + at.x - party.corner.x, z: p.z + at.z - party.corner.z, yaw: p.yaw }, gone: 0, speed: 0, doing: "dancing" };
       }

@@ -1,14 +1,14 @@
 /**
  * 🧪 `#squares` (2026-12-28): made-up dancers arrive, chat round the edge of the floor, square up when they're told to, and then
- * the heads walk in and Star Thru with the dancer opposite, go home, and the sides do the same. The Star Thrus are worked
- * out while all that goes on, and the first call waits for the last of the heads' if it has to. Or it's a Square Thru
- * (`square-thru.ts`) or a Right and Left Grand (`grand.ts`), or those two with an Allemande Left between them (`run.ts`), which need nothing worked out ahead. Who's there, and what a new
- * number of squares does to them, is `party.ts`.
+ * dance whatever's called. square-one keeps where all eight are after each call, so the page only offers what can be called from
+ * there, and any call can follow any other (`called.ts`). A Star Thru's arms are worked out ahead, and it waits for them if it
+ * has to; nothing else needs that. Who's there, and what a new number of squares does to them, is `party.ts`.
  */
 import { createRef, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
+import { callsNow, isHome, SQUARED_SET, wayHome, type Danced, type SquareSet as Placements } from "square-one";
 import { Object3D } from "three";
 import { eveningAt } from "./arrival";
 import { FOV, look, LOOK_AT, stageView } from "./floor-camera";
@@ -21,12 +21,8 @@ import type { CharacterBodyShape } from "../services/body-shapes";
 import { Dancer } from "./Dancer";
 import { applyToRigs } from "./pose-dials";
 import { coupleKey, theQuickFloor } from "./quick-floor";
-import { GRAND, grandPulls, pullsOf } from "./grand";
-import { turnArm } from "./arm-turn";
-import { pullArm, type PullBy } from "./pull-by";
-import { ALLEMANDE, cornerFor, GRAND_FROM, JOIN, RELEASE, RUN, RUN_HOME } from "./run";
-import { SQUARE_THRU, squareThruPulls, turnOfDancer } from "./square-thru";
-import { callAt, FIGURE, LENGTHS, pairOf, sayingOf, turnOf, type Call, type Pair, type SquareSet } from "./square-set";
+import { beatsOf, called, callName, drawn, saying, STAR, type Called } from "./called";
+import type { SquareSet } from "./square-set";
 import { EDGE, halfFloor } from "./squaring-up";
 import { DEFAULT_BPM } from "./useDancePerformance";
 import { bodyOf, restArm, toDials, type Vec } from "./whole-move";
@@ -39,22 +35,33 @@ const FIRST_SAMPLE = 9000;
 const COLORS = ["#e2725b", "#5b8ce2", "#c98a2b", "#3f9a8a", "#b4513c", "#3f68b4", "#8d6bb0", "#5f8f3e"] as const;
 /** Room between two squares, back to back (m): Ryan's number to start with, and the least and most the dial goes to. */
 const AISLE = { start: 3.8, min: 0.8, max: 6 } as const;
-const CALLS: readonly { readonly call: Call; readonly name: string }[] = [{ call: "star-thru", name: "Star Thru" }, { call: "square-thru", name: "Square Thru" }, { call: "grand", name: "Right and Left Grand" }, { call: "run", name: "Square Thru, Allemande Left, Grand" }];
-const nameOf = (call: Call) => CALLS.find((c) => c.call === call)?.name ?? call;
-const PAIRS = [0, 1, 2, 3] as const;
+/** Who a call is to, as the buttons say it. */
+const WHO = { all: "Everyone", heads: "Heads", sides: "Sides", centers: "Centers", outsides: "Outsides" } as const;
+type Whose = keyof typeof WHO;
+/** What there is to call from here. One hand of a Square Thru is only a pull by, so it isn't offered. */
+const offered = ({ call }: Danced): boolean => drawn(call) && call.count !== 1;
+const offers = (at: Placements): readonly Danced[] => {
+  const all = callsNow(at).filter(offered);
+  // Square Thrus first: the three of them fill a row on a phone.
+  const square = (d: Danced) => (d.call.call === "square-thru" ? 0 : 1);
+  return [...all].sort((a, b) => square(a) - square(b));
+};
+/** The shortest way home by calls there are paths for. */
+const homeward = (at: Placements): readonly Danced[] => wayHome(at, 8, offered) ?? [];
+/** Where they'll be once everything in the line's been danced. */
+const after = (stand: Placements, line: readonly Danced[]): Placements => line.at(-1)?.after ?? stand;
 /** Beats to raise the arms out of a hang, or drop them back. */
 const ARMS = 1;
-const CALL_BEATS = 4;
 /** A breath between the last dancer home, or the last wave, and the call (s), and how long everyone takes to stand still for it. */
 const BREATH = 0.6;
 const CALM = 0.6;
 /** The watchers' colours, none of them a dancer's. */
 const WATCHERS_WEAR = ["#d4a5c9", "#e6c84f", "#7fc4d9", "#9ccb6b", "#e08fa0", "#b79ae0", "#f0a868", "#6fb7a4"] as const;
 
-/** The clock, and what's called for the next round. */
-interface Night extends Clock { next: Call }
+/** The clock, and the calls still to come. */
+interface Night extends Clock { line: readonly Danced[] }
 type NightRef = { readonly current: Night };
-const startOf = (): Night => ({ clock: 0, arriving: 0, since: null, beat: 0, call: "star-thru", next: "star-thru", ease: 1, joined: new Set() });
+const startOf = (): Night => ({ clock: 0, arriving: 0, since: null, stand: SQUARED_SET, call: null, beat: 0, line: [], ease: 1, joined: new Set() });
 
 /** Somebody in the hall: where they are and what they're doing with themselves, or undefined if they aren't here. */
 function bodyAt(party: Party, night: Night, who: Who): { x: number; z: number; yaw: number; idle: Idle; hand: Record<string, number>; dancing: boolean } | undefined {
@@ -105,11 +112,10 @@ function squaringIdle(night: Night, { gone, speed, home, since, wave: waves }: {
 /** From one to the other. Arms go by way of hanging, so nobody's elbow swings through them. */
 const blend = (a: Idle, b: Idle, u: number): Idle => (u < 0.5 ? fade(a, 1 - 2 * u) : fade(b, 2 * u - 1));
 
+type Pair = readonly [CharacterBodyShape, CharacterBodyShape];
 interface Dance { readonly pair: Pair; readonly key: string; readonly rest: Record<string, number>; readonly sides: readonly [number, number] }
 
-const dances = (set: SquareSet): Dance[] => PAIRS.map((k) => {
-  const [a, b] = pairOf(k).map((i) => set.shapes[i]);
-  if (a === undefined || b === undefined) throw new RangeError("SquaresScene: a square without its eight");
+const danceOf = (a: CharacterBodyShape, b: CharacterBodyShape): Dance => {
   const rest: Record<string, number> = {};
   [a, b].forEach((shape, d) => {
     const arm = restArm(bodyOf(shape));
@@ -119,7 +125,21 @@ const dances = (set: SquareSet): Dance[] => PAIRS.map((k) => {
     rest[`${String(d)}.offset.z`] = 0;
   });
   return { pair: [a, b], key: coupleKey([a, b]), rest, sides: [a.forearm.radialSegments, b.forearm.radialSegments] };
-});
+};
+const known = new WeakMap<SquareSet, Map<string, Dance>>();
+/** Two of a square as a pair, him first. */
+function pairIn(set: SquareSet, beau: number, belle: number): Dance {
+  const mine = known.get(set) ?? new Map<string, Dance>();
+  known.set(set, mine);
+  const name = `${String(beau)} ${String(belle)}`;
+  const [a, b] = [set.shapes[beau], set.shapes[belle]];
+  if (a === undefined || b === undefined) throw new RangeError("SquaresScene: a square without its eight");
+  const dance = mine.get(name) ?? danceOf(a, b);
+  mine.set(name, dance);
+  return dance;
+}
+/** The pairs in this square who need their arms worked out for a call. */
+const starsOf = (set: SquareSet, from: Placements, danced: Danced): Dance[] => called(set, from, danced).stars.map(({ pair }) => pairIn(set, ...pair));
 
 const bakeOf = (key: string): BakedTrack | undefined => {
   const a = theQuickFloor.answer(key);
@@ -129,73 +149,43 @@ const bakeOf = (key: string): BakedTrack | undefined => {
 /** The pair's arms, `t` through their call: out of a hang before it, back to one after. */
 function armsAt({ rest, sides }: Dance, bake: BakedTrack | undefined, t: number): Record<string, number> {
   if (bake === undefined) return rest;
-  const away = (t < 0 ? -t : Math.max(0, t - 1)) * CALL_BEATS / ARMS;
+  const away = (t < 0 ? -t : Math.max(0, t - 1)) * STAR / ARMS;
   if (away >= 1) return rest;
   const pose = sampleBaked(bake, t, sides);
   return away === 0 ? pose : blendPoses(pose, rest, away * away * (3 - 2 * away));
 }
 
-/** One use of an arm: which, from when to when, and its dials, in beats of the round. */
-interface Use { readonly side: 0 | 1; readonly from: number; readonly to: number; readonly dials: (beat: number, d: number) => Record<string, number> }
-const later = (u: Use, by: number): Use => ({ side: u.side, from: u.from + by, to: u.to + by, dials: (beat, d) => u.dials(beat - by, d) });
-
-/** Everything dancer `d`'s arms do in a call that isn't solved, and when they're on their feet. */
-function usesOf(set: SquareSet, call: Exclude<Call, "star-thru">): (d: number) => { uses: readonly Use[]; walks: readonly (readonly [number, number])[] } {
-  const use = (shape: CharacterBodyShape) => ({ pull, who }: { pull: PullBy; who: 0 | 1 }): Use => ({ side: pull.side, from: pull.join - 1, to: pull.release + 1.1, dials: pullArm(pull, who, shape) });
-  const pulls = call === "square-thru" ? [] : grandPulls(set.grand, set, set.shapes);
-  return (d) => {
-    const shape = set.shapes[d];
-    if (shape === undefined) throw new RangeError("SquaresScene: a square without its eight");
-    const lead = turnOfDancer(d);
-    const thru = call === "grand" ? [] : squareThruPulls(set.squareThru, set, set.shapes, d).map(use(shape));
-    if (call === "square-thru") return { uses: thru.map((u) => later(u, lead * FIGURE)), walks: [[lead * FIGURE, lead * FIGURE + SQUARE_THRU]] };
-    const grand = pullsOf(pulls, d).map(use(shape));
-    if (call === "grand") return { uses: grand, walks: [[0, GRAND]] };
-    const half = set.run.turns[(d % 2 === 0 ? d : cornerFor(d)) / 2]?.halves[d % 2 === 0 ? 0 : 1];
-    if (half === undefined) throw new RangeError("SquaresScene: nobody to turn with");
-    const turn: Use = { side: 0, from: JOIN - 1.2, to: RELEASE + 1, dials: turnArm(half, JOIN, RELEASE) };
-    const each = [0, 1].flatMap((k) => [...(k === lead ? thru : []), turn, ...grand.map((u) => later(u, GRAND_FROM))].map((u) => later(u, k * RUN)));
-    return { uses: each, walks: [0, 1].map((k) => [k * RUN + (k === lead ? 0 : ALLEMANDE), k * RUN + RUN_HOME] as const) };
-  };
-}
-
-/** Everyone's arms in a call that isn't solved: a hand to each in turn, and a step to the beat, the arms swinging a little when they aren't giving one. */
-function handArms(set: SquareSet, call: Exclude<Call, "star-thru">): (dancer: number, beat: number) => { idle: Idle; hand: Record<string, number> } {
-  const of = usesOf(set, call);
-  const all = set.shapes.map((_, d) => of(d));
-  return (dancer, beat) => {
-    const { uses, walks } = all[dancer] ?? { uses: [], walks: [] };
-    const free = (side: 0 | 1) => Math.min(1, ...uses.filter((a) => a.side === side).map((a) => Math.max(0, a.from - beat, beat - a.to) / 0.4));
-    const step = stride(0.62 * beat, 0.6 * Math.max(0, ...walks.map(([from, to]) => Math.min(1, beat - from, to - beat))));
-    const [l, r] = [fade(step, free(0)).arms[0], fade(step, free(1)).arms[1]];
-    return { idle: { ...step, arms: [l, r] }, hand: Object.assign({}, ...uses.filter((a) => beat > a.from && beat < a.to).map((a) => a.dials(beat, 0))) as Record<string, number> };
-  };
+/** What someone's arms do in a call: a hand to each in turn, and a step to the beat, the arms swinging a little when they aren't giving one. */
+function armsIn(plan: Called, dancer: number, beat: number): { idle: Idle; hand: Record<string, number> } {
+  const uses = plan.uses[dancer] ?? [];
+  const free = (side: 0 | 1) => Math.min(1, ...uses.filter((a) => a.side === side).map((a) => Math.max(0, a.from - beat, beat - a.to) / 0.4));
+  const step = stride(0.62 * beat, plan.active[dancer] === true ? 0.6 * Math.max(0, Math.min(1, beat, plan.beats - beat)) : 0);
+  const [l, r] = [fade(step, free(0)).arms[0], fade(step, free(1)).arms[1]];
+  return { idle: { ...step, arms: [l, r] }, hand: Object.assign({}, ...uses.filter((a) => beat > a.from && beat < a.to).map((a) => a.dials(beat, 0))) as Record<string, number> };
 }
 
 function Square({ set, square, party, nightRef }: { set: SquareSet; square: number; party: Party; nightRef: NightRef }) {
   const rigs = useMemo(() => set.shapes.map(() => createRef<THREE.Group>()), [set]);
-  const four = useMemo(() => dances(set), [set]);
-  const hands = useMemo(() => ({ grand: handArms(set, "grand"), "square-thru": handArms(set, "square-thru"), run: handArms(set, "run") }), [set]);
   useFrame(() => {
     const night = nightRef.current;
-    const bodies = set.shapes.map((_, i) => {
-      const body = bodyAt(party, night, { dancer: 8 * square + i });
-      return body?.dancing === true && night.call !== "star-thru" ? { ...body, ...hands[night.call](i, night.beat), dancing: false } : body;
-    });
-    const dancing = bodies[0]?.dancing === true;
+    const bodies = set.shapes.map((_, i) => bodyAt(party, night, { dancer: 8 * square + i }));
+    const plan = bodies[0]?.dancing === true && night.call !== null ? called(set, night.stand, night.call) : undefined;
     // Hanging arms at their own length first, whatever a call left them at.
-    if (!dancing) four.forEach((d, k) => {
-      const [a, b] = pairOf(k).map((i) => rigs[i]?.current);
-      if (a && b) applyBaked([a, b], d.pair, d.rest);
-    });
+    for (const c of [0, 2, 4, 6]) {
+      const [a, b] = [rigs[c]?.current, rigs[c + 1]?.current];
+      const own = pairIn(set, c, c + 1);
+      if (a && b) applyBaked([a, b], own.pair, own.rest);
+    }
     rigs.forEach(({ current }, i) => {
       const shape = set.shapes[i];
-      if (current !== null && shape !== undefined) put(current, shape, bodies[i]);
+      const body = bodies[i];
+      if (current !== null && shape !== undefined) put(current, shape, body && plan ? { ...body, ...armsIn(plan, i, night.beat) } : body);
     });
-    if (dancing) four.forEach((d, k) => {
-      const [a, b] = pairOf(k).map((i) => rigs[i]?.current);
-      if (a && b) applyBaked([a, b], d.pair, armsAt(d, bakeOf(d.key), callAt(k, night.beat)));
-    });
+    for (const { pair, from } of plan?.stars ?? []) {
+      const [a, b] = [rigs[pair[0]]?.current, rigs[pair[1]]?.current];
+      const dance = pairIn(set, ...pair);
+      if (a && b) applyBaked([a, b], dance.pair, armsAt(dance, bakeOf(dance.key), (night.beat - from) / STAR));
+    }
   });
   return set.shapes.map((shape, i) => {
     const rig = rigs[i];
@@ -354,10 +344,11 @@ function CameraCrew({ half, at, cue }: { half: { x: number; z: number }; at: { x
 const waiting = (key: string) => { const a = theQuickFloor.answer(key); return a === undefined || a === "asked"; };
 
 /**
- * One clock for the whole floor. It holds at the top of a figure until every pair in it has been worked out. A square that
- * came in late starts at the top of a figure too, once it's standing and its own four pairs are ready.
+ * One clock for the whole floor. It dances the calls in the line, one straight after another, and waits where they are when
+ * there's nothing to dance, or when a Star Thru's still being worked out. A square that came in late starts once it's standing
+ * and everybody else is home.
  */
-function Caller({ nightRef, party, four, onHere, onDancing, onJoined, onCall, onSaying }: { nightRef: { current: Night }; party: Party; four: readonly (readonly Dance[])[]; onHere: () => void; onDancing: () => void; onJoined: () => void; onCall: (call: Call) => void; onSaying: (saying: string) => void }) {
+function Caller({ nightRef, party, onHere, onDancing, onJoined, onLine }: { nightRef: { current: Night }; party: Party; onHere: () => void; onDancing: () => void; onJoined: () => void; onLine: () => void }) {
   useFrame((_, frame) => {
     const night = nightRef.current;
     const delta = Math.min(frame, 0.1);
@@ -373,32 +364,41 @@ function Caller({ nightRef, party, four, onHere, onDancing, onJoined, onCall, on
     if (night.since === null || party.up === undefined) return;
     night.since += delta;
     const { squares, settled } = party.up;
-    // Nothing but a Star Thru has to be worked out ahead.
-    const held = (turn: 0 | 1, call: Call) => call === "star-thru" && four.some((ds, q) => (q < squares || night.joined.has(q)) && ds.some((d, k) => turnOf(k) === turn && waiting(d.key)));
+    const ready = (d: Danced) => party.sets.every((set, q) => (q >= squares && !night.joined.has(q)) || starsOf(set, night.stand, d).every(({ key }) => !waiting(key)));
+    /** The next call, if there's one and they're ready for it. */
+    const start = (beat: number) => {
+      const [next, ...rest] = night.line;
+      if (next === undefined || !ready(next)) return;
+      Object.assign(night, { call: next, line: rest, beat });
+      onLine();
+    };
     if (night.ease > 0) {
-      if (night.since < settled + BREATH || (night.ease === 1 && held(0, night.next))) return;
+      const [first] = night.line;
+      if (night.since < settled + BREATH || (night.ease === 1 && (first === undefined || !ready(first)))) return;
       night.ease = Math.max(0, night.ease - delta / CALM);
-      if (night.ease === 0) { night.call = night.next; onCall(night.call); onDancing(); }
+      if (night.ease === 0) onDancing();
       return;
     }
-    const next = night.beat + (delta * DEFAULT_BPM) / 60;
-    const { round, home } = LENGTHS[night.call];
-    const top = Math.ceil(night.beat / home) * home;
-    let past = 0;
-    if (next >= top) {
-      const again = top % round === 0;
-      // A new call waits for the heads and the sides to have had theirs, but not for a whole run each.
-      const change = night.call !== night.next && (again || night.call === "run");
-      if (held(again || change ? 0 : 1, change ? night.next : night.call)) { night.beat = top; return; }
-      if (change) { night.call = night.next; past = top; onCall(night.call); }
-      for (const late of party.late) for (const q of late.squares) {
-        if (night.joined.has(q) || readyFor(party, q, night.clock) < CALM || four[q]?.some((d) => waiting(d.key)) !== false) continue;
+    if (night.call !== null) {
+      const beats = beatsOf(night.stand, night.call);
+      night.beat += (delta * DEFAULT_BPM) / 60;
+      if (night.beat < beats) return;
+      const over = night.beat - beats;
+      Object.assign(night, { stand: night.call.after, call: null, beat: 0 });
+      join();
+      start(over);
+      onLine();
+      return;
+    }
+    join();
+    start(0);
+    function join() {
+      if (isHome(night.stand)) for (const late of party.late) for (const q of late.squares) {
+        if (night.joined.has(q) || readyFor(party, q, night.clock) < CALM) continue;
         night.joined.add(q);
         onJoined();
       }
     }
-    night.beat = (next - past) % round;
-    onSaying(sayingOf(night.call, night.beat));
   });
   return null;
 }
@@ -412,25 +412,34 @@ export function SquaresScene() {
   const [dial, setDial] = useState<number>(AISLE.start);
   const [cue, setCue] = useState(0);
   const [dancingLate, setDancingLate] = useState(0);
-  /** What they're dancing, and what's called next. */
-  const [call, setCall] = useState<Call>("star-thru");
-  const [next, setNext] = useState<Call>("star-thru");
-  const [saying, setSaying] = useState("");
+  /** Where they stand, what they're dancing, and what's still to come: the night's own, copied here whenever it changes. */
+  const [{ stand, call, line }, setLine] = useState<Pick<Night, "stand" | "call" | "line">>(startOf);
+  const [who, setWho] = useState<Whose>("heads");
   const nightRef = useRef<Night>(startOf());
   const count = party.sets.length;
   const calling = stage === "squaring" || stage === "dancing";
-  const four = useMemo(() => party.sets.map(dances), [party.sets]);
+  const showLine = () => { const { stand, call, line } = nightRef.current; setLine({ stand, call, line }); };
+  const all = call === null ? line : [call, ...line];
+  /** Where they'll be when they've danced everything that's been called, and what fits there. */
+  const then = after(stand, all);
+  const fits = useMemo(() => offers(then), [then]);
+  const whos = [...new Set(fits.map(({ call }) => call.who))];
+  // The last people picked, if there's anything for them here.
+  const to = whos.includes(who) ? who : whos.includes("all") ? "all" : whos[0];
+  const add = (more: readonly Danced[]) => { nightRef.current.line = [...nightRef.current.line, ...more]; showLine(); };
 
   /** Off the floor and chatting, with this many squares and this much room between them; anyone who has to move does. */
   const gather = (n: number, aisle: number) => {
     const next = gathered(party, nightRef.current, n, aisle);
-    nightRef.current = { ...startOf(), clock: nightRef.current.clock, next: nightRef.current.next, arriving: next.change === undefined ? null : 0 };
+    nightRef.current = { ...startOf(), clock: nightRef.current.clock, arriving: next.change === undefined ? null : 0 };
+    showLine();
     setParty(next);
     setStage(next.change === undefined ? "chatting" : "arriving");
     setDancingLate(0);
   };
   const arrive = (n: number, first: number) => {
-    nightRef.current = { ...startOf(), next: nightRef.current.next };
+    nightRef.current = startOf();
+    showLine();
     setParty(newParty(n, first, dial));
     setStage("arriving");
     setDancingLate(0);
@@ -457,11 +466,14 @@ export function SquaresScene() {
     const id = setTimeout(() => { respace(); }, 250);
     return () => { clearTimeout(id); };
   }, [dial]);
-  useEffect(() => {
-    // The heads dance first, so theirs are worked out first.
-    for (const turn of [0, 1]) for (const ds of four) ds.forEach((d, k) => { if (turnOf(k) === turn) theQuickFloor.ask(d.pair); });
-  }, [four]);
-  const left = useSyncExternalStore(theQuickFloor.subscribe, () => four.flat().filter((d) => waiting(d.key)).length);
+  // Every Star Thru there's a chance of next, the ones that have been called first.
+  const pairs = useMemo(() => {
+    const coming = [...(call === null ? [] : [call]), ...line].map((d, i, them) => [them[i - 1]?.after ?? stand, d] as const);
+    const maybe = fits.filter((d) => d.call.call === "star-thru").map((d) => [then, d] as const);
+    return [...new Map([...coming, ...maybe].flatMap(([from, d]) => (d.call.call === "star-thru" ? party.sets.flatMap((set) => starsOf(set, from, d)) : [])).map((d) => [d.key, d])).values()];
+  }, [party.sets, stand, call, line, fits, then]);
+  useEffect(() => { for (const d of pairs) theQuickFloor.ask(d.pair); }, [pairs]);
+  const left = useSyncExternalStore(theQuickFloor.subscribe, () => pairs.filter((d) => waiting(d.key)).length);
 
   // The middle of the squares, from the corner of the hall, which is where the hall is drawn from.
   const { half, middle } = useMemo(() => ({ half: halfFloor(party.floor), middle: { x: -party.corner.x, z: -party.corner.z } }), [party.floor, party.corner]);
@@ -470,7 +482,7 @@ export function SquaresScene() {
   const why = party.change?.why;
   const doing = stage === "arriving" ? (why === "fewer" ? "Some are heading home" : why === "over" ? "Taking a break" : "People are arriving")
     : stage === "chatting" ? `${String(count * 8)} dancers and ${String(party.watchers.length)} watching`
-    : `${stage === "squaring" ? `Squaring up for ${nameOf(next)}` : `${saying === "" ? nameOf(call) : saying}${next === call ? "" : `, then ${nameOf(next)}`}`}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
+    : `${stage === "squaring" ? "Squaring up" : call !== null ? saying(call.call) : line.length > 0 ? "Getting ready" : isHome(stand) ? "Home, waiting for a call" : "Waiting for a call"}${line.length > 0 ? `, then ${line.map((d) => saying(d.call)).join(", ")}` : ""}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
 
   return (
     <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: "#e8e8e4" }}>
@@ -486,7 +498,7 @@ export function SquaresScene() {
           <gridHelper args={[FLOOR, 80, "#d6d6d0", "#d6d6d0"]} position={[-FLOOR / 2, 0, FLOOR / 2]} />
           <Walls />
           <CameraCrew half={half} at={middle} cue={cue} />
-          <Caller nightRef={nightRef} party={party} four={four} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onCall={setCall} onSaying={setSaying} />
+          <Caller nightRef={nightRef} party={party} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} />
           {party.sets.map((set, i) => <Square key={`${String(party.first)}-${String(i)}`} set={set} square={i} party={party} nightRef={nightRef} />)}
           {party.watchers.map((shape, i) => <Person key={`${String(party.first)}-w${String(i)}`} shape={shape} color={WATCHERS_WEAR[i % WATCHERS_WEAR.length]} at={() => bodyAt(party, nightRef.current, { watcher: i })} />)}
           {stage === "arriving" && party.change?.leaving.map(({ shape, who }, k) => {
@@ -496,9 +508,9 @@ export function SquaresScene() {
         </Canvas>
       </div>
       <div className="r2p">
-        <p role="status" style={{ margin: 0 }}>
+        <p role="status" style={{ margin: 0, ...(calling ? { minHeight: "2.6em" } : {}) }}>
           {doing}
-          {left > 0 ? `. Working out ${String(left)} of ${String(count * 4)} pairs…` : ". Every pair is ready."}
+          {left > 0 ? `. Working out ${String(left)} of ${String(pairs.length)} Star Thrus…` : "."}
         </p>
         {settings && (
           <div role="group" aria-label="Settings" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -511,13 +523,25 @@ export function SquaresScene() {
           </div>
         )}
         {calling && (
-          <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {CALLS.map((c) => <button key={c.call} aria-pressed={next === c.call} style={{ flex: c.name.length, minHeight: 44, ...(next === c.call ? { background: "#1c2530", color: "#fff" } : {}) }} onClick={() => { nightRef.current.next = c.call; setNext(c.call); }}>{c.name}</button>)}
-          </div>
+          <>
+            {/* Always there, and room for two rows of calls, so that the picture stays the size it is. */}
+            {whos.length > 0 && (
+              <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
+                {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: 1, minHeight: 44, ...(to === w ? { background: "#1c2530", color: "#fff" } : {}) }} onClick={() => { setWho(w); }}>{WHO[w]}</button>)}
+              </div>
+            )}
+            <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, minHeight: 94 }}>
+              {fits.filter((d) => d.call.who === to).map((d) => <button key={saying(d.call)} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 7px", fontSize: 13, whiteSpace: "nowrap" }} onClick={() => { add([d]); }}>{callName(d.call)}</button>)}
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+              <button disabled={line.length === 0} style={{ flex: 1, minHeight: 44 }} onClick={() => { nightRef.current.line = nightRef.current.line.slice(0, -1); showLine(); }}>Take back</button>
+              <button disabled={isHome(then)} style={{ flex: 1, minHeight: 44 }} onClick={() => { add(homeward(then)); }}>Take them home</button>
+            </div>
+          </>
         )}
         <div role="group" aria-label="Squares" style={{ display: "flex", gap: 6 }}>
           {SIZES.map((n) => <button key={n} aria-label={`${String(n)} ${n === 1 ? "square" : "squares"}`} aria-pressed={count === n} disabled={calling && n < count} style={{ flex: 1, ...(count === n ? { background: "#1c2530", color: "#fff" } : {}) }} onClick={() => { setNumber(n); }}>{n}</button>)}
-          <button aria-expanded={settings} style={{ flex: 1.7 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>
+          <button aria-expanded={settings} style={{ flex: "1.7 0 auto", paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           {stage === "arriving"

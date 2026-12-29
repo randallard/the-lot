@@ -199,8 +199,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       square-one:
-        specifier: github:randallard/square-one#v0.11.0
-        version: https://codeload.github.com/randallard/square-one/tar.gz/f11da07ddb94f31ba3d7c444b7da781977aacf0c
+        specifier: github:randallard/square-one#v0.12.0
+        version: https://codeload.github.com/randallard/square-one/tar.gz/8e774b7c822479f6fc749896420d78adf14f58b8
       three:
         specifier: 0.187.0
         version: 0.187.0
@@ -2031,10 +2031,10 @@ packages:
   spdx-satisfies@6.0.1:
     resolution: {integrity: sha512-j1+sFBqFNeTp6E0PP7EFGMguo63B0IY4kkK0YQ4RnFwGQ8/+mIctCZQmHc0swRN04WUpq3gfzP/pWp4EsCNnRQ==}
 
-  square-one@https://codeload.github.com/randallard/square-one/tar.gz/f11da07ddb94f31ba3d7c444b7da781977aacf0c:
-    resolution: {gitHosted: true, integrity: sha512-O7zep272/8+sSUpKM1Du6P0udjumOsWtjDJEReq12QiyOXhlYqtKq5ACtK3Rh6HSV7v+Y3hzSTQtIqX4J0G3ug==, tarball: https://codeload.github.com/randallard/square-one/tar.gz/f11da07ddb94f31ba3d7c444b7da781977aacf0c}
-    version: 0.11.0
-    engines: {node: '>=24'}
+  square-one@https://codeload.github.com/randallard/square-one/tar.gz/8e774b7c822479f6fc749896420d78adf14f58b8:
+    resolution: {gitHosted: true, integrity: sha512-nH9N+KVGufC0Hqd73et6c7BYolbrbCYprIUEjKq5/zUlxELuXSd3nYmnifxQ038ksvs/mHsI1mqvoRbDoSPvzw==, tarball: https://codeload.github.com/randallard/square-one/tar.gz/8e774b7c822479f6fc749896420d78adf14f58b8}
+    version: 0.12.0
+    engines: {node: '>=26.0.0'}
 
   ssri@13.0.1:
     resolution: {integrity: sha512-QUiRf1+u9wPTL/76GTYlKttDEBWV1ga9ZXW8BG6kfdeyyM8LGPix9gROyg9V2+P0xNyF3X2Go526xKFdMZrHSQ==}
@@ -4161,7 +4161,7 @@ snapshots:
       spdx-expression-parse: 3.0.1
       spdx-ranges: 2.1.1
 
-  square-one@https://codeload.github.com/randallard/square-one/tar.gz/f11da07ddb94f31ba3d7c444b7da781977aacf0c: {}
+  square-one@https://codeload.github.com/randallard/square-one/tar.gz/8e774b7c822479f6fc749896420d78adf14f58b8: {}
 
   ssri@13.0.1:
     dependencies:

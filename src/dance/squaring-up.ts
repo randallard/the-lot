@@ -14,7 +14,7 @@ import { rng } from "./body-sample";
 import { seenAt } from "./floor-camera";
 import { coupleGets, handshake, hug, HUG, HUG_SKEW, SHAKE, styleOf, type Handshake, type Hug } from "./greeting";
 import { own, WAVE } from "./idle";
-import { spotAt, type Spot, type SquareSet } from "./square-set";
+import { homeOf, type Spot, type SquareSet } from "./square-set";
 import { nth, routes, step, STEP, TURN, walkAt, wrap, type Walk } from "./walking";
 
 /** Nobody walks for longer than this; anyone still on the way is put in their place. */
@@ -191,7 +191,7 @@ export function gathering(floor: Floor, watchers: readonly CharacterBodyShape[],
 }
 
 /** Where every dancer stands in their square. */
-export const homesOf = (floor: Pick<Floor, "sets" | "places">): Spot[] => floor.sets.flatMap((s, k) => s.shapes.map((_, i): Spot => { const p = spotAt(s, i, 0); const at = nth(floor.places, k); return { x: p.x + at.x, z: p.z + at.z, yaw: p.yaw }; }));
+export const homesOf = (floor: Pick<Floor, "sets" | "places">): Spot[] => floor.sets.flatMap((s, k) => s.shapes.map((_, i): Spot => { const p = homeOf(s, i); const at = nth(floor.places, k); return { x: p.x + at.x, z: p.z + at.z, yaw: p.yaw }; }));
 
 /** The nearest any two of these get, middle to middle (m). */
 export function roomBetween(shapes: readonly CharacterBodyShape[]): number[][] {
