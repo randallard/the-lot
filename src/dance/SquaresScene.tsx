@@ -511,6 +511,9 @@ export function SquaresScene() {
     if (!miked) return;
     return () => { mic(false); };
   }, [miked, mic]);
+  // Refused, or left while the phone was still asking, it never opened, so there's nothing to close.
+  const { note } = voice.session;
+  useEffect(() => { if (note?.kind === "trouble" || !calling) mic(false); }, [note, calling, mic]);
   const startTeaching = () => { mic(true); voice.stop(); setSettings(false); setTeaching(true); };
   const { stop: hush } = voice;
   useEffect(() => { if (!calling) hush(); }, [calling, hush]);
