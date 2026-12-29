@@ -11,7 +11,7 @@ const FIGURES = ["veer", "lead", "couples-trade", "wheel-in", "zoom", "slide", "
 export type InCouples = (typeof FIGURES)[number];
 export const inCouples = (figure: CallStep["figure"]): figure is InCouples => FIGURES.some((f) => f === figure);
 /** The ones they do with inside hands joined. */
-export const HAND_IN_HAND: ReadonlySet<CallStep["figure"]> = new Set<CallStep["figure"]>(["veer", "lead", "couples-trade", "wheel-in", "wheel-around", "sweep", "go"]);
+export const HAND_IN_HAND: ReadonlySet<CallStep["figure"]> = new Set<CallStep["figure"]>(["veer", "lead", "couples-trade", "wheel-in", "wheel-around", "sweep", "go", "couples-hinge", "cast-couple"]);
 
 const ease = (u: number) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;

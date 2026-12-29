@@ -86,8 +86,17 @@ const SQUARES: ReadonlySet<FormationId> = new Set<FormationId>(["squared-set", "
 const COLUMN_GAP = 1.45;
 const IN_LINE: ReadonlySet<FormationId> = new Set<FormationId>(["rh-parallel-waves", "lh-parallel-waves", "rh-two-faced-lines", "lh-two-faced-lines"]);
 
+export const TIDAL: ReadonlySet<FormationId> = new Set<FormationId>(["rh-tidal-wave", "lh-tidal-wave", "rh-tidal-two-faced-line", "lh-tidal-two-faced-line"]);
 export const TAGS: ReadonlySet<FormationId> = new Set<FormationId>(["rh-quarter-tag", "lh-quarter-tag", "rh-three-quarter-tag", "lh-three-quarter-tag"]);
 
+/** As near as they stand hand in hand in a tidal line, which is a little nearer than in a wave of four. */
+const TIDAL_ARMS = 1.05;
+/** How far along a tidal line somebody at `place` on the grid (-7 to 7) stands from the middle of it (m). */
+function tidalAlong(s: SquareSet, at: Placements, place: number): number {
+  const order = [...DANCERS.keys()].sort((a, b) => { const [p, q] = [at[nth(DANCERS, a)], at[nth(DANCERS, b)]]; return p.x + p.y - q.x - q.y; });
+  const from = order.reduce<number[]>((so, d, i) => [...so, i === 0 ? 0 : nth(so, i - 1) + Math.max(TIDAL_ARMS, nth(nth(s.need, nth(order, i - 1)), d) + AIR)], []);
+  return nth(from, (place + 7) / 2) - nth(from, 7) / 2;
+}
 /** Where dancer `d` stands in this formation: couples at home hand in hand, everyone round the ring, or in their place in the lines. */
 export function standing(s: SquareSet, at: Placements, formation: FormationId, d: number): Spot {
   const key = nth(DANCERS, d);
@@ -107,6 +116,11 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
     const alongX = DANCERS.some((k) => Math.abs(at[k].x) === 3);
     const [x, z] = alongX ? [COLUMN_GAP * p.x, -p.y] : [p.x, -COLUMN_GAP * p.y];
     return { x: x * s.near, z: z * s.near, yaw: yawOf(p) };
+  }
+  if (TIDAL.has(formation)) {
+    // All eight shoulder to shoulder in one line, each two as near as they can be: it's the widest thing they stand in, and there's another square past the end.
+    const along = tidalAlong(s, at, p.x + p.y);
+    return { x: p.y === 0 ? along : 0, z: p.y === 0 ? 0 : -along, yaw: yawOf(p) };
   }
   // The wave across the middle is as close as any other, and the couples outside it are where they'd be anyway.
   if (TAGS.has(formation) && (p.x === 0 || p.y === 0)) return { x: p.x * s.near, z: -p.y * s.near, yaw: yawOf(p) };

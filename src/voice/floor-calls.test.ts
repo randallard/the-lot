@@ -84,6 +84,17 @@ describe("hearForFloor", () => {
     }
     for (const [said, call] of [["four ladies chain", "Four Ladies Chain"], ["heads ladies chain", "Heads Ladies Chain"], ["sides two ladies chain", "Sides Ladies Chain"]] as const) expect(names(take(said).taken), said).toEqual([call]);
   });
+  it("hears the calls from waves and lines", () => {
+    const boysOut = after("heads square thru four step to a wave");
+    for (const [said, calls] of [
+      ["hinge", ["Hinge"]], ["single hinge", ["Hinge"]], ["ends fold", ["Ends Fold"]], ["boys fold", ["Boys Fold"]], ["centers cross run", ["Centers Cross Run"]], ["centers cross fold", ["Centers Cross Fold"]], ["cast off three quarters", ["Cast Off 3/4"]], ["cast off 3 quarters", ["Cast Off 3/4"]],
+    ] as const) expect(names(take(said, said === "boys fold" ? after("heads square thru four swing thru swing thru") : boysOut).taken), said).toEqual(calls);
+    expect(names(take("swing thru swing thru recycle", boysOut).taken)).toEqual(["Swing Thru", "Swing Thru", "Recycle"]);
+    expect(names(take("swing thru spin the top right and left thru", boysOut).taken)).toEqual(["Swing Thru", "Spin the Top", "Right and Left Thru"]);
+    expect(names(take("veer left couples hinge", after("heads square thru four")).taken)).toEqual(["Veer Left", "Couples Hinge"]);
+    expect(names(take("centers in cast off three quarters", after("heads star thru double pass thru")).taken)).toEqual(["Centers In", "Cast Off 3/4"]);
+    expect(names(take("scoot back", after("heads square thru four touch a quarter")).taken)).toEqual(["Scoot Back"]);
+  });
   it("takes a Sweep a Quarter only straight after a call that's still turning", () => {
     expect(names(take("heads flutter wheel sweep a quarter").taken)).toEqual(["Heads Flutterwheel", "Heads Sweep a Quarter"]);
     expect(names(take("sweep a quarter more", after("heads reverse flutterwheel")).taken)).toEqual(["Heads Sweep a Quarter"]);

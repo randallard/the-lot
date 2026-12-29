@@ -6,6 +6,7 @@ import { samplePair } from "./body-sample";
 import { beatsOf, called, drawn, saying, STAR, toss, type Called } from "./called";
 import { joinedIn, standingHands } from "./joined";
 import { armPoints, bodyOf, fromDials, wornBody } from "./whole-move";
+import { newParty } from "./party";
 import { homeOf, squareOf, standing, type SquareSet } from "./square-set";
 
 const need = <T>(x: T | null | undefined): T => { if (x === undefined || x === null) throw new Error("missing"); return x; };
@@ -266,9 +267,16 @@ describe("any call after any other", () => {
     [W("heads", "pass-thru"), W("heads", "cloverleaf")], [W("heads", "pass-thru"), W("heads", "courtesy-turn")], [W("heads", "pass-thru"), W("heads", "reverse-wheel-around")], [STAR_IN, A("double-pass-thru"), A("cloverleaf")],
     [STAR_IN, A("double-pass-thru"), { call: "first-couple-go-left", who: "all", way: "left" }], [EIGHT_CHAIN, C("split-two"), W("outsides", "separate", 1)], [EIGHT_CHAIN, A("swing-thru"), W("boys", "run"), A("chain-down-the-line")],
   ];
+  const WAVE = [EIGHT_CHAIN, A("ocean-wave")] as const;
+  /** From waves, lines and columns: in and out of one line of eight, and round to face back. */
+  const LINED: readonly (readonly SquareCall[])[] = [
+    [...WAVE, A("single-hinge"), A("scoot-back")], [EIGHT_CHAIN, A("star-thru"), A("touch-a-quarter"), A("single-hinge"), A("single-hinge")], [...WAVE, A("spin-the-top"), A("pass-thru"), A("cast-off-three-quarters")],
+    [...WAVE, A("swing-thru"), A("spin-the-top"), A("right-and-left-thru")], [...WAVE, A("swing-thru"), A("swing-thru"), A("recycle")], [EIGHT_CHAIN, A("veer-left"), A("couples-hinge"), A("couples-hinge")], [...WAVE, A("cast-off-three-quarters")],
+    [...WAVE, W("outsides", "fold")], [...WAVE, C("fold")], [...WAVE, C("cross-fold")], [...WAVE, W("outsides", "cross-fold")], [...WAVE, C("cross-run")], [EIGHT_CHAIN, A("left-swing-thru"), C("scoot-back")], [STAR_IN, A("double-pass-thru"), A("centers-in"), W("outsides", "cross-fold")],
+  ];
   it("has room for everybody in every call from couples, with nobody running and no hand jumping", { timeout: 60000 }, () => {
     const wrong: string[] = [];
-    for (const s of lots.slice(0, 8)) for (const calls of [...COUPLES, ...TURNING]) for (const { c, d, name } of run(s, ...calls)) {
+    for (const s of lots.slice(0, 8)) for (const calls of [...COUPLES, ...TURNING, ...LINED]) for (const { c, d, name } of run(s, ...calls)) {
       // Room is counted with three centimeters to spare.
       if (c.short > (d.call.call === "ladies-chain" ? 0.06 : 0.02)) wrong.push(`${name}: ${c.short.toFixed(2)} short`);
       expect(c.beats % 1 === 0 || d.steps.some(({ figure }) => figure === "star-thru"), name).toBe(true);
@@ -376,6 +384,29 @@ describe("any call after any other", () => {
     for (let k = 0; k < 40; k++) { const d = need(dance(SQUARED_SET, A("california-twirl"))); toss(d, 0.013 + k / 41); const c = called(need(lots[0]), SQUARED_SET, d); if ([0, 1, 2, 3, 4, 5, 6, 7].some((i) => c.grow(i, 2) !== 0)) kept++; else went++; }
     expect(kept).toBeGreaterThan(5);
     expect(went).toBeGreaterThan(0);
+  });
+
+  it("stands eight shoulder to shoulder in a tidal wave, hands up all along it, and squares 3.8 m apart don't touch in one", () => {
+    const tidal = [...WAVE, A("spin-the-top")].reduce<Placements>((at, call) => need(dance(at, call)).after, SQUARED_SET);
+    for (const s of lots) {
+      const spots = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => standing(s, tidal, "rh-tidal-wave", d)).sort((a, b) => a.x + a.z - b.x - b.z);
+      for (let i = 1; i < 8; i++) expect(Math.hypot(need(spots[i]).x - need(spots[i - 1]).x, need(spots[i]).z - need(spots[i - 1]).z)).toBeLessThan(2 * s.near + 1e-6);
+      expect(joinedIn(s, tidal)).toHaveLength(7);
+    }
+    for (let k = 0; k < 6; k++) {
+      const { floor } = newParty(2, 9000 + 40 * k, 3.8);
+      const all = floor.sets.map((s, q) => s.shapes.map((shape, d) => { const p = standing(s, tidal, "rh-tidal-wave", d); return { x: p.x + need(floor.places[q]).x, z: p.z + need(floor.places[q]).z, shape }; }));
+      for (const a of need(all[0])) for (const b of need(all[1])) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(lateralClearance(rigidParts(a.shape), rigidParts(b.shape)));
+    }
+  });
+
+  it("meets by the right in the middle of a Scoot Back, and everybody's back in a wave", () => {
+    for (const s of lots) {
+      const { c, d } = need(run(s, ...WAVE, A("single-hinge"), A("scoot-back")).at(-1));
+      const ins = need(d.steps[0]).pairs.flat().map((k) => DANCERS.indexOf(k));
+      for (let i = 0; i < 8; i++) expect(turnedBy(c, i)).toBe(-180);
+      for (const i of ins) expect(need(c.uses[i]).some((u) => u.side === 1 && u.from < 3 && u.to > 3 && u.from > 0.5)).toBe(true);
+    }
   });
 
   it("does two things at once: in a Trade By the ones facing out turn round while the others go straight by", () => {

@@ -6,6 +6,7 @@ const FORMATION: Readonly<Partial<Record<FormationId, string>>> = {
   "eight-chain-thru": "Eight chain thru", "trade-by": "Trade by", "double-pass-thru": "Double pass thru", "completed-double-pass-thru": "Completed double pass thru",
   "facing-lines": "Facing lines", "lines-facing-out": "Lines facing out", "rh-parallel-waves": "Right-hand waves", "lh-parallel-waves": "Left-hand waves",
   "rh-two-faced-lines": "Right-hand two-faced lines", "lh-two-faced-lines": "Left-hand two-faced lines", "rh-columns": "Right-hand columns", "lh-columns": "Left-hand columns",
+  "rh-tidal-wave": "Right-hand tidal wave", "lh-tidal-wave": "Left-hand tidal wave", "rh-tidal-two-faced-line": "Right-hand tidal line", "lh-tidal-two-faced-line": "Left-hand tidal line",
   "rh-quarter-tag": "Right-hand quarter tag", "lh-quarter-tag": "Left-hand quarter tag", "rh-three-quarter-tag": "Right-hand three-quarter tag", "lh-three-quarter-tag": "Left-hand three-quarter tag",
 };
 const ARRANGEMENT: Readonly<Record<ArrangementId, string>> = {
@@ -37,6 +38,10 @@ const ARRANGEMENT: Readonly<Record<ArrangementId, string>> = {
   "wave-boys-on-ends-outsides-half-sashayed": "Boys on wave ends, sashayed outside",
   "wave-girls-on-ends-outsides-normal": "Girls on wave ends, normal outside",
   "wave-girls-on-ends-outsides-half-sashayed": "Girls on wave ends, sashayed outside",
+  "boys-in-center-four": "Boys in the center four",
+  "girls-in-center-four": "Girls in the center four",
+  "boys-nearer-center": "Boys nearer the middle of each two",
+  "girls-nearer-center": "Girls nearer the middle of each two",
   alternating: "Boys and girls by turns",
 };
 const WITH: Readonly<Record<RelationshipId, string>> = { partner: "partner", corner: "corner", opposite: "opposite", "right-hand": "right-hand girl" };

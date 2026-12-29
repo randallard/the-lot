@@ -12,8 +12,10 @@ import "./set-table.css";
 const PALE: ReadonlySet<number> = new Set([0, 1, 2, 3, 7]);
 
 export function Checkers({ set, colors }: { set: Placements; colors: readonly string[] }) {
+  // All eight in one line are twice as wide as anything else, so they're drawn half the size.
+  const wide = DANCERS.some((key) => Math.max(Math.abs(set[key].x), Math.abs(set[key].y)) > 3) ? 8.2 : 4.1;
   return (
-    <svg className="set-table-checkers" viewBox="-4.1 -4.1 8.2 8.2" aria-hidden="true">
+    <svg className="set-table-checkers" viewBox={[-wide, -wide, 2 * wide, 2 * wide].join(" ")} aria-hidden="true">
       {DANCERS.map((key, i) => {
         const { x, y, facing } = set[key];
         const color = colors[i % colors.length];

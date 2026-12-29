@@ -101,7 +101,7 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("left-turn-thru", "left turn thru", "mainstream"),
   c("eight-chain-thru", "eight chain thru", "mainstream", ["8 chain thru", "eight chain four", "8 chain 4"]),
   c("pass-to-the-center", "pass to the center", "mainstream"),
-  c("single-hinge", "single hinge", "mainstream"),
+  c("single-hinge", "single hinge", "mainstream", ["hinge"]),
   c("couples-hinge", "couples hinge", "mainstream"),
   c("centers-in", "centers in", "mainstream"),
   c("cast-off-three-quarters", "cast off three quarters", "mainstream", ["cast off 3/4", "cast off three quarter"]),

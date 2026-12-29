@@ -91,6 +91,9 @@ export function gathering(floor: Floor, watchers: readonly CharacterBodyShape[],
   const [x, z] = [half.x + EDGE, half.z + EDGE];
   /** Watchers are there all night, so they stand clear of the squares and are placed first, nearest the wall. */
   const stays = (g: readonly number[]) => g.some((i) => i >= homes.length);
+  /** The ends of a tidal wave, eight in one line through the middle of a square, come out further than anything else they dance. */
+  const reach = Math.max(...floor.sets.map((s) => 7 * s.near + 0.1 + Math.max(...s.shapes.map((b) => Math.max(b.body.radius, b.head.radius)))));
+  const inLine = (at: { x: number; z: number }, size: number) => floor.places.some((p) => { const [a, b] = [Math.abs(at.x - p.x) - size, Math.abs(at.z - p.z) - size]; return Math.min(a, b) < 0.55 && Math.max(a, b) < reach; });
   const inTheWay = (at: { x: number; z: number }, size: number) => Math.abs(at.x) - size < half.x - 0.5 && Math.abs(at.z) - size < half.z - 0.5;
 
   // Groups that were there already stay as they are, unless the floor has changed under them.
@@ -153,8 +156,9 @@ export function gathering(floor: Floor, watchers: readonly CharacterBodyShape[],
       const elsewhere = r() < ELSEWHERE;
       let best = { cost: Infinity, x: 0, z: 0 };
       // Room to walk between two groups, or less if that's all there is; and farther from the wall, or toward the stage, last.
-      for (let tries = 0; tries < 4 && best.cost === Infinity; tries++) for (let k = 0; k < 90; k++) {
-        const back = elsewhere && r() < 0.5;
+      for (let tries = 0; tries < 4 && best.cost > (stays(g) && tries < 2 ? 15 : 1e6); tries++) for (let k = 0; k < 90; k++) {
+        // Along the back wall too for whoever's staying, if there's nowhere by the side that a line of eight doesn't come to.
+        const back = (elsewhere && r() < 0.5) || (stays(g) && tries === 1);
         const at = {
           x: back ? (2 * r() - 1) * x : elsewhere ? -x + 0.8 * r() : x - (stays(g) ? 0.8 : Math.min(2 * x, DEEP * (1 + tries / 2))) * r(),
           z: back ? -z + 0.8 * r() : -z + (z + half.z * (0.3 + 0.15 * tries)) * r(),
@@ -165,7 +169,8 @@ export function gathering(floor: Floor, watchers: readonly CharacterBodyShape[],
         }
         if (stays(g) && inTheWay(at, size)) continue;
         if (mids.some((m) => Math.hypot(m.x - at.x, m.z - at.z) < m.r + size + 0.6 - 0.18 * tries)) continue;
-        const cost = (elsewhere ? 0 : 0.5 * (x - at.x)) + 0.12 * Math.abs(at.z - near) + 1.6 * r();
+        // Past the end of a line of eight is the last place to stand all night, and better than out of sight.
+        const cost = (stays(g) && inLine(at, size) ? 20 : 0) + (elsewhere ? 0 : 0.5 * (x - at.x)) + 0.12 * Math.abs(at.z - near) + 1.6 * r();
         if (cost < best.cost) best = { cost, ...at };
       }
       const mid = { x: best.x, z: best.z };

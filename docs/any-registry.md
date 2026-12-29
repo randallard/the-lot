@@ -48,9 +48,9 @@ can replace is replaced instead. Like casts share a row; one-offs have their own
 | `src/overlay/useWheelGesture.ts`:77 | `handle as Capturable \| null \| undefined` | Widened only so the next line can check `typeof c?.setPointerCapture === "function"` before calling it. |
 | `src/services/fetch-pending-results.test.ts`:90 | `defined(deleteCall[1], "deleteCall[1]").body as string` | The code under test sends `body: JSON.stringify(...)`, so the mocked call's body is a string. |
 | `src/voice/web-speech.ts`:27 | `window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpe…` | Declares the speech-recognition constructors as optional properties of `window`; every use checks them for `undefined` first. |
-| `src/voice/floor-calls.ts`:212 | `(count ?? 4) as 1 \| 2 \| 3 \| 4` | The count comes from `COUNTS`, which only holds 1 to 4. |
-| `src/voice/floor-calls.ts`:213 | `(count ?? 1) as 1 \| 2 \| 3 \| 4` | How many a Separate goes around: from `COUNTS` too, or a 1. |
-| `src/dance/called.ts`:323, 734, 742 | `….map((k) => DANCERS.indexOf(k)) as [number, number]` | One of a step's pairs, which has two in it; `map` and `sort` keep the length. |
+| `src/voice/floor-calls.ts`:213 | `(count ?? 4) as 1 \| 2 \| 3 \| 4` | The count comes from `COUNTS`, which only holds 1 to 4. |
+| `src/voice/floor-calls.ts`:214 | `(count ?? 1) as 1 \| 2 \| 3 \| 4` | How many a Separate goes around: from `COUNTS` too, or a 1. |
+| `src/dance/called.ts`:336, 789, 797 | `….map((k) => DANCERS.indexOf(k)) as [number, number]` | One of a step's pairs, which has two in it; `map` and `sort` keep the length. |
 | `src/voice/chain.ts`:98 | `out[j] as T` | A Fisher–Yates swap: `i` runs from `length - 1` down to 1 and `j` is in `[0, i]`, so both elements exist. |
 | `src/voice/chain.ts`:98 | `out[i] as T` | A Fisher–Yates swap: `i` runs from `length - 1` down to 1 and `j` is in `[0, i]`, so both elements exist. |
 | `src/voice/sound-alike.ts`:210 | `best.s.call.id as ApplicationCallId` | The candidates are built from `STANDARD_APPLICATIONS` entries, so the id is an `ApplicationCallId`. |

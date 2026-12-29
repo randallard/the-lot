@@ -46,6 +46,7 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "lead-right", "lead-left", "veer-left", "veer-right", "dive-thru", "box-the-gnat", "half-sashay", "rollaway", "u-turn-back",
   "courtesy-turn", "ladies-chain", "chain-down-the-line", "flutterwheel", "reverse-flutterwheel", "sweep-a-quarter", "wheel-around", "reverse-wheel-around", "first-couple-go-left",
   "circle-to-a-line", "cloverleaf", "separate", "split-two",
+  "single-hinge", "couples-hinge", "scoot-back", "recycle", "spin-the-top", "cast-off-three-quarters", "fold", "cross-fold", "cross-run", "centers-in",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -81,7 +82,7 @@ export const whoAt = (said: readonly string[], i: number): { readonly who: Who; 
 };
 
 /** Calls the vocabulary spells with somebody in front ("boys run"): here, who is heard on its own. */
-const DIRECTED = new Set(["run", "trade", "circulate", "fold", "cross-run", "zoom"]);
+const DIRECTED = new Set(["run", "trade", "circulate", "fold", "cross-fold", "cross-run", "zoom"]);
 const SPELLINGS: readonly Spelling[] = (() => {
   const seen = new Set<string>();
   return VOICE_CALLS.flatMap((call) => [call.say, ...call.heard, ...(call.id === "circulate" ? ["circulate", "circulated"] : [])].flatMap((s): readonly Spelling[] => {
