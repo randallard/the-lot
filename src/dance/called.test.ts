@@ -106,8 +106,63 @@ describe("any call after any other", () => {
     }
   });
 
+  const WAVES: readonly SquareCall[] = [{ call: "square-thru", who: "heads" }, { call: "swing-thru", who: "all" }, { call: "run", who: "boys" }, { call: "bend-the-line", who: "all" }, { call: "touch-a-quarter", who: "all" }, { call: "run", who: "girls" }];
+  const lots = Array.from({ length: 16 }, (_, i) => squareOf([0, 1, 2, 3].flatMap((c) => samplePair(9500 + 4 * i + c).shapes)));
+  const turnedBy = (c: Called, d: number) => { let by = 0; for (let b = 0; b < c.beats; b += 0.05) { const t = c.spot(d, b + 0.05).yaw - c.spot(d, b).yaw; by += Math.atan2(Math.sin(t), Math.cos(t)); } return Math.round((by * 180) / Math.PI) + 0; };
+
+  it("has room for whoever they are in every way in and out of a wave", () => {
+    for (const s of lots) for (const steps of [run(s, ...WAVES), run(s, ...WAVES.slice(0, 3), { call: "wheel-and-deal", who: "all" }), run(s, ...WAVES.slice(0, 1), { call: "touch-a-quarter", who: "all" }, { call: "swing-thru", who: "all" }, { call: "trade", who: "centers" })])
+      for (const { c, name } of steps) {
+        expect(c.short, name).toBeLessThan(0.01);
+        // Near enough where they'd be anyway: nobody's sent running to make room.
+        expect(c.open, name).toBeLessThan(0.8);
+      }
+  });
+
+  it("swings by the right to the right, then the centers by the left to the left", () => {
+    for (const s of lots) {
+      const { c } = need(run(s, ...WAVES)[1]);
+      // Half and half again for the two in the middle after the first turn; the ends turn once.
+      const turns = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => turnedBy(c, d)).sort((a, b) => a - b);
+      expect(turns).toEqual([-180, -180, -180, -180, 0, 0, 0, 0]);
+      expect(c.beats).toBe(8);
+      // Right hands first, from the step to the wave, and left only for the centers.
+      expect(c.uses.map((u) => u[0]?.side)).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
+      expect(c.uses.filter((u) => u.length === 2 && u[1]?.side === 0)).toHaveLength(4);
+    }
+  });
+
+  it("runs him round in front of himself while she steps across, facing the way she was", () => {
+    for (const s of lots) {
+      const { c } = need(run(s, ...WAVES)[2]);
+      for (const b of [0, 2, 4, 6]) {
+        expect(Math.abs(turnedBy(c, b))).toBe(180);
+        const [p, m] = [c.spot(b, 0), c.spot(b, c.beats / 2)];
+        expect((m.x - p.x) * Math.sin(p.yaw) + (m.z - p.z) * Math.cos(p.yaw)).toBeGreaterThan(0.2);
+        expect(turnedBy(c, b + 1)).toBe(0);
+      }
+    }
+  });
+
+  it("keeps couples side by side, inside hands joined, as they bend a line and wheel out of one", () => {
+    for (const s of lots) for (const [steps, turn] of [[run(s, ...WAVES.slice(0, 4)), 90], [run(s, ...WAVES.slice(0, 3), { call: "wheel-and-deal", who: "all" }), 180]] as const) {
+      const { c, d } = need(steps[3]);
+      for (const [a, b] of need(d.steps[0]).pairs.map((p) => p.map((k) => ["1b", "1g", "2b", "2g", "3b", "3g", "4b", "4g"].indexOf(k)))) {
+        const [i, j] = [need(a), need(b)];
+        expect(Math.abs(turnedBy(c, i))).toBe(turn);
+        for (let beat = 0; beat <= c.beats; beat += 0.25) {
+          const [p, q] = [c.spot(i, beat), c.spot(j, beat)];
+          expect(Math.cos(p.yaw - q.yaw)).toBeCloseTo(1, 6);
+          expect(Math.abs((q.x - p.x) * Math.sin(p.yaw) + (q.z - p.z) * Math.cos(p.yaw))).toBeLessThan(0.01);
+        }
+        expect([c.uses[i]?.[0]?.side, c.uses[j]?.[0]?.side].sort()).toEqual([0, 1]);
+      }
+    }
+  });
+
   it("says a call the way a caller does", () => {
     expect(FULL.map(saying)).toEqual(["Heads Square Thru 4", "Allemande Left", "Right and Left Grand", "Promenade Home"]);
     expect(saying({ call: "pass-thru", who: "centers" })).toBe("Centers Pass Thru");
+    expect(WAVES.map(saying).slice(1)).toEqual(["Swing Thru", "Boys Run", "Bend the Line", "Touch a Quarter", "Girls Run"]);
   });
 });

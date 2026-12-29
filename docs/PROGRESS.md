@@ -6,16 +6,23 @@ _Last updated: 2026-12-28_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-28 (14) — any call after any other
+> ### ▶ PICK UP HERE — 2026-12-28 (15) — waves
 >
-> [`journal/2026-12-28-14-any-call-after-any-other.md`](journal/2026-12-28-14-any-call-after-any-other.md). On branch `call-from-anywhere`, in a PR on Ryan's yes, pinned to square-one `v0.12.0`: `#squares` offers only the
-> calls that fit, a tap adds one to the line, and each starts where the last one left everybody (`called.ts`, on square-one's `square.ts`). The promenade is in. `grand.ts`, `square-thru.ts` and `run.ts` are gone.
+> [`journal/2026-12-28-15-waves.md`](journal/2026-12-28-15-waves.md). On branch `waves`, in a PR on Ryan's yes, pinned to square-one `v0.13.0`: Step to a Wave, Touch a Quarter, Swing Thru, Run, Trade, Bend the Line, and Wheel and Deal on `#squares`
+> (`in-twos.ts`). The page follows the phone's light or dark setting. #63 (any call after any other) is merged.
 >
 > ⏳ **Next:**
 >
 > 1. Ryan's notes from dancing it on his phone, if any.
-> 2. Waves: Touch a Quarter and Swing Thru, in square-one first. Right and Left Thru's and California Twirl's arms for eight.
+> 2. Hands up while a wave waits. Right and Left Thru's and California Twirl's arms for eight. Circulate.
 > 3. The voice driving the line of calls, which the buttons do now.
+>
+> ---
+>
+> ### 2026-12-28 (14) — any call after any other
+>
+> [`journal/2026-12-28-14-any-call-after-any-other.md`](journal/2026-12-28-14-any-call-after-any-other.md). #63, merged, pinned to square-one `v0.12.0`: `#squares` offers only the
+> calls that fit, a tap adds one to the line, and each starts where the last one left everybody (`called.ts`, on square-one's `square.ts`). The promenade is in. `grand.ts`, `square-thru.ts` and `run.ts` are gone.
 >
 > ---
 >
