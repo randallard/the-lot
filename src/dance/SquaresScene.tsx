@@ -40,6 +40,9 @@ import { troubleSays } from "../voice/calling-words";
 import { TeachPanel } from "../voice/TeachPanel";
 import { useCalling } from "../voice/use-calling";
 import { forget, inUse, keep, loadVoices, saveVoices, type Voices } from "../voice/voice-profile";
+import { MusicSheet, Notes } from "./MusicSheet";
+import { startsAt, stepOn } from "./floor-music";
+import { useBand } from "./use-band";
 import "./review2-phone.css";
 import "./squares.css";
 
@@ -66,11 +69,11 @@ const homeward = (at: Placements): readonly Danced[] => wayHome(at, 12, offered)
 /** Where they'll be once everything in the line's been danced. */
 const after = (stand: Placements, line: readonly Danced[]): Placements => line.at(-1)?.after ?? stand;
 /** How much the dancers still have to do. */
-function floorNow({ stand, call, beat, line }: Night): Floor {
+function floorNow({ stand, call, beat, line, bpm }: Night): Floor {
   let [at, left] = [stand, call === null ? 0 : -beat];
   for (const d of call === null ? line : [call, ...line]) { left += beatsOf(at, d); at = d.after; }
   const idle = call === null && line.length === 0;
-  return { left: Math.max(0, left), waiting: line.length, idle, home: idle && isHome(stand), beat: 60 / DEFAULT_BPM };
+  return { left: Math.max(0, left), waiting: line.length, idle, home: idle && isHome(stand), beat: 60 / bpm };
 }
 /** Beats to raise the arms out of a hang, or drop them back. */
 const ARMS = 1;
@@ -80,9 +83,9 @@ const CALM = 0.3;
 const WATCHERS_WEAR = ["#d4a5c9", "#e6c84f", "#7fc4d9", "#9ccb6b", "#e08fa0", "#b79ae0", "#f0a868", "#6fb7a4"] as const;
 
 /** The clock, and the calls still to come. */
-interface Night extends Clock { line: readonly Danced[]; /** The call before, once it's been danced. */ last: Danced | null }
+interface Night extends Clock { line: readonly Danced[]; /** The call before, once it's been danced. */ last: Danced | null; /** How fast they dance (beats a minute), and the band's beat a frame ago, if it's playing. */ bpm: number; heard: number | null }
 type NightRef = { readonly current: Night };
-const startOf = (): Night => ({ clock: 0, arriving: 0, since: null, stand: SQUARED_SET, call: null, beat: 0, line: [], last: null, ease: 1, joined: new Set() });
+const startOf = (): Night => ({ clock: 0, arriving: 0, since: null, stand: SQUARED_SET, call: null, beat: 0, line: [], last: null, bpm: DEFAULT_BPM, heard: null, ease: 1, joined: new Set() });
 
 /** Somebody in the hall: where they are and what they're doing with themselves, or undefined if they aren't here. */
 function bodyAt(party: Party, night: Night, who: Who): { x: number; z: number; yaw: number; idle: Idle; hand: Record<string, number>; dancing: boolean } | undefined {
@@ -395,10 +398,13 @@ const waiting = (key: string) => { const a = theQuickFloor.answer(key); return a
  * there's nothing to dance, or when a Star Thru's still being worked out. A square that came in late starts once it's standing
  * and everybody else is home.
  */
-function Caller({ nightRef, party, onHere, onDancing, onJoined, onLine }: { nightRef: { current: Night }; party: Party; onHere: () => void; onDancing: () => void; onJoined: () => void; onLine: () => void }) {
+function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine }: { nightRef: { current: Night }; party: Party; /** The band's beat, or null if there's none playing. */ music: () => number | null; onHere: () => void; onDancing: () => void; onJoined: () => void; onLine: () => void }) {
   useFrame((_, frame) => {
     const night = nightRef.current;
     const delta = Math.min(frame, 0.1);
+    const heard = music();
+    const { by, past } = stepOn(heard, night.heard, delta, night.bpm);
+    night.heard = heard;
     if (night.arriving !== null) {
       const { long, lapse } = party.change?.moves ?? { long: 0, lapse: 0 };
       // Talk goes faster too, but not so fast it's a blur.
@@ -429,17 +435,19 @@ function Caller({ nightRef, party, onHere, onDancing, onJoined, onLine }: { nigh
     }
     if (night.call !== null) {
       const beats = beatsOf(night.stand, night.call);
-      night.beat += (delta * DEFAULT_BPM) / 60;
+      night.beat += by;
       if (night.beat < beats) return;
       const over = night.beat - beats;
       Object.assign(night, { stand: night.call.after, last: night.call, call: null, beat: 0 });
       join();
-      start(over);
+      // A Star Thru ends between two beats, and so may the call they were in when the band struck up. Then it's the next one.
+      const from = startsAt(heard, over, past);
+      if (from !== null) start(from);
       onLine();
       return;
     }
     join();
-    start(0);
+    if (past !== null) start(past);
     function join() {
       if (isHome(night.stand)) for (const late of party.late) for (const q of late.squares) {
         if (night.joined.has(q) || readyFor(party, q, night.clock) < CALM) continue;
@@ -490,9 +498,20 @@ export function SquaresScene() {
   const [showCalls, setShowCalls] = useState(false);
   const voice = useCalling({ offers, voice: mine, length: beatsOf, floor: () => floorNow(nightRef.current), standing: () => { const { stand, call, line } = nightRef.current; return after(stand, call === null ? line : [call, ...line]); }, onCalls: add });
   const learning = calling && teaching;
+  // The melody drops while something's being said.
+  const band = useBand(voice.session.now !== null);
+  const [choosing, setChoosing] = useState(false);
+  const bpm = band.playing ? band.choice.bpm : DEFAULT_BPM;
+  useEffect(() => { nightRef.current.bpm = bpm; });
   const said = everything(voice.session);
   const listening = calling && !teaching && voice.session.on;
-  const startTeaching = () => { voice.stop(); setSettings(false); setTeaching(true); };
+  const { mic } = band;
+  const miked = listening || learning;
+  useEffect(() => {
+    if (!miked) return;
+    return () => { mic(false); };
+  }, [miked, mic]);
+  const startTeaching = () => { mic(true); voice.stop(); setSettings(false); setTeaching(true); };
   const { stop: hush } = voice;
   useEffect(() => { if (!calling) hush(); }, [calling, hush]);
   const deaf = troubleSays(voice.session.note);
@@ -587,7 +606,7 @@ export function SquaresScene() {
           <gridHelper args={[FLOOR, 80, hall.lines, hall.lines]} position={[-FLOOR / 2, 0, FLOOR / 2]} />
           <Walls hall={hall} />
           <CameraCrew half={half} at={middle} cue={cue} />
-          <Caller nightRef={nightRef} party={party} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} />
+          <Caller nightRef={nightRef} party={party} music={band.beat} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} />
           {party.sets.map((set, i) => <Square key={`${String(party.first)}-${String(i)}`} set={set} square={i} party={party} nightRef={nightRef} />)}
           {party.watchers.map((shape, i) => <Person key={`${String(party.first)}-w${String(i)}`} shape={shape} color={WATCHERS_WEAR[i % WATCHERS_WEAR.length]} at={() => bodyAt(party, nightRef.current, { watcher: i })} />)}
           {stage === "arriving" && party.change?.leaving.map(({ shape, who }, k) => {
@@ -597,11 +616,13 @@ export function SquaresScene() {
         </Canvas>
       </div>
       <div className="r2p squares">
+        {choosing && <MusicSheet band={band} onClose={() => { setChoosing(false); }} />}
         {showCalls && <CallsList said={said} voice={mine} saying={saying} onClear={voice.clearLog} onClose={() => { setShowCalls(false); }} />}
         <div style={{ display: "flex", gap: 6, ...(calling ? { height: 44 } : {}) }}>
         <p role="status" className={calling ? "strip-said" : undefined} style={calling ? undefined : { margin: 0, flex: 1, overflowY: "auto" }}>{doing}{working}.</p>
         {calling && <CallStrip session={voice.session} dancing={call} beats={beats} gone={beatNow} line={line} saying={saying} onBack={takeBack} doing={`${idling}${working}`} />}
         {stage === "squaring" && <button onClick={skip}>Skip</button>}
+        <button className="music-button" aria-label="Music" aria-pressed={band.playing} onClick={() => { setChoosing(true); }}><Notes /></button>
         </div>
         {calling && (
           <SetTable set={then} colors={COLORS} coming={all.length > 0} facts={facts} away={away}
@@ -632,8 +653,8 @@ export function SquaresScene() {
           <>
             {/* Room for three rows of calls, so that the picture stays the size it is. Settings go in their place. */}
             {!settings && learning && <TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); if (trouble !== undefined) voice.fail(trouble); }}
-              onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); voice.start(); }} />}
-            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} session={voice.session} beats={beats} gone={beatNow} beat={60 / DEFAULT_BPM} waiting={line.length} saying={saying}
+              onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); mic(true); voice.start(); }} />}
+            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} session={voice.session} beats={beats} gone={beatNow} beat={60 / bpm} waiting={line.length} saying={saying}
               next={whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w).map((d) => callName(d.call)) }))} />}
             {!settings && !listening && !learning && whos.length > 0 && (
               <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
@@ -645,7 +666,7 @@ export function SquaresScene() {
             </div>}
             <div className="calling-row" style={{ display: "flex", gap: 6 }}>
               {deaf !== null && <p className="calling-deaf" role="alert">{deaf}</p>}
-              <button className="calling-mic" aria-label="Call by voice" aria-pressed={listening} disabled={learning} onClick={listening ? voice.stop : voice.start}><Mic /></button>
+              <button className="calling-mic" aria-label="Call by voice" aria-pressed={listening} disabled={learning} onClick={() => { if (listening) voice.stop(); else { mic(true); voice.start(); } }}><Mic /></button>
               <button disabled={line.length === 0} style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { const last = nightRef.current.line.at(-1); if (last !== undefined) takeBack(last); }}>Take back</button>
               <button disabled={isHome(then)} style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { add(homeward(then)); }}>Take them home</button>
               {more}

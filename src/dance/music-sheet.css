@@ -1,0 +1,27 @@
+/* Over the buttons, so the dancers can be seen while a tune's picked. The three colours are the bench's: gold is home, blue is away, red wants home. */
+.music-sheet { --home: light-dark(#ffd886, #74581d); --away: light-dark(#bcd2f7, #2d4877); --back: light-dark(#f4bdb1, #7a3628); position: fixed; z-index: 2; inset: auto 0 0; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; height: min(436px, 70dvh); padding: 10px 12px max(10px, env(safe-area-inset-bottom)); background: light-dark(#fff, #161b21); box-shadow: 0 -2px 16px rgb(0 0 0 / 0.22); }
+.squares .music-sheet header { display: flex; gap: 6px; }
+.squares .music-play { flex: 1; min-width: 0; overflow: hidden; background: #ffc247; color: #1c2530; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.music-sheet ul { flex: 1; min-height: 0; margin: 0 -12px; padding: 0 12px; overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid var(--rail); }
+.squares .music-sheet li { display: block; min-height: 0; padding: 6px 0; }
+.squares .music-sheet li button { display: block; width: 100%; padding: 0; border-radius: 0; background: none; color: inherit; text-align: left; }
+.tune-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 22px; }
+.tune-name b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.squares .tune-name small { flex: none; font-size: 13px; }
+.squares [aria-pressed="true"] .tune-name b { font-weight: 700; }
+/* The one that's picked stands taller. */
+.tune-picture { position: relative; display: block; height: 30px; }
+[aria-pressed="true"] .tune-picture { height: 52px; }
+.tune-picture svg { display: block; width: 100%; height: 100%; }
+.tune-picture .is-home { fill: var(--home); }
+.tune-picture .is-away { fill: var(--away); }
+.tune-picture .is-back { fill: var(--back); }
+.tune-picture .is-note { fill: var(--ink); }
+.tune-head { position: absolute; inset: -3px auto; width: 3px; margin-left: -1.5px; background: var(--ink); }
+.music-sheet label span { font-size: 14px; }
+.music-sheet output { font-weight: 700; }
+.music-tempo { display: grid; grid-template-columns: 164px 1fr; align-items: center; gap: 8px; }
+.music-levels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.music-levels label { display: block; }
+.music-sheet input { display: block; width: 100%; height: 34px; margin: 0; accent-color: var(--ink); }
+.squares .music-button { flex: none; display: grid; place-items: center; width: 46px; padding: 0; }

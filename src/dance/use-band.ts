@@ -1,0 +1,98 @@
+/** The band on `#squares`: strikes up in a tap, keeps playing whatever else is going on, and shares the phone with the microphone. */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { readStoredJson } from "../services/json-guards";
+import { share, strikeUp, type Band } from "../music/player";
+import { savedSongs } from "../music/saved-songs";
+import { goingRound } from "../music/tune";
+import { picked, readChoice, shelf, type Choice, type Tune } from "./floor-music";
+
+const WHERE = "square-dance-music";
+/** How much of the melody's left while somebody's calling over it. */
+const UNDER = 0.35;
+/** Notes are sent this far ahead (beats), so another tune comes in after them. */
+const NEXT = 1;
+
+interface Playing { readonly ctx: AudioContext; readonly band: Band; tune: Tune; /** The band's beat that the tune's first is on. */ from: number }
+export interface FloorBand {
+  readonly tunes: readonly Tune[];
+  readonly choice: Choice;
+  readonly tune: Tune;
+  readonly playing: boolean;
+  /** In a tap, or a phone won't let it sound. */
+  readonly play: (tune: Tune) => void;
+  readonly stop: () => void;
+  readonly set: (to: Partial<Pick<Choice, "bpm" | "rhythm" | "melody">>) => void;
+  /** The band's beat, or null when there's nothing to be heard. */
+  readonly beat: () => number | null;
+  /** How far through the tune it is, from 0 to 1. */
+  readonly through: () => number;
+  /** The microphone's about to open, or has closed: a phone plays and listens differently from only playing. */
+  readonly mic: (open: boolean) => void;
+  /** Looks again at what's been made on this device. */
+  readonly refresh: () => void;
+}
+
+export function useBand(calling: boolean): FloorBand {
+  const [saved, setSaved] = useState(savedSongs);
+  const tunes = useMemo(() => shelf(saved), [saved]);
+  const [choice, setChoice] = useState(() => readChoice(readStoredJson(WHERE)));
+  const [playing, setPlaying] = useState(false);
+  const nowRef = useRef<Playing | null>(null);
+  const micRef = useRef(false);
+  const tune = picked(tunes, choice);
+
+  useEffect(() => { try { localStorage.setItem(WHERE, JSON.stringify(choice)); } catch { /* It's only forgotten. */ } }, [choice]);
+  useEffect(() => { nowRef.current?.band.tempo(choice.bpm); }, [choice.bpm]);
+  useEffect(() => { nowRef.current?.band.volume(choice.rhythm, choice.melody * (calling ? UNDER : 1)); }, [choice.rhythm, choice.melody, calling, playing]);
+
+  const stop = useCallback(() => {
+    const was = nowRef.current;
+    nowRef.current = null;
+    was?.band.stop();
+    void was?.ctx.close();
+    setPlaying(false);
+  }, []);
+  useEffect(() => stop, [stop]);
+  // A phone stops the sound of a page nobody's looking at, or for a call. It may let it go on after.
+  useEffect(() => {
+    const back = () => {
+      const now = nowRef.current;
+      if (document.hidden || now === null || now.ctx.state === "running") return;
+      void now.ctx.resume();
+      setTimeout(() => { if (nowRef.current === now && now.ctx.state !== "running") stop(); }, 600);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => { document.removeEventListener("visibilitychange", back); };
+  }, [stop]);
+
+  const play = (next: Tune) => {
+    const now = nowRef.current;
+    setChoice((c) => ({ ...c, tune: next.id, bpm: next.id === c.tune ? c.bpm : next.bpm }));
+    if (now !== null) {
+      // The beat goes on, so nobody dancing is put out.
+      if (now.tune.id !== next.id) Object.assign(now, { tune: next, from: Math.ceil(now.band.beat() + NEXT) });
+      void now.ctx.resume();
+      return;
+    }
+    share(micRef.current ? "play-and-record" : "playback");
+    const ctx = new AudioContext();
+    void ctx.resume();
+    /** Whatever's picked now, counted from the beat it came in on. */
+    const notes = (from: number, to: number) => {
+      const { tune: { notes, beats }, from: first } = nowRef.current ?? { tune: next, from: 0 };
+      return goingRound(notes, beats, from - first, to - first).map((n) => ({ ...n, beat: n.beat + first }));
+    };
+    const band = strikeUp(ctx, next.id === choice.tune ? choice.bpm : next.bpm, notes);
+    band.volume(choice.rhythm, choice.melody);
+    nowRef.current = { ctx, band, tune: next, from: 0 };
+    setPlaying(true);
+  };
+  return {
+    tunes, choice, tune, playing, play, stop,
+    set: (to) => { setChoice((c) => ({ ...c, ...to })); },
+    beat: useCallback(() => { const now = nowRef.current; return now?.ctx.state === "running" ? now.band.beat() : null; }, []),
+    through: useCallback(() => { const now = nowRef.current; if (now === null) return 0; const at = (now.band.beat() - now.from) / now.tune.beats; return at < 0 ? 0 : at % 1; }, []),
+    mic: useCallback((open: boolean) => { micRef.current = open; const now = nowRef.current; if (open || now !== null) share(open ? "play-and-record" : "playback"); void now?.ctx.resume(); }, []),
+    refresh: useCallback(() => { setSaved(savedSongs()); }, []),
+  };
+}
