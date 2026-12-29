@@ -13,12 +13,12 @@ _Last updated: 2026-12-29_
 > ⏳ **Next:**
 >
 > 1. **Every Mainstream call,** in batches, on branches called `mainstream` in both repos. The engine first (square-one), then drawn here. The first batch is waves in the center: Centers Swing Thru, Centers Square Thru 4, Extend, Double Pass Thru.
->    Fifty of the engine's 51 are drawn: only California Twirl isn't (item 5).
+>    All 51 of the engine's are drawn.
 >    **Chains, branch `chains`** ([journal (25)](journal/2026-12-29-25-home-to-home.md)): each run of calls from home to home is kept, reviewed for length and variety, and can be danced again. Waiting for Ryan to try it. Next there: flow and turning, which need a table by figure of which way each dancer turns and which hand is busy.
 > 2. **"Center Square 23" was heard for Centers Square Thru 3,** and turned down. The matching should forgive "center" and "23".
 > 3. **For Ryan to look at later** (he asked to hold these): does the band keep playing, loud enough, when the microphone opens on a phone; how do the four ready tunes sound; is the key it finds comfortable, and the same twice; does a wide square dash when it opens out (a Star Thru, or Heads Square Thru).
 > 4. Once he's tried `#key`: the bench offers that key to start from.
-> 5. California Twirl isn't drawn. ADR-0028 has couples who can't make the arch reshape or let go, at even odds. Ryan, 12-29: when they keep hold, their arms stretch too, so the hands stay together. It needs an ADR for the stretch.
+> 5. California Twirl is drawn ([ADR-1038](adr/1038-a-pair-who-keep-hold-of-an-arch-stretch-their-arms-to-it.md), [journal (27)](journal/2026-12-29-27-keeping-hold.md)), and Box the Gnat and Dive Thru share its arch. For Ryan's eye: how much dancers grow and shrink to make an arch, and the longest arms.
 >
 > ---
 >
