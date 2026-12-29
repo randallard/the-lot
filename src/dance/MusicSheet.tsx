@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef } from "react";
 import { TEMPO } from "../music/beat-clock";
+import { keyName } from "../music/song";
 import { howFast, type Tune } from "./floor-music";
 import type { FloorBand } from "./use-band";
 import "./music-sheet.css";
@@ -31,7 +32,7 @@ function TunePicture({ tune, through }: { tune: Tune; /** How far through it the
   );
 }
 
-export function MusicSheet({ band, onClose }: { band: FloorBand; onClose: () => void }) {
+export function MusicSheet({ band, onClose, onFindKey }: { band: FloorBand; onClose: () => void; onFindKey: () => void }) {
   const { tunes, tune, choice, playing } = band;
   const closeRef = useRef<HTMLButtonElement>(null);
   const { refresh } = band;
@@ -58,6 +59,16 @@ export function MusicSheet({ band, onClose }: { band: FloorBand; onClose: () => 
         {/* In a tab of its own, so the floor's still here to come back to. */}
         <li><a className="tune-own" href="#music" target="_blank" rel="noreferrer" onClick={() => { band.stop(); }}>Make your own on the music bench</a></li>
       </ul>
+      <div className="music-key">
+        <label><span>Key</span>
+          <select value={String(choice.key === "yours" && band.yours === null ? "own" : choice.key)} onChange={(e) => { const to = e.target.value; band.set({ key: to === "own" || to === "yours" ? to : Number(to) }); }}>
+            <option value="own">Each tune's own</option>
+            {band.yours !== null && <option value="yours">Yours, {keyName({ key: band.yours, minor: false })}</option>}
+            {Array.from({ length: 12 }, (_, key) => <option key={key} value={key}>{keyName({ key, minor: false })}</option>)}
+          </select>
+        </label>
+        <button onClick={onFindKey}>{band.yours === null ? "Find your key" : "Find it again"}</button>
+      </div>
       <label className="music-tempo">
         <span>Tempo <output>{choice.bpm}</output>, {howFast(choice.bpm)}</span>
         <input type="range" min={TEMPO.least} max={TEMPO.most} step={1} value={choice.bpm} aria-valuetext={`${String(choice.bpm)} beats a minute, ${howFast(choice.bpm)}`} onChange={(e) => { band.set({ bpm: Number(e.target.value) }); }} />

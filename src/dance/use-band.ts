@@ -4,9 +4,12 @@ import { readStoredJson } from "../services/json-guards";
 import { share, strikeUp, type Band } from "../music/player";
 import { savedSongs } from "../music/saved-songs";
 import { goingRound } from "../music/tune";
-import { picked, readChoice, shelf, type Choice, type Tune } from "./floor-music";
+import { isKey, keyToPlay, picked, readChoice, shelf, type Choice, type Tune } from "./floor-music";
 
 const WHERE = "square-dance-music";
+/** The key that was found for whoever calls on this device: 0 to 11, up from C. */
+const YOURS = "square-dance-key";
+const yourKey = (): number | null => { const key = readStoredJson(YOURS); return isKey(key) ? key : null; };
 /** How much of the melody's left while somebody's calling over it. */
 const UNDER = 0.35;
 /** Notes are sent this far ahead (beats), so another tune comes in after them. */
@@ -20,8 +23,14 @@ export interface FloorBand {
   readonly playing: boolean;
   /** In a tap, or a phone won't let it sound. */
   readonly play: (tune: Tune) => void;
+  /** The tune that's picked, in this key, from its first note. */
+  readonly playIn: (key: number) => void;
   readonly stop: () => void;
-  readonly set: (to: Partial<Pick<Choice, "bpm" | "rhythm" | "melody">>) => void;
+  readonly set: (to: Partial<Pick<Choice, "bpm" | "rhythm" | "melody" | "key">>) => void;
+  /** The key found for this caller's voice, if it's been looked for. */
+  readonly yours: number | null;
+  /** Keeps a key as this caller's, and plays in it. */
+  readonly keepKey: (key: number) => void;
   /** The band's beat, or null when there's nothing to be heard. */
   readonly beat: () => number | null;
   /** How far through the tune it is, from 0 to 1. */
@@ -34,8 +43,10 @@ export interface FloorBand {
 
 export function useBand(calling: boolean): FloorBand {
   const [saved, setSaved] = useState(savedSongs);
-  const tunes = useMemo(() => shelf(saved), [saved]);
   const [choice, setChoice] = useState(() => readChoice(readStoredJson(WHERE)));
+  const [yours, setYours] = useState(yourKey);
+  const key = keyToPlay(choice.key, yours);
+  const tunes = useMemo(() => shelf(saved, key), [saved, key]);
   const [playing, setPlaying] = useState(false);
   const nowRef = useRef<Playing | null>(null);
   const micRef = useRef(false);
@@ -43,6 +54,8 @@ export function useBand(calling: boolean): FloorBand {
 
   useEffect(() => { try { localStorage.setItem(WHERE, JSON.stringify(choice)); } catch { /* It's only forgotten. */ } }, [choice]);
   useEffect(() => { nowRef.current?.band.tempo(choice.bpm); }, [choice.bpm]);
+  // In another key, it goes on from where it is.
+  useEffect(() => { const now = nowRef.current; if (now?.tune.id === tune.id) now.tune = tune; }, [tune]);
   useEffect(() => { nowRef.current?.band.volume(choice.rhythm, choice.melody * (calling ? UNDER : 1)); }, [choice.rhythm, choice.melody, calling, playing]);
 
   const stop = useCallback(() => {
@@ -92,6 +105,9 @@ export function useBand(calling: boolean): FloorBand {
   };
   return {
     tunes, choice, tune, playing, play, stop,
+    playIn: (key) => { setChoice((c) => ({ ...c, key })); play(picked(shelf(saved, key), choice)); },
+    yours,
+    keepKey: (key) => { try { localStorage.setItem(YOURS, JSON.stringify(key)); } catch { /* It's only forgotten. */ } setYours(key); setChoice((c) => ({ ...c, key: "yours" })); },
     set: (to) => { setChoice((c) => ({ ...c, ...to })); },
     beat: useCallback(() => { const now = nowRef.current; return now?.ctx.state === "running" ? now.band.beat() : null; }, []),
     through: useCallback(() => { const now = nowRef.current; if (now === null) return 0; const at = (now.band.beat() - now.from) / now.tune.beats; return at < 0 ? 0 : at % 1; }, []),

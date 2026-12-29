@@ -43,6 +43,7 @@ import { forget, inUse, keep, loadVoices, saveVoices, type Voices } from "../voi
 import { MusicSheet, Notes } from "./MusicSheet";
 import { startsAt, stepOn } from "./floor-music";
 import { useBand } from "./use-band";
+import { KeyFinder } from "../key/KeyFinder";
 import "./review2-phone.css";
 import "./squares.css";
 
@@ -501,6 +502,7 @@ export function SquaresScene() {
   // The melody drops while something's being said.
   const band = useBand(voice.session.now !== null);
   const [choosing, setChoosing] = useState(false);
+  const [finding, setFinding] = useState(false);
   const bpm = band.playing ? band.choice.bpm : DEFAULT_BPM;
   useEffect(() => { nightRef.current.bpm = bpm; });
   const said = everything(voice.session);
@@ -618,8 +620,9 @@ export function SquaresScene() {
           })}
         </Canvas>
       </div>
+      {finding && <KeyFinder band={band} onClose={() => { setFinding(false); }} />}
       <div className="r2p squares">
-        {choosing && <MusicSheet band={band} onClose={() => { setChoosing(false); }} />}
+        {choosing && <MusicSheet band={band} onClose={() => { setChoosing(false); }} onFindKey={() => { voice.stop(); band.stop(); setFinding(true); }} />}
         {showCalls && <CallsList said={said} voice={mine} saying={saying} onClear={voice.clearLog} onClose={() => { setShowCalls(false); }} />}
         <div style={{ display: "flex", gap: 6, ...(calling ? { height: 44 } : {}) }}>
         <p role="status" className={calling ? "strip-said" : undefined} style={calling ? undefined : { margin: 0, flex: 1, overflowY: "auto" }}>{doing}{working}.</p>

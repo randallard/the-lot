@@ -29,7 +29,7 @@ describe("the shelf", () => {
     expect(picked(shelf([]), { tune: "yours Mine" }).name).toBe("House tune");
   });
   it("reads back what it kept, and makes sense of anything else", async () => {
-    const kept = { tune: "ready Mountain", bpm: 130, rhythm: 0, melody: 1 };
+    const kept = { tune: "ready Mountain", bpm: 130, rhythm: 0, melody: 1, key: "yours" as const };
     expect(readChoice(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
     expect(readChoice(null)).toEqual(FIRST);
     await fc.assert(fc.property(fc.record({ tune: fc.anything(), bpm: fc.anything(), rhythm: fc.anything(), melody: fc.anything() }), (x) => {
