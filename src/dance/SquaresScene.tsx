@@ -13,7 +13,7 @@ import { Object3D } from "three";
 import { eveningAt } from "./arrival";
 import { FOV, look, LOOK_AT, stageView } from "./floor-camera";
 import { DOOR } from "./floor-plan";
-import { changing, gathered, joined, newParty, readyFor, squared, whereIs, type Clock, type Party, type Who } from "./party";
+import { changing, gathered, hurried, joined, newParty, readyFor, squared, whereIs, type Clock, type Party, type Who } from "./party";
 import { hugAt, hugDials, shakeAt, shakeDials } from "./greeting";
 import { chat, fade, fidget, idleDials, STILL, stride, wave, type Idle } from "./idle";
 import { applyBaked, blendPoses, sampleBaked, type BakedTrack } from "./baked-tracks";
@@ -57,9 +57,8 @@ const homeward = (at: Placements): readonly Danced[] => wayHome(at, 12, offered)
 const after = (stand: Placements, line: readonly Danced[]): Placements => line.at(-1)?.after ?? stand;
 /** Beats to raise the arms out of a hang, or drop them back. */
 const ARMS = 1;
-/** A breath between the last dancer home, or the last wave, and the call (s), and how long everyone takes to stand still for it. */
-const BREATH = 0.6;
-const CALM = 0.6;
+/** How long everyone takes to stand still for a call (s). */
+const CALM = 0.3;
 /** The watchers' colours, none of them a dancer's. */
 const WATCHERS_WEAR = ["#d4a5c9", "#e6c84f", "#7fc4d9", "#9ccb6b", "#e08fa0", "#b79ae0", "#f0a868", "#6fb7a4"] as const;
 
@@ -99,13 +98,18 @@ function bodyAt(party: Party, night: Night, who: Who): { x: number; z: number; y
   const hello = walks.greetings.find((g) => (g.a === n || g.b === n) && since > g.from && since < g.from + g.lasts);
   const words = walks.talks.find((g) => g.who.includes(n) && since > g.from && since < g.from + g.lasts);
   const own = squaringIdle(night, { gone, speed, home, since, wave: waves[n] }, n);
-  const out = hello === undefined ? 0 : (hello.kind === "shake" ? shakeAt : hugAt)(since - hello.from);
+  // Called away in the middle of it, they let go from where their hands had got to.
+  const { cut } = party.up;
+  const held = hello === undefined || cut === undefined || since < cut ? 1 : Math.max(0, 1 - (since - cut) / LET_GO);
+  const into = hello === undefined ? 0 : (held < 1 && cut !== undefined ? cut : since) - hello.from;
+  const out = hello === undefined ? 0 : held * (hello.kind === "shake" ? shakeAt : hugAt)(into);
   const talking = words === undefined ? 0 : Math.min(1, (since - words.from) / 0.4, (words.from + words.lasts - since) / 0.4);
   const idle = talking > 0 ? blend(own, chat(night.clock * 1.4, n), talking) : fade(own, 1 - out);
-  const hand = hello === undefined ? {} : hello.kind === "shake"
-    ? shakeDials(hello.a === n ? hello.pose.a : hello.pose.b, since - hello.from, 0)
-    : hugDials(hello.a === n ? hello.pose.a : hello.pose.b, since - hello.from, 0);
-  return { ...p, idle, hand, dancing: false };
+  const hand = hello === undefined || held <= 0 ? {} : hello.kind === "shake"
+    ? shakeDials(hello.a === n ? hello.pose.a : hello.pose.b, into, 0)
+    : hugDials(hello.a === n ? hello.pose.a : hello.pose.b, into, 0);
+  const set = party.sets[Math.floor(n / 8)];
+  return { ...p, idle, hand: held < 1 && set !== undefined ? lowered(set, n % 8, hand, held) : hand, dancing: false };
 }
 function squaringIdle(night: Night, { gone, speed, home, since, wave: waves }: { gone: number; speed: number; home: number; since: number; wave: number | undefined }, who: number): Idle {
   if (since < home) return blend(chat(night.clock, who), stride(gone, speed), Math.min(1, gone / 0.4));
@@ -389,7 +393,7 @@ function Caller({ nightRef, party, onHere, onDancing, onJoined, onLine }: { nigh
     night.clock += delta;
     if (night.since === null || party.up === undefined) return;
     night.since += delta;
-    const { squares, settled } = party.up;
+    const { squares, settled, cut } = party.up;
     const ready = (d: Danced) => party.sets.every((set, q) => (q >= squares && !night.joined.has(q)) || starsOf(set, night.stand, d).every(({ key }) => !waiting(key)));
     /** The next call, if there's one and they're ready for it. */
     const start = (beat: number) => {
@@ -400,7 +404,8 @@ function Caller({ nightRef, party, onHere, onDancing, onJoined, onLine }: { nigh
     };
     if (night.ease > 0) {
       const [first] = night.line;
-      if (night.since < settled + BREATH || (night.ease === 1 && (first === undefined || !ready(first)))) return;
+      // Hurrying home for a call, they're standing still by the time the last one's there.
+      if (night.since < settled - (cut === undefined ? 0 : CALM) || (night.ease === 1 && (first === undefined || !ready(first)))) return;
       night.ease = Math.max(0, night.ease - delta / CALM);
       if (night.ease === 0) onDancing();
       return;
@@ -459,7 +464,7 @@ export function SquaresScene() {
   const whos = [...new Set(fits.map(({ call }) => call.who))];
   // The last people picked, if there's anything for them here.
   const to = whos.includes(who) ? who : whos.includes("all") ? "all" : whos[0];
-  const add = (more: readonly Danced[]) => { nightRef.current.line = [...nightRef.current.line, ...more]; showLine(); };
+  const add = (more: readonly Danced[]) => { nightRef.current.line = [...nightRef.current.line, ...more]; setParty(hurried(party, nightRef.current)); showLine(); };
 
   /** Off the floor and chatting, with this many squares and this much room between them; anyone who has to move does. */
   const gather = (n: number, aisle: number) => {
@@ -489,7 +494,7 @@ export function SquaresScene() {
   };
   const skip = () => {
     const next = party.up === undefined ? squared(party) : party;
-    nightRef.current.since = (next.up?.settled ?? 0) + BREATH;
+    nightRef.current.since = next.up?.settled ?? 0;
     setParty(next);
     setStage("squaring");
   };
