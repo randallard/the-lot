@@ -1,30 +1,45 @@
 /**
- * 🧪 **Hints** (2026-12-29, exploratory): the calls from here that get one nearer to a Right and Left Grand, each with the set it leaves and
- * what would follow. Ryan's idea, for when a caller's lost. They stay up, and move on as he calls, until there's only the finish left.
+ * 🧪 **Hints** (2026-12-29, exploratory), for when a caller's lost: the sets that are nearer to a Right and Left Grand, to work the call out
+ * from. Tap one for a few ways to get there, and tap one of those to call it. They stay up, and move on as he calls, until there's only
+ * the finish left.
  */
-import type { Danced } from "square-one";
-import { saying } from "./called";
-import type { Hint } from "./towards";
+import { useMemo, useState } from "react";
+import type { Danced, SquareSet as Placements } from "square-one";
 import { Checkers } from "./SetTable";
+import { routeSays, routesTo, type Target } from "./towards";
 import "./hints.css";
 
-export function Hints({ hints, colors, onCall }: { readonly hints: readonly Hint[]; readonly colors: readonly string[]; readonly onCall: (next: Danced) => void }) {
+const toGo = ({ left, finish }: Target): string => (left === 0 ? `Then it’s ${finish}` : `Then ${String(left)} more to ${finish}`);
+
+export function Hints({ at, targets, danced, colors, onCall }: { readonly at: Placements; readonly targets: readonly Target[]; /** Since home, up to `at`. */ readonly danced: readonly Danced[]; readonly colors: readonly string[]; readonly onCall: (calls: readonly Danced[]) => void }) {
+  const [tapped, setTapped] = useState<Target | null>(null);
+  // Once something's called, these are other targets.
+  const picked = tapped !== null && targets.includes(tapped) ? tapped : null;
+  const routes = useMemo(() => (picked === null ? [] : routesTo(at, picked, danced)), [at, picked, danced]);
+  if (targets.length === 0) return <p className="hints">There’s no way to a Right and Left Grand from here.</p>;
   return (
-    <ul className="hints" aria-label="Nearer to Right and Left Grand">
-      {hints.length === 0 && <li>There’s no way to a Right and Left Grand from here.</li>}
-      {hints.map(({ next, facts: [formation, who, , whom], then, rough }) => (
-        <li key={saying(next.call)}>
-          <button onClick={() => { onCall(next); }}>
-            <Checkers set={next.after} colors={colors} />
+    <div className="hints" role="group" aria-label="Nearer to Right and Left Grand">
+      {(picked === null ? targets : [picked]).map((target) => {
+        const [formation, who, order, whom] = target.facts;
+        return (
+          <button key={target.facts.join()} className="hints-set" aria-expanded={target === picked} onClick={() => { setTapped(target === picked ? null : target); }}>
+            <Checkers set={target.set} colors={colors} />
             <span>
-              <b>{saying(next.call)}{rough && <em>Rough</em>}</b>
-              <span>{formation}</span>
-              <small>{[who, whom].filter((w) => w !== undefined).join(". ")}</small>
-              <small>Then {then.join(", ")}</small>
+              <b>{formation}</b>
+              <span>{who}</span>
+              {picked === null && <span>{order}</span>}
+              <span>{whom}</span>
+              <small>{toGo(target)}</small>
             </span>
           </button>
-        </li>
+        );
+      })}
+      {routes.map(({ calls, note, tone }) => (
+        <button key={routeSays(calls)} className={`hints-way is-${tone}`} onClick={() => { onCall(calls); }}>
+          <b>{routeSays(calls)}</b>
+          <small>{note}</small>
+        </button>
       ))}
-    </ul>
+    </div>
   );
 }

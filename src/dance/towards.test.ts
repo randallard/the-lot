@@ -1,6 +1,6 @@
 import { dance, isAllemande, isGrand, SQUARED_SET, type Danced, type SquareCall, type SquareSet } from "square-one";
 import { expect, it } from "vitest";
-import { hintsFrom } from "./towards";
+import { routeSays, routesTo, sinceHome, targetsFrom } from "./towards";
 
 const c = (call: SquareCall["call"], who: SquareCall["who"] = "all", rest: Partial<SquareCall> = {}): SquareCall => ({ call, who, ...rest });
 function to(...calls: readonly SquareCall[]): { at: SquareSet; danced: readonly Danced[] } {
@@ -9,24 +9,44 @@ function to(...calls: readonly SquareCall[]): { at: SquareSet; danced: readonly 
   return { at, danced };
 }
 const HEADS_4 = c("square-thru", "heads", { count: 4 });
+const LINES = [HEADS_4, c("swing-thru"), c("circulate"), c("run", "boys"), c("bend-the-line")];
 
-it("says what each call leaves, and what follows it down to the finish", () => {
-  const { at, danced } = to(HEADS_4, c("swing-thru"), c("run", "boys"));
-  const hints = hintsFrom(at, danced);
-  expect(hints.length).toBeGreaterThan(0);
-  for (const { next, facts, then } of hints) {
-    expect(facts).toHaveLength(4);
-    expect(then.at(-1)).toMatch(/^(Allemande Left|Right and Left Grand)$/);
-    expect(then).toHaveLength(hints[0]?.then.length ?? 0);
-    if (then.length === 1) expect(isAllemande(next.after) || isGrand(next.after)).toBe(true);
+it("has each set once, however many calls leave it, and how far it is from there", () => {
+  const targets = targetsFrom(to(...LINES).at);
+  expect(targets.length).toBeGreaterThan(1);
+  expect(new Set(targets.map((t) => t.facts.join())).size).toBe(targets.length);
+  expect(new Set(targets.map((t) => t.left)).size).toBe(1);
+  expect(targetsFrom(to(HEADS_4).at)).toEqual([]);
+});
+it("gives a few ways there, all different, that end as near the finish as it said", () => {
+  const { at, danced } = to(...LINES);
+  for (const target of targetsFrom(at)) {
+    const routes = routesTo(at, target, danced);
+    expect(routes.length).toBeGreaterThan(0);
+    expect(routes.length).toBeLessThanOrEqual(4);
+    expect(new Set(routes.map((r) => r.calls[0]?.call.call)).size).toBe(routes.length);
+    for (const { calls } of routes) {
+      const end = calls.at(-1)?.after ?? at;
+      expect(calls.length).toBeLessThanOrEqual(3);
+      expect(targetsFrom(end)[0]?.left ?? -1).toBe(target.left - 1);
+      if (target.left === 0) expect(isAllemande(end) || isGrand(end)).toBe(true);
+    }
   }
 });
-it("has the ones that flow first", () => {
-  // Out of a Right and Left Thru, his right hand and her left have only just been used.
-  const { at, danced } = to(HEADS_4, c("slide-thru"), c("right-and-left-thru"));
-  const rough = hintsFrom(at, danced).map((h) => h.rough);
-  expect(rough).toEqual([...rough].sort((a, b) => Number(a) - Number(b)));
+it("goes by what's been called: a call they've had comes after one they haven't", () => {
+  const { at, danced } = to(...LINES);
+  const target = targetsFrom(at)[0];
+  if (target === undefined) throw new Error("no way on");
+  const fresh = routesTo(at, target, danced)[0];
+  const had = fresh?.calls[0];
+  if (had === undefined) throw new Error("no way there");
+  // As if they'd had it twice.
+  const then = routesTo(at, target, [...danced.slice(0, 1), had, had, ...danced.slice(1)])[0];
+  expect(then?.calls[0]?.call.call).not.toBe(had.call.call);
+  expect(fresh?.note).toBe("Smooth, and new to this chain.");
 });
-it("has none when there's only the finish left", () => {
-  expect(hintsFrom(to(HEADS_4).at, [])).toEqual([]);
+it("starts again from home", () => {
+  const twice = to(c("right-and-left-thru", "heads"), c("right-and-left-thru", "heads"), HEADS_4, c("swing-thru")).danced;
+  expect(routeSays(sinceHome(twice))).toBe("Heads Square Thru 4, Swing Thru");
+  expect(sinceHome(twice.slice(0, 2))).toEqual([]);
 });

@@ -32,7 +32,7 @@ import { ChainsSheet } from "../chains/ChainsSheet";
 import { bodyOf, restArm, toDials, type Vec } from "./whole-move";
 import { finishing, formationName, inWords } from "./fasr-words";
 import { Hints } from "./Hints";
-import { hintsFrom } from "./towards";
+import { sinceHome, targetsFrom } from "./towards";
 import { SetTable } from "./SetTable";
 import { useMedia } from "./use-media";
 import { CallingPanel, Mic } from "../voice/CallingPanel";
@@ -482,12 +482,12 @@ export function SquaresScene() {
   const [cue, setCue] = useState(0);
   const [dancingLate, setDancingLate] = useState(0);
   /** Where they stand, what they're dancing, and what's still to come: the night's own, copied here whenever it changes. */
-  const [{ stand, call, line, last }, setLine] = useState<Pick<Night, "stand" | "call" | "line" | "last">>(startOf);
+  const [{ stand, call, line, last, chain }, setLine] = useState<Pick<Night, "stand" | "call" | "line" | "last" | "chain">>(startOf);
   const [who, setWho] = useState<Whose>("heads");
   const nightRef = useRef<Night>(startOf());
   const count = party.sets.length;
   const calling = stage === "squaring" || stage === "dancing";
-  const showLine = () => { const { stand, call, line, last } = nightRef.current; setLine({ stand, call, line, last }); };
+  const showLine = () => { const { stand, call, line, last, chain } = nightRef.current; setLine({ stand, call, line, last, chain }); };
   const all = call === null ? line : [call, ...line];
   /** Where they'll be when they've danced everything that's been called, and what fits there. */
   const then = after(stand, all);
@@ -501,8 +501,8 @@ export function SquaresScene() {
   /** The way to a Right and Left Grand, while it's asked for. The finish has a button of its own. */
   const [hinting, setHinting] = useState(false);
   const lost = hinting && calling && finish === null;
-  const before = all.at(-1) ?? last;
-  const ways = useMemo(() => (lost ? hintsFrom(then, before === null ? [] : [before]) : null), [lost, then, before]);
+  const targets = useMemo(() => (lost ? targetsFrom(then) : null), [lost, then]);
+  const danced = useMemo(() => (lost ? sinceHome([...(danceChain(SQUARED_SET, chain) ?? []), ...(call === null ? line : [call, ...line])]) : []), [lost, chain, call, line]);
   const whos = [...new Set(fits.map(({ call }) => call.who))];
   // The last people picked, if there's anything for them here.
   const to = whos.includes(who) ? who : whos.includes("all") ? "all" : whos[0];
@@ -617,7 +617,7 @@ export function SquaresScene() {
     : stage === "chatting" ? `${String(count * 8)} dancers and ${String(party.watchers.length)} watching`
     : `${stage !== "squaring" && call !== null ? saying(call.call) : idling}${line.length > 0 ? `, then ${line.map((d) => saying(d.call)).join(", ")}` : ""}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
 
-  const hints = ways === null ? null : <Hints hints={ways} colors={COLORS} onCall={(next) => { add([next]); }} />;
+  const hints = targets === null ? null : <Hints at={then} targets={targets} danced={danced} colors={COLORS} onCall={add} />;
   /** With calling to do, how many squares and the rest of the evening go in here too. */
   const more = <button aria-expanded={settings} style={{ flex: "1 0 auto", minHeight: 44, paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>;
 
