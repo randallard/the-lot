@@ -39,7 +39,7 @@ const COLORS = ["#e2725b", "#5b8ce2", "#c98a2b", "#3f9a8a", "#b4513c", "#3f68b4"
 /** Room between two squares, back to back (m): Ryan's number to start with, and the least and most the dial goes to. */
 const AISLE = { start: 3.8, min: 0.8, max: 6 } as const;
 /** Who a call is to, as the buttons say it. */
-const WHO = { all: "Everyone", heads: "Heads", sides: "Sides", centers: "Centers", outsides: "Outsides", boys: "Boys", girls: "Girls" } as const;
+const WHO = { all: "Everyone", couples: "Couples", heads: "Heads", sides: "Sides", centers: "Centers", outsides: "Outsides", boys: "Boys", girls: "Girls" } as const;
 type Whose = keyof typeof WHO;
 /** What there is to call from here. One hand of a Square Thru is only a pull by, so it isn't offered. */
 const offered = ({ call }: Danced): boolean => drawn(call) && call.count !== 1;
@@ -552,7 +552,7 @@ export function SquaresScene() {
             {/* Always there, and room for three rows of calls, so that the picture stays the size it is. */}
             {whos.length > 0 && (
               <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
-                {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: 1, minHeight: 44 }} onClick={() => { setWho(w); }}>{WHO[w]}</button>)}
+                {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 4px", fontSize: whos.length > 4 ? 13 : undefined }} onClick={() => { setWho(w); }}>{w === "outsides" && fits.some((d) => d.call.call === "circulate") ? "Ends" : WHO[w]}</button>)}
               </div>
             )}
             <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, minHeight: 144 }}>

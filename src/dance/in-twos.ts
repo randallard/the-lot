@@ -11,9 +11,29 @@ import type { Spot } from "./square-set";
 import { bodyOf, segSeg, type Body, type Vec } from "./whole-move";
 
 type Figure = CallStep["figure"];
-const FIGURES = ["step-to-wave", "touch", "wave-turn", "run", "bend", "wheel"] as const satisfies readonly Figure[];
+const FIGURES = ["step-to-wave", "touch", "wave-turn", "run", "bend", "wheel", "circulate"] as const satisfies readonly Figure[];
 export type InTwos = (typeof FIGURES)[number];
 export const inTwos = (figure: Figure): figure is InTwos => FIGURES.some((f) => f === figure);
+
+/** How far out somebody goes who turns back in from facing out, `far` being half the way across (m): the ends go well outside the centers, and nobody as far as a round half-circle, which is a long way in four beats. */
+const bulge = (far: number) => Math.max(0.2, 0.9 * far - 0.12);
+/** One place on round the set: straight ahead, or from facing out round to the far side, facing in. Which way that turns them, too. */
+function placeOn(from: Spot, to: Spot): { way: 1 | -1 | 0; at: (g: number) => { x: number; z: number } } {
+  const [cx, cz] = [(from.x + to.x) / 2, (from.z + to.z) / 2];
+  if (Math.cos(to.yaw - from.yaw) > 0) return { way: 0, at: (g) => ({ x: mix(from.x, to.x, g), z: mix(from.z, to.z, g) }) };
+  const far = Math.hypot(to.x - from.x, to.z - from.z) / 2;
+  const way = Math.sin(Math.atan2(to.x - from.x, to.z - from.z) - from.yaw) > 0 ? 1 : -1;
+  return { way, at: (g) => {
+    const [c, out] = [Math.cos(Math.PI * g), bulge(far) * Math.sin(Math.PI * g)];
+    return { x: cx + (from.x - cx) * c + out * Math.sin(from.yaw), z: cz + (from.z - cz) * c + out * Math.cos(from.yaw) };
+  } };
+}
+/** Somebody circulating by themselves. */
+export function loneWalk(from: Spot, to: Spot): (u: number) => Middle {
+  const { way, at } = placeOn(from, to);
+  const turn = way === 0 ? short(from.yaw, to.yaw) : round(from.yaw, to.yaw, way);
+  return (u) => ({ ...at(ease(u)), dx: 0, dz: 0, yaw: from.yaw + turn * ease(u) });
+}
 
 export interface Middle {
   /** The middle of the two of them, which is what moves when a formation opens out. */
@@ -67,6 +87,17 @@ export function twoWalk(figure: InTwos, hand: "left" | "right" | "none", from: r
       const [hx, hz] = [(far / 2) * Math.sin(angle), (far / 2) * Math.cos(angle)];
       const side = who === pivot ? -1 : 1;
       return { x: cx + hx, z: cz + hz, dx: side * hx, dz: side * hz, yaw: from[who].yaw + turned(who, way) * g };
+    };
+  }
+
+  if (figure === "circulate") {
+    // A couple goes as one, side by side all the way.
+    const { way, at } = placeOn({ ...m0, yaw: from[0].yaw }, { ...m1, yaw: to[0].yaw });
+    const sweep = way === 0 ? short(r0.angle, r1.angle) : round(r0.angle, r1.angle, way);
+    return (who, u) => {
+      const g = ease(u);
+      const [angle, half] = [r0.angle + sweep * g, (who === 0 ? 0.5 : -0.5) * mix(r0.far, r1.far, g)];
+      return { ...at(g), dx: half * Math.sin(angle), dz: half * Math.cos(angle), yaw: from[who].yaw + (way === 0 ? turned(who) : turned(who, way)) * g };
     };
   }
 

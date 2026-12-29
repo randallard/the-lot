@@ -190,6 +190,25 @@ describe("any call after any other", () => {
     for (const i of middle) expect(need(c.uses[i]).some((u) => u.side === 0 && u.from === -Infinity && u.to === Infinity)).toBe(true);
   });
 
+  it("circulates: straight ahead or round the end, and couples hand in hand all the way", () => {
+    for (const s of lots) {
+      const steps = run(s, { call: "square-thru", who: "heads" }, { call: "swing-thru", who: "all" }, { call: "circulate", who: "all" }, { call: "run", who: "boys" }, { call: "circulate", who: "couples" }, { call: "circulate", who: "outsides" }, { call: "bend-the-line", who: "all" }, { call: "touch-a-quarter", who: "all" }, { call: "circulate", who: "all" });
+      for (const { c, d, from, name } of steps.filter((x) => x.d.call.call === "circulate")) {
+        expect(c.beats).toBe(4);
+        expect(c.short, name).toBeLessThan(0.01);
+        for (let i = 0; i < 8; i++) for (let beat = 0; beat < c.beats; beat += 0.1) {
+          const [p, q] = [c.spot(i, beat), c.spot(i, beat + 0.1)];
+          expect(Math.hypot(p.x - q.x, p.z - q.z), `${name}, dancer ${String(i)} at ${beat.toFixed(1)}`).toBeLessThan(0.4);
+          // Forward all the way, never backing up or going sideways far.
+          expect((q.x - p.x) * Math.sin(p.yaw) + (q.z - p.z) * Math.cos(p.yaw), `${name}, dancer ${String(i)} at ${beat.toFixed(1)}`).toBeGreaterThan(-0.02);
+        }
+        if (d.call.who === "couples") for (const j of joinedIn(s, from).filter((x) => !x.up)) expect(need(c.uses[j.pair[0]]).some((u) => u.from === -Infinity && u.to === Infinity), name).toBe(true);
+      }
+    }
+    expect(saying({ call: "circulate", who: "outsides" })).toBe("Ends Circulate");
+    expect(saying({ call: "circulate", who: "couples" })).toBe("Couples Circulate");
+  });
+
   it("stands a wave with every neighbour's hand, and nobody holding on anywhere else", () => {
     const s = need(lots[0]);
     const steps = run(s, ...WAVES);

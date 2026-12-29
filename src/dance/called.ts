@@ -13,7 +13,7 @@ import { armTurn, turnArm } from "./arm-turn";
 import { REVIEW2_SIZING, type PathSample } from "./baked-tracks";
 import { figurePaths } from "./engine-paths";
 import { armDials, hanging } from "./greeting";
-import { holding, inTwos, UP, twoWalk, type Middle } from "./in-twos";
+import { holding, inTwos, loneWalk, UP, twoWalk, type Middle } from "./in-twos";
 import { closeOf, joinedIn, type Joined } from "./joined";
 import { passingClearance } from "./passing";
 import { pullArm, pullBy, type PullBy } from "./pull-by";
@@ -76,7 +76,7 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       case "dosado": return home ? 8 : 6;
       case "promenade": return b - a + PROMENADE.more;
       case "back-out": return 2;
-      case "trade": case "arm-turn": case "courtesy-turn": case "step-to-wave": case "wave-turn": case "run": case "bend": return b - a;
+      case "trade": case "arm-turn": case "courtesy-turn": case "step-to-wave": case "wave-turn": case "run": case "bend": case "circulate": return b - a;
       case "touch": return 3;
       case "wheel": return 5;
     }
@@ -90,6 +90,8 @@ interface Way { readonly walk: Walk; /** When this dancer is level with each one
 /** Where everybody is before each step, and after the last. */
 interface Stops { readonly start: readonly Spot[]; readonly end: readonly Spot[]; readonly at: readonly number[]; readonly beats: number }
 
+/** Whether they go anywhere in it, with somebody or alone. */
+const moves = (step: CallStep, d: number): boolean => partnerIn(step, d) !== undefined || step.alone?.includes(nth(DANCERS, d)) === true;
 const partnerIn = (step: CallStep, d: number): number | undefined => {
   const key = nth(DANCERS, d);
   const pair = step.pairs.find((p) => p.includes(key));
@@ -184,6 +186,7 @@ function twos(s: SquareSet, { steps }: Danced, { start, end, at, beats }: Stops,
     const [from, to] = [i === 0 ? start : nth(stops, i - 1), nth(stops, i)];
     const other = partnerIn(step, d);
     const [p, q] = [nth(from, d), nth(to, d)];
+    if (step.alone?.includes(nth(DANCERS, d)) === true) { const walk = loneWalk(p, q); return (x) => walk(Math.min(1, Math.max(0, (x - a) / (b - a)))); }
     if (other === undefined || !inTwos(step.figure)) return (x) => ({ ...between(p, { ...q, yaw: near(q.yaw, p.yaw) }, ease((x - a) / (b - a))), dx: 0, dz: 0 });
     // The first of the pair is the one who runs.
     const who = step.pairs.some(([k]) => k === nth(DANCERS, d)) ? 0 : 1;
@@ -193,7 +196,7 @@ function twos(s: SquareSet, { steps }: Danced, { start, end, at, beats }: Stops,
     const walk = twoWalk(step.figure, step.hand, [nth(from, one), nth(from, two)], [nth(to, one), nth(to, two)], close, room);
     return (x) => walk(who, Math.min(1, Math.max(0, (x - a) / (b - a))));
   });
-  const dances = steps.some((step) => partnerIn(step, d) !== undefined);
+  const dances = steps.some((step) => moves(step, d));
   return {
     walk: (beat, open, aside) => {
       const b = Math.min(beats, Math.max(0, beat));
@@ -420,7 +423,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   };
   steps.forEach((now, i) => {
     if (!inTwos(now.figure) || now.figure === "run") return;
-    const couple = now.figure === "bend" || now.figure === "wheel";
+    const couple = now.figure === "bend" || now.figure === "wheel" || now.figure === "circulate";
     // Stepping to a wave and turning in it is one hand, not two.
     if (now.figure === "step-to-wave" && steps[i + 1]?.figure === "wave-turn") return;
     const first = i > 0 && steps[i - 1]?.figure === "step-to-wave" ? i - 1 : i;
@@ -454,7 +457,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
       pulls.push({ who: [a, b], pull });
     }
   });
-  return { beats, spot, uses, stars, pulls, open, short, active: all.map((d) => aside > 0 || steps.some((x) => partnerIn(x, d) !== undefined)) };
+  return { beats, spot, uses, stars, pulls, open, short, active: all.map((d) => aside > 0 || steps.some((x) => moves(x, d))) };
 }
 
 /** When two who are walking at each other come level. */
@@ -469,11 +472,13 @@ function levelOf(where: (beat: number) => readonly [Spot, Spot], from: number, t
 const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   "pass-thru": "Pass Thru", "star-thru": "Star Thru", "square-thru": "Square Thru", "right-and-left-thru": "Right and Left Thru", "california-twirl": "California Twirl",
   "partner-trade": "Partner Trade", dosado: "Dosado", "allemande-left": "Allemande Left", "right-and-left-grand": "Right and Left Grand", promenade: "Promenade Home",
-  "ocean-wave": "Step to a Wave", "touch-a-quarter": "Touch a Quarter", "swing-thru": "Swing Thru", run: "Run", trade: "Trade", "bend-the-line": "Bend the Line", "wheel-and-deal": "Wheel and Deal",
+  "ocean-wave": "Step to a Wave", "touch-a-quarter": "Touch a Quarter", "swing-thru": "Swing Thru", run: "Run", trade: "Trade", "bend-the-line": "Bend the Line", "wheel-and-deal": "Wheel and Deal", circulate: "Circulate",
 };
 export const callName = ({ call, count }: SquareCall): string => `${NAMES[call]}${call === "square-thru" ? ` ${String(count ?? 4)}` : ""}`;
 /** A call as the caller says it. */
-export const saying = (c: SquareCall): string => (c.who === "all" ? callName(c) : `${c.who[0]?.toUpperCase() ?? ""}${c.who.slice(1)} ${callName(c)}`);
+/** In a line the outsides are the ends. */
+const whose = ({ call, who }: SquareCall) => (call === "circulate" && who === "outsides" ? "ends" : who);
+export const saying = (c: SquareCall): string => (c.who === "all" ? callName(c) : `${whose(c)[0]?.toUpperCase() ?? ""}${whose(c).slice(1)} ${callName(c)}`);
 
 /** How long a call takes, from here (beats). */
 export const beatsOf = (from: Placements, danced: Danced): number => lengthsOf(from, danced).reduce((a, b) => a + b, 0);
