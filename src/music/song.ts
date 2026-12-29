@@ -102,6 +102,19 @@ const tonic = (key: number): number => 57 + mod(key - 9, 12);
 export const pitchOf = (song: Pick<Song, "key" | "minor">, step: number): number => tonic(song.key) + semis(song.minor, step);
 /** A chord in the middle, close together, lowest first. */
 export const strumOf = (song: Pick<Song, "key" | "minor">, chord: number): readonly number[] => [0, 2, 4].map((s) => 53 + mod(pitchOf(song, chord + s) - 53, 12)).sort((a, b) => a - b);
+/**
+ * A chord on its own, for a tap. In seconds, not beats, and louder than the same notes are in the band, as there's nothing else to hear:
+ * with the octave above, since a phone's speaker is weak down where the chords are.
+ */
+export const tapOf = (song: Pick<Song, "key" | "minor">, chord: number, at = 0, loud = 1): readonly Note[] => strumOf(song, chord).flatMap((pitch): Note[] => [
+  { beat: at, part: "strum", pitch, long: 1.4, loud: 3.4 * loud },
+  { beat: at, part: "melody", pitch: pitch + 12, long: 0.9, loud: 0.6 * loud },
+]);
+/** What a key's like: up its home chord, and then all of it, softer than by itself, as it comes in on top of what's before it. */
+export const chimeOf = (song: Pick<Song, "key" | "minor">): readonly Note[] => [
+  ...[0, 2, 4, 7].map((step, i): Note => ({ beat: i * 0.22, part: "melody", pitch: pitchOf(song, step), long: 0.34, loud: 2.2 })),
+  ...tapOf(song, 0, 1.05, 0.55),
+];
 /** Root and fifth, low. */
 export function bassOf(song: Pick<Song, "key" | "minor">, chord: number): readonly [number, number] {
   const root = 38 + mod(pitchOf(song, chord) - 38, 12);
