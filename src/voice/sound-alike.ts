@@ -54,6 +54,11 @@ export const LOOSE = 0.3;
 /** The same, when the formation isn't known and every call is a candidate. */
 export const STRICT = 0.25;
 
+/** Keys this short have to sound right: "thru" is one letter from "trade", and heard one nobody called (12-29 (8)). */
+export const SHORT = 5;
+/** Whether a key is close enough to a call's: nearer for one that isn't legal here, and no letter out for a short one. */
+export const nearEnough = (distance: number, key: string, legal: boolean): boolean => distance === 0 || (key.length > SHORT && distance <= (legal ? LOOSE : STRICT));
+
 /**
  * A word's rough sound: common spellings of one sound made one letter, silent endings dropped,
  * doubled letters made single, and every run of vowels made one `a`. Digits are kept as they are.
@@ -155,7 +160,7 @@ function bestAt(said: readonly string[], i: number, legal: ReadonlySet<string> |
       const exact = n === s.words.length && window.every((w, j) => w === s.words[j]);
       const key = keyOf(window);
       const d = exact ? 0 : editDistance(key, s.key) / Math.max(key.length, s.key.length, 1);
-      if (!exact && !(isLegal && d <= LOOSE) && d > STRICT) continue;
+      if (!exact && !nearEnough(d, s.key, isLegal)) continue;
       const better =
         best === null ||
         d < best.d ||
@@ -166,6 +171,17 @@ function bestAt(said: readonly string[], i: number, legal: ReadonlySet<string> |
     }
   }
   return best;
+}
+
+/**
+ * Whether the closer match only wins by taking a word from this one: "Allaman left square thru" is Allemande Left and then Square
+ * Thru, though "left square thru" is spelled right (12-29 (8)). It is when what follows this one is as close, and ends no sooner.
+ */
+export function sharesWord(end: number, laterAt: number, later: { readonly n: number; readonly d: number }, at: (i: number) => { readonly n: number; readonly d: number } | null): boolean {
+  // They have to overlap in part: one that covers all of the closer match is only a worse reading of it ("Head square thru").
+  if (laterAt >= end || end >= laterAt + later.n) return false;
+  const follows = at(end);
+  return follows !== null && follows.d <= later.d && end + follows.n >= laterAt + later.n;
 }
 
 /**
@@ -187,7 +203,7 @@ export function hearCalls(transcript: string, start: FormationId | readonly Form
     const legal = candidates(at);
     const best = bestAt(said, i, legal);
     const later = best !== null && !best.exact ? bestAt(said, i + 1, legal) : null;
-    if (best === null || (later !== null && (later.d < best.d || (later.d === best.d && later.exact)))) {
+    if (best === null || (later !== null && (later.d < best.d || (later.d === best.d && later.exact)) && !sharesWord(i + best.n, i + 1, later, (j) => bestAt(said, j, legal)))) {
       i++;
       continue;
     }

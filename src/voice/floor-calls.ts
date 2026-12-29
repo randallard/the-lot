@@ -12,7 +12,7 @@
 import type { Danced, SquareCall, SquareCallId, SquareSet, Who } from "square-one";
 import { VOICE_CALLS } from "./call-vocabulary";
 import { normalise } from "./match-call";
-import { editDistance, LOOSE, soundKey, STRICT } from "./sound-alike";
+import { editDistance, nearEnough, sharesWord, soundKey } from "./sound-alike";
 
 /** What can be called from a position. */
 export type Offers = (at: SquareSet) => readonly Danced[];
@@ -94,7 +94,7 @@ function callAt(said: readonly string[], i: number, here: ReadonlySet<string>): 
       const exact = n === s.words.length && window.every((w, j) => w === s.words[j]);
       const key = keyOf(window);
       const d = exact ? 0 : editDistance(key, s.key) / Math.max(key.length, s.key.length, 1);
-      if (!exact && d > (on ? LOOSE : STRICT)) continue;
+      if (!exact && !nearEnough(d, s.key, on)) continue;
       const better = best === null || d < best.d || (d === best.d && (exact !== best.exact ? exact : on !== best.here ? on : n > best.n || (exact && s.words.length > best.s.words.length)));
       if (better) best = { s, n, d, exact, here: on };
     }
@@ -131,7 +131,7 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers): re
     // Passed over when the next word starts a closer one.
     if (!best.exact) {
       const later = callAt(said, begins + 1, here);
-      if (later !== null && (later.d < best.d || (later.d === best.d && later.exact))) { i++; continue; }
+      if (later !== null && (later.d < best.d || (later.d === best.d && later.exact)) && !sharesWord(begins + best.n, begins + 1, later, (j) => callAt(said, j, here))) { i++; continue; }
     }
     let next = begins + best.n;
     const count = best.s.id.endsWith("square-thru") ? COUNTS[said[next] ?? ""] ?? null : null;

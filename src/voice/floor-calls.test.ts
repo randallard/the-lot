@@ -31,6 +31,23 @@ describe("hearForFloor", () => {
     expect(hear("Allaman left right and left grand")).toEqual(["Allemande Left", "Right and Left Grand"]);
     expect(hear("touch quarter")).toEqual(["Touch a Quarter"]);
   });
+  it("hears what a phone wrote over music", () => {
+    expect(hear("Swing through Allaman left square through four")).toEqual(["Swing Thru", "Allemande Left", "Square Thru 4"]);
+    expect(hear("Hellman left square through four")).toEqual(["Allemande Left", "Square Thru 4"]);
+    expect(hear("on a man left square through four")).toEqual(["Allemande Left", "Square Thru 4"]);
+    expect(hear("left square through four")).toEqual(["Left square thru four"]);
+    expect(hear("Starred through swinging through")).toEqual(["Star Thru", "Swing Thru"]);
+    expect(hear("bend the line right through")).toEqual(["Bend the Line", "Right and Left Thru"]);
+    expect(hear("right now through and the line")).toEqual(["Right and Left Thru", "Bend the Line"]);
+    expect(hear("swing through in the line")).toEqual(["Swing Thru", "Bend the Line"]);
+    expect(hear("Brighten left through")).toEqual(["Right and Left Thru"]);
+    expect(hear("has the ocean beer left veer lift")).toEqual(["Pass the ocean", "Veer left", "Veer left"]);
+  });
+  it("never hears a Trade in a stray thru", () => {
+    for (const said of ["Hellman left through four", "star through through", "through", "bend the line through"]) for (const at of [SQUARED_SET, waves]) expect(hear(said, at).join(", "), said).not.toContain("Trade");
+    expect(names(take("girls trade", waves).taken)).toEqual(["Girls Trade"]);
+    expect(names(take("girls traded", waves).taken)).toEqual(["Girls Trade"]);
+  });
   it("tells long names from the short ones inside them", () => {
     expect(hear("swing through")).toEqual(["Swing Thru"]);
     expect(hear("left swing thru")).toEqual(["Left swing thru"]);
