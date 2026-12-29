@@ -8,7 +8,7 @@ import { VOICE_CALLS } from "../voice/call-vocabulary";
 import { VAD_START, vadStep } from "../voice/vad";
 import { callNow, NOT_STARTED, reduceBeatTest, TEN, type With } from "./beat-test";
 import { TEMPO } from "./beat-clock";
-import { strikeUp, type Band } from "./player";
+import { shared, share, strikeUp, type Band } from "./player";
 import "./beat-test.css";
 
 interface Heard { readonly resultIndex: number; readonly results: ArrayLike<{ readonly 0: { readonly transcript: string } }> }
@@ -16,10 +16,7 @@ interface Listener { lang: string; continuous: boolean; interimResults: boolean;
 type ListenerClass = new () => Listener;
 const browser = window as unknown as { SpeechRecognition?: ListenerClass; webkitSpeechRecognition?: ListenerClass } /* cast: optional browser globals, checked before use (ADR-0071) */;
 const ListenerImpl = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
-/** Safari's say in how a page's sound and its microphone share the phone. */
-const phone = navigator as unknown as { audioSession?: { type: string } } /* cast: only Safari has it, checked before use (ADR-0071) */;
 
-const share = (type: "playback" | "play-and-record") => { if (phone.audioSession !== undefined) phone.audioSession.type = type; };
 const now = () => performance.now();
 
 const ROUNDS: readonly { readonly music: With; readonly name: string }[] = [{ music: "nothing", name: "No music" }, { music: "speaker", name: "Phone speaker" }, { music: "headphones", name: "Headphones" }];
@@ -91,7 +88,7 @@ export function BeatTestScene() {
   };
   const save = async () => {
     try {
-      const reply = await fetch("/__beat-test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ format: "beat-test", version: 1, at: new Date().toISOString(), userAgent: navigator.userAgent, melody, audioSession: phone.audioSession?.type ?? null, rounds: s.rounds }) });
+      const reply = await fetch("/__beat-test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ format: "beat-test", version: 1, at: new Date().toISOString(), userAgent: navigator.userAgent, melody, audioSession: shared(), rounds: s.rounds }) });
       if (!reply.ok) throw new Error(await reply.text());
       const body: unknown = await reply.json();
       dispatch({ type: "notice", text: isRecord(body) && isString(body.path) ? "Sent." : "Sent, but there was no reply to say where." });

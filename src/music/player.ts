@@ -27,26 +27,28 @@ export function play(ctx: BaseAudioContext, out: AudioNode, noise: AudioBuffer, 
     level.gain.exponentialRampToValueAtTime(peak * note.loud, time + 0.005);
     level.gain.exponentialRampToValueAtTime(0.0001, time + seconds);
   };
-  if (note.part === "chuck") {
+  const clap = note.part === "boom" && note.sound === "clap";
+  if (note.part === "chuck" || clap) {
     const brush = new AudioBufferSourceNode(ctx, { buffer: noise });
-    brush.connect(new BiquadFilterNode(ctx, { type: "bandpass", frequency: 5200, Q: 0.6 })).connect(level);
-    fall(0.35, 0.09);
+    brush.connect(new BiquadFilterNode(ctx, { type: "bandpass", frequency: clap ? 1500 : 5200, Q: clap ? 0.9 : 0.6 })).connect(level);
+    fall(clap ? 1.6 : 0.35, clap ? 0.13 : 0.09);
     brush.start(time, 0, 0.12);
     return;
   }
   const tone = new OscillatorNode(ctx, { type: note.part === "bass" ? "sawtooth" : "triangle" });
   const hz = note.pitch === undefined ? 0 : 440 * 2 ** ((note.pitch - 69) / 12);
-  const seconds = note.part === "boom" ? 0.17 : note.part === "bass" ? long : Math.max(0.28, long * 1.3);
+  const seconds = note.part === "boom" ? (note.sound === "stomp" ? 0.26 : note.sound === "block" ? 0.07 : 0.17) : note.part === "bass" ? long : note.part === "strum" ? Math.max(0.2, long) : Math.max(0.28, long * 1.3);
   if (note.part === "boom") {
-    tone.frequency.setValueAtTime(190, time);
-    tone.frequency.exponentialRampToValueAtTime(58, time + 0.09);
+    const [from, to] = note.sound === "stomp" ? [120, 42] : note.sound === "block" ? [980, 860] : [190, 58];
+    tone.frequency.setValueAtTime(from, time);
+    tone.frequency.exponentialRampToValueAtTime(to, time + 0.09);
     tone.connect(level);
     fall(0.9, seconds);
   } else {
     tone.frequency.setValueAtTime(hz, time);
     // A phone's speaker can't play the bottom of the bass, so some of what's above it is let through.
     tone.connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: note.part === "bass" ? 620 : 3200 })).connect(level);
-    fall(note.part === "bass" ? 0.42 : 0.34, seconds);
+    fall(note.part === "bass" ? 0.42 : note.part === "strum" ? 0.11 : 0.34, seconds);
   }
   tone.start(time);
   tone.stop(time + seconds + 0.02);
@@ -61,9 +63,10 @@ export function brushNoise(ctx: BaseAudioContext): AudioBuffer {
 }
 
 /** Starts the band, on a context that a tap has already let make a sound. */
-export function strikeUp(ctx: AudioContext, bpm: number): Band {
+export function strikeUp(ctx: AudioContext, bpm: number, notes: (from: number, to: number) => readonly Note[] = notesBetween): Band {
   const master = new DynamicsCompressorNode(ctx, { threshold: -10, ratio: 6 });
-  master.connect(ctx.destination);
+  // Down a little, so everything at once on a strong beat doesn't clip.
+  master.connect(new GainNode(ctx, { gain: 0.85 })).connect(ctx.destination);
   const [rhythm, melody] = [new GainNode(ctx, { gain: 0.8 }), new GainNode(ctx, { gain: 0.7 })];
   rhythm.connect(master);
   melody.connect(master);
@@ -74,7 +77,7 @@ export function strikeUp(ctx: AudioContext, bpm: number): Band {
   const look = () => {
     const to = beatAt(clock, ctx.currentTime + AHEAD);
     if (to <= sent) return;
-    for (const n of notesBetween(sent, to)) {
+    for (const n of notes(sent, to)) {
       const time = timeOf(clock, n.beat);
       // After a long sleep there's no use playing what was missed.
       if (time > ctx.currentTime - 0.05) play(ctx, n.part === "melody" ? melody : rhythm, noise, n, Math.max(time, ctx.currentTime), timeOf(clock, n.beat + n.long) - time);
@@ -91,3 +94,16 @@ export function strikeUp(ctx: AudioContext, bpm: number): Band {
     stop: () => { window.clearInterval(timer); master.disconnect(); },
   };
 }
+
+/** Plays a note the moment it's asked for, for somebody at the pads. */
+export function byHand(ctx: AudioContext): (note: Omit<Note, "beat">, after?: number) => void {
+  const out = new DynamicsCompressorNode(ctx, { threshold: -10, ratio: 6 });
+  out.connect(ctx.destination);
+  const noise = brushNoise(ctx);
+  return (note, after = 0) => { play(ctx, out, noise, { ...note, beat: 0 }, ctx.currentTime + after, note.long); };
+}
+
+/** Safari's say in how a page's sound and its microphone share the phone. "playback" is also heard with the ring switch off. */
+const phone = navigator as unknown as { audioSession?: { type: string } } /* cast: only Safari has it, checked before use (ADR-0071) */;
+export const share = (type: "playback" | "play-and-record"): void => { if (phone.audioSession !== undefined) phone.audioSession.type = type; };
+export const shared = (): string | null => phone.audioSession?.type ?? null;
