@@ -1,9 +1,11 @@
 /**
  * 🧪 **The checkers** (2026-12-28, exploratory): where a call will find the square, the way callers work it out with checkers on a
  * table. Squares are boys and circles are girls, each with a couple's number and a nose for the way they face, seen from
- * the stage. Beside them, the set in words, and how many calls it is to an Allemande Left that brings everybody to their corner.
+ * the stage. Tap them for what it all means. Beside them, the set in words, and how many calls it is to an Allemande Left that brings everybody to their corner.
  */
+import { useState } from "react";
 import { DANCERS, type SquareSet as Placements } from "square-one";
+import { SetExplained } from "./SetExplained";
 import "./set-table.css";
 
 /** Dark numbers on the paler checkers, white on the deeper ones. */
@@ -46,9 +48,14 @@ export interface SetTableProps {
 }
 
 export function SetTable({ set, colors, coming, facts: [formation, ...facts], away, finish }: SetTableProps) {
+  const [asked, setAsked] = useState(false);
   return (
     <section className="set-table" aria-label="Where the set stands">
-      <Checkers set={set} colors={colors} />
+      <button className="set-table-ask" aria-label="What these words mean" aria-haspopup="dialog" onClick={() => { setAsked(true); }}>
+        <Checkers set={set} colors={colors} />
+        <span aria-hidden="true">?</span>
+      </button>
+      {asked && <SetExplained set={set} away={away} onClose={() => { setAsked(false); }} />}
       <div className="set-table-words">
         <p className={`set-table-formation${coming && (formation?.length ?? 0) > 22 ? " set-table-long" : ""}`}>{coming && formation !== undefined ? `Then ${formation[0]?.toLowerCase() ?? ""}${formation.slice(1)}` : formation}</p>
         {facts.map((fact) => <p key={fact}>{fact}</p>)}

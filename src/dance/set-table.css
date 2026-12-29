@@ -1,4 +1,6 @@
 /* Between the picture and the buttons, always the same height, so nothing moves when a call changes what it says. */
+.set-table { --paper: light-dark(#fff, #161b21); }
+.set-explained { --paper: light-dark(#fff, #232b34); }
 .set-table {
   --ready: #ffc247;
   display: flex;
@@ -10,7 +12,10 @@
   line-height: 1.35;
 }
 .set-table p { margin: 0; }
-.set-table-checkers { flex: none; width: 116px; height: 116px; margin-left: -4px; }
+.set-table .set-table-ask { position: relative; flex: none; width: 116px; height: 116px; min-height: 0; margin-left: -4px; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; }
+.set-table-ask > span { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper); font-size: 13px; font-weight: 700; line-height: 17px; text-align: center; box-sizing: border-box; }
+.set-table-ask:focus-visible, .set-explained :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.set-table-checkers { display: block; width: 116px; height: 116px; }
 .set-table-checker { transition: transform 420ms cubic-bezier(0.3, 0, 0.2, 1); }
 .set-table-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .set-table .set-table-formation { font-size: 15px; font-weight: 650; line-height: 19px; white-space: nowrap; }
@@ -32,3 +37,18 @@
 .set-table-finish:active { filter: brightness(0.92); }
 .set-table-finish:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .set-table-checker { transition: none; } }
+
+.set-explained { width: 100%; max-width: 560px; max-height: 85dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 16px 16px 0 0; background: var(--paper); color: var(--ink); font-size: 15px; line-height: 1.45; overscroll-behavior: contain; }
+.set-explained::backdrop { background: rgb(0 0 0 / 0.45); }
+.set-explained-sheet { padding: 0 18px calc(18px + env(safe-area-inset-bottom)); }
+.set-explained header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 12px 0 8px; background: var(--paper); }
+.set-explained h2 { margin: 0; font-size: 19px; }
+.set-explained header button { min-height: 44px; padding: 0 16px; }
+.set-explained dl { margin: 0; }
+.set-explained dl > div { margin-bottom: 16px; }
+.set-explained dt { font-size: 14px; }
+.set-explained dd { margin: 0; }
+.set-explained strong { font-size: 17px; font-weight: 650; }
+.set-explained p { margin: 3px 0 0; }
+.set-explained a { color: inherit; font-weight: 650; }
+.set-explained-more a { display: inline-block; padding: 10px 0; }
