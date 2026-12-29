@@ -1,6 +1,6 @@
 # Progress & Status
 
-_Last updated: 2026-12-28_
+_Last updated: 2026-12-29_
 
 ## Status / next
 
@@ -8,33 +8,32 @@ _Last updated: 2026-12-28_
 
 > ### ▶ PICK UP HERE — 2026-12-29 (1) — Right and Left Thru
 >
-> [`journal/2026-12-29-1-right-and-left-thru.md`](journal/2026-12-29-1-right-and-left-thru.md). Branch `last-arms`, on top of `fasr`, work in progress, not on GitHub. square-one `0.14.0` is released and has everything both branches need.
+> [`journal/2026-12-29-1-right-and-left-thru.md`](journal/2026-12-29-1-right-and-left-thru.md). Branch `last-arms`, on top of `fasr` (#65), work in progress, not on GitHub. Both are pinned to square-one `v0.14.0`.
 >
 > ⏳ **Next:**
 >
-> 1. Ryan tries `fasr` on his phone. On his yes: re-pin to `v0.14.0` (`allowBuilds` commit `bb3fcbba2e69b0b10868c901474ade80601ea126`), then one PR from `fasr`.
-> 2. California Twirl: ADR-0028 has couples who can't make the arch reshape or let go, at even odds. Only 8% of made-up belles get a hand over their own head, which reshaping can't fix. Ryan decides whether arms stretch as well when they keep hold.
-> 3. Draw Right and Left Grand from its four new starts (square-one's branch `grand`, not released), and show when it can be called straight away (`isGrand`). Until they're drawn, keep them off the page, and out of `wayHome`, by where they're called from.
-> 4. Something to tap on the checkers that explains each part, with a link to all8.
-> 5. The voice driving the line of calls.
+> 1. California Twirl: ADR-0028 has couples who can't make the arch reshape or let go, at even odds. Only 8% of made-up belles get a hand over their own head, which reshaping can't fix. Ryan decides whether arms stretch as well when they keep hold.
+> 2. Draw Right and Left Grand from its four new starts (square-one's branch `grand`, not released), and show when it can be called straight away (`isGrand`). Until they're drawn, keep them off the page, and out of `wayHome`, by where they're called from.
+> 3. Something to tap on the checkers that explains each part, with a link to all8.
+> 4. The voice driving the line of calls.
 >
 > ---
 >
 > ### 2026-12-28 (18) — the checkers: FASR, and calls to an Allemande Left
 >
-> [`journal/2026-12-28-18-the-checkers.md`](journal/2026-12-28-18-the-checkers.md). Branch `fasr`, on top of `circulate` and `hands-up`, work in progress, not on GitHub. It needs square-one `0.14.0`.
+> [`journal/2026-12-28-18-the-checkers.md`](journal/2026-12-28-18-the-checkers.md). #65, with Circulate and the waiting hands, pinned to square-one `v0.14.0`.
 >
 > ---
 >
 > ### 2026-12-28 (17) — Circulate
 >
-> [`journal/2026-12-28-17-circulate.md`](journal/2026-12-28-17-circulate.md). Branch `circulate`, on top of `hands-up`, work in progress, not on GitHub. It needs square-one's branch `circulate`, which isn't released.
+> [`journal/2026-12-28-17-circulate.md`](journal/2026-12-28-17-circulate.md). In the same PR as the checkers.
 >
 > ---
 >
 > ### 2026-12-28 (16) — hands up while they wait
 >
-> [`journal/2026-12-28-16-hands-up-while-they-wait.md`](journal/2026-12-28-16-hands-up-while-they-wait.md). Branch `hands-up`, work in progress, not on GitHub: waves, columns and two-faced lines keep hands
+> [`journal/2026-12-28-16-hands-up-while-they-wait.md`](journal/2026-12-28-16-hands-up-while-they-wait.md). In the same PR as the checkers: waves, columns and two-faced lines keep hands
 > joined between calls, and a hand a call still wants is never let go of (`joined.ts`, `called.ts`).
 >
 > ---
