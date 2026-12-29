@@ -606,7 +606,7 @@ export function SquaresScene() {
             {/* Room for three rows of calls, so that the picture stays the size it is. Settings go in their place. */}
             {!settings && learning && <TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); if (trouble !== undefined) voice.fail(trouble); }}
               onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); voice.start(); }} />}
-            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} session={voice.session} dancing={call} beats={call === null ? 0 : beatsOf(stand, call)} gone={beatNow} beat={60 / DEFAULT_BPM} saying={saying}
+            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} session={voice.session} dancing={call} beats={call === null ? 0 : beatsOf(stand, call)} gone={beatNow} beat={60 / DEFAULT_BPM} covered={line.length > 0} saying={saying}
               next={whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w).map((d) => callName(d.call)) }))} />}
             {!settings && !listening && !learning && whos.length > 0 && (
               <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
