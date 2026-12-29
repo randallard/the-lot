@@ -1,6 +1,6 @@
 # Progress & Status
 
-_Last updated: 2026-12-28_
+_Last updated: 2026-12-29_
 
 ## Status / next
 
@@ -8,26 +8,25 @@ _Last updated: 2026-12-28_
 
 > ### ▶ PICK UP HERE — 2026-12-28 (18) — the checkers: FASR, and calls to an Allemande Left
 >
-> [`journal/2026-12-28-18-the-checkers.md`](journal/2026-12-28-18-the-checkers.md). Branch `fasr`, on top of `circulate` and `hands-up`, work in progress, not on GitHub. It needs square-one's branch `fasr`, which isn't released.
+> [`journal/2026-12-28-18-the-checkers.md`](journal/2026-12-28-18-the-checkers.md). Branch `fasr`, with Circulate and the waiting hands, pinned to square-one `v0.14.0`. Ryan said yes to its PR on 12-29.
 >
 > ⏳ **Next:**
 >
-> 1. Ryan looks at all three: hands up while they wait, Circulate, and the checkers.
-> 2. On his yes: square-one's PR and release `0.14.0`, re-pin here (`package.json`, the release's merge commit in `allowBuilds` in `pnpm-workspace.yaml`, the lockfile), then one PR from `fasr` for all three.
-> 3. Right and Left Thru's and California Twirl's arms for eight. square-one has Right and Left Thru from a wave too.
-> 4. The voice driving the line of calls, which the buttons do now.
+> 1. Something to tap on the checkers that explains them, with a link to all8's page.
+> 2. Right and Left Thru's and California Twirl's arms for eight. square-one has Right and Left Thru from a wave too.
+> 3. The voice driving the line of calls, which the buttons do now.
 >
 > ---
 >
 > ### 2026-12-28 (17) — Circulate
 >
-> [`journal/2026-12-28-17-circulate.md`](journal/2026-12-28-17-circulate.md). Branch `circulate`, on top of `hands-up`, work in progress, not on GitHub. It needs square-one's branch `circulate`, which isn't released.
+> [`journal/2026-12-28-17-circulate.md`](journal/2026-12-28-17-circulate.md). In the same PR as the checkers.
 >
 > ---
 >
 > ### 2026-12-28 (16) — hands up while they wait
 >
-> [`journal/2026-12-28-16-hands-up-while-they-wait.md`](journal/2026-12-28-16-hands-up-while-they-wait.md). Branch `hands-up`, work in progress, not on GitHub: waves, columns and two-faced lines keep hands
+> [`journal/2026-12-28-16-hands-up-while-they-wait.md`](journal/2026-12-28-16-hands-up-while-they-wait.md). In the same PR as the checkers: waves, columns and two-faced lines keep hands
 > joined between calls, and a hand a call still wants is never let go of (`joined.ts`, `called.ts`).
 >
 > ---
