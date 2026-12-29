@@ -6,17 +6,23 @@ _Last updated: 2026-12-29_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-29 (6) — a band, and a page to call over it
+> ### ▶ PICK UP HERE — 2026-12-29 (19) — `#squares` goes out, and next is all of Mainstream
 >
-> [`journal/2026-12-29-6-a-band-and-a-microphone.md`](journal/2026-12-29-6-a-band-and-a-microphone.md) · [`(5) hurrying home for a call`](journal/2026-12-29-5-hurrying-home-for-a-call.md) · [`(4) the checkers, explained`](journal/2026-12-29-4-the-checkers-explained.md) · [`(2) the Grand without an Allemande`](journal/2026-12-29-2-the-grand-from-a-wave.md) · [`(1) Right and Left Thru`](journal/2026-12-29-1-right-and-left-thru.md). Branch `last-arms`, on top of #65 (merged), work in progress, not on GitHub. It needs square-one's branch `grand`, not released: check that out beside this and build it.
+> [`journal/2026-12-29-19-good-to-go.md`](journal/2026-12-29-19-good-to-go.md). Ryan: *"this is good to go to production"*. One PR from `calling-to-music`, pinned to square-one `v0.15.0`: calling by voice, the band, the music bench, finding your key, Right and Left Thru, and the Grand from its other starts.
 >
 > ⏳ **Next:**
 >
-> - **The newest work is on two branches:** `music-bench` (`#music`, make a tune; journals [`(10)`](journal/2026-12-29-10-a-music-bench.md), [`(16)`](journal/2026-12-29-16-the-bench-redesigned.md)) and `voice-calling`. Ryan asked to hold calling by voice and do the music, 12-29.
-> 0. Ryan did `#beat-test`: a phone still hears calls over the band ([`(8)`](journal/2026-12-29-8-calling-over-the-band.md)). Next, the band and its clock on `#squares`. The matching loses an Allemande Left before a Square Thru; that's for `voice-calling` to fix.
-> 1. Ryan tries Right and Left Thru, the Grand, and calling while they square up. (Tapping the checkers: "the explanations are good".) On his yes: square-one releases `grand`, re-pin here, one PR.
-> 2. California Twirl: ADR-0028 has couples who can't make the arch reshape or let go, at even odds. Ryan, 12-29: when they keep hold, their arms stretch too, so the hands stay together. Build it, with an ADR for the stretch.
-> 3. The voice driving the line of calls: the other chat has this, on its own branch `voice-calling`, built and waiting for Ryan to try it; its journal is 12-29 (3).
+> 1. **Every Mainstream call,** in batches, on branches called `mainstream` in both repos. The engine first (square-one), then drawn here. The first batch is waves in the center: Centers Swing Thru, Centers Square Thru 4, Extend, Double Pass Thru.
+> 2. **"Center Square 23" was heard for Centers Square Thru 3,** and turned down. The matching should forgive "center" and "23".
+> 3. **For Ryan to look at later** (he asked to hold these): does the band keep playing, loud enough, when the microphone opens on a phone; how do the four ready tunes sound; is the key it finds comfortable, and the same twice; does a wide square dash when it opens out (a Star Thru, or Heads Square Thru).
+> 4. Once he's tried `#key`: the bench offers that key to start from.
+> 5. California Twirl isn't drawn. ADR-0028 has couples who can't make the arch reshape or let go, at even odds. Ryan, 12-29: when they keep hold, their arms stretch too, so the hands stay together. It needs an ADR for the stretch.
+>
+> ---
+>
+> ### 2026-12-29 (6) — a band, and a page to call over it
+>
+> [`journal/2026-12-29-6-a-band-and-a-microphone.md`](journal/2026-12-29-6-a-band-and-a-microphone.md) · [`(5) hurrying home for a call`](journal/2026-12-29-5-hurrying-home-for-a-call.md) · [`(4) the checkers, explained`](journal/2026-12-29-4-the-checkers-explained.md) · [`(2) the Grand without an Allemande`](journal/2026-12-29-2-the-grand-from-a-wave.md) · [`(1) Right and Left Thru`](journal/2026-12-29-1-right-and-left-thru.md). Branch `last-arms`, on top of #65, now part of (19).
 >
 > ---
 >

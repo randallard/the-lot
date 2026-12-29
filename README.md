@@ -148,6 +148,10 @@ Routes on the dev server, none of them part of the game:
 | `#review`, `#review=california-twirl/under-arch/ryan-ember` | The pose review: one named moment of one figure on one pairing of the cast, frozen. Rate it, note it, read the rules verdict, turn the experimental dials. The address is `figure/step/beau-belle`. |
 | `#review2`, `#review2=california-twirl/player-myco`, `…/only` | 🧪 The posing screen (prototype): play / step / scrub a whole figure on one pairing, the other 24 couples dance around it in a filled disk (click one to focus it; Ctrl+↑/↓ spacing), click a body part for dials that read and move the drawn pose, set keyframes for every unlocked couple or (`/only`) for one, accept & lock couples in the pairings drawer, save / load the keyframes as a file. Dials move the drawn pose (not the solver); *play: my keyframes* eases every couple through its own timeline, blending with the solver at the edges. Held upright, a phone gets a one-thumb layout. **Solve** (Star Thru so far) solves a couple again from its keyframes and a torso change dial, shown before / after; with the dev server running, **Keep** makes that solve the couple's bake and **Toss** drops it. |
 | `#solve4`, `#solve4=ryan,ember,myco,sprout` | 🧪 Right and Left Thru solved for four dancers (the N-dancer solve). |
+| `#squares` | 🧪 Call to squares of eight, by tapping or by voice. They come in, square up and dance to a band; a table shows where the square is and how far it is from an Allemande Left. |
+| `#music` | 🧪 The music bench: make a 64-beat tune to dance to, in six steps. Kept on the device. |
+| `#key` | 🧪 Find the key a caller's voice sits in, so the band plays in it. Nothing is recorded. |
+| `#beat-test` | 🧪 Ten calls said over the band, to see whether a phone still hears them. |
 | `#voice-test` | 🧪 The voice test: say a call, and it measures how long after you stop speaking the browser's speech recognition names it (server or on-device), in ms and beats. 75 CALLERLAB Basic + Mainstream calls; results download as JSON. |
 
 **Start at [`docs/PROGRESS.md`](docs/PROGRESS.md)** for current state and what's next — its
