@@ -4,7 +4,7 @@
  * there, and any call can follow any other (`called.ts`). A Star Thru's arms are worked out ahead, and it waits for them if it
  * has to; nothing else needs that. Who's there, and what a new number of squares does to them, is `party.ts`.
  */
-import { createRef, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createRef, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
@@ -30,6 +30,9 @@ import { bodyOf, restArm, toDials, type Vec } from "./whole-move";
 import { finishing, formationName, inWords } from "./fasr-words";
 import { SetTable } from "./SetTable";
 import { useMedia } from "./use-media";
+import { CallingPanel, Mic } from "../voice/CallingPanel";
+import { troubleSays } from "../voice/calling-words";
+import { useCalling } from "../voice/use-calling";
 import "./review2-phone.css";
 import "./squares.css";
 
@@ -465,6 +468,14 @@ export function SquaresScene() {
   // The last people picked, if there's anything for them here.
   const to = whos.includes(who) ? who : whos.includes("all") ? "all" : whos[0];
   const add = (more: readonly Danced[]) => { nightRef.current.line = [...nightRef.current.line, ...more]; setParty(hurried(party, nightRef.current)); showLine(); };
+  /** Calling by voice, in place of the buttons. It hears the calls as said, and adds them to the same line. */
+  const voice = useCalling({ offers, standing: () => { const { stand, call, line } = nightRef.current; return after(stand, call === null ? line : [call, ...line]); }, onCalls: add });
+  const listening = calling && voice.session.on;
+  const { stop: hush } = voice;
+  useEffect(() => { if (!calling) hush(); }, [calling, hush]);
+  const deaf = troubleSays(voice.session.note);
+  const nameWho = (w: Whose) => (w === "outsides" && fits.some((d) => d.call.call === "circulate") ? "Ends" : WHO[w]);
+  const beatNow = useCallback(() => nightRef.current.beat, []);
 
   /** Off the floor and chatting, with this many squares and this much room between them; anyone who has to move does. */
   const gather = (n: number, aisle: number) => {
@@ -573,15 +584,19 @@ export function SquaresScene() {
         {calling && (
           <>
             {/* Room for three rows of calls, so that the picture stays the size it is. Settings go in their place. */}
-            {!settings && whos.length > 0 && (
+            {!settings && listening && <CallingPanel session={voice.session} dancing={call} beats={call === null ? 0 : beatsOf(stand, call)} gone={beatNow} beat={60 / DEFAULT_BPM} saying={saying}
+              next={whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w).map((d) => callName(d.call)) }))} />}
+            {!settings && !listening && whos.length > 0 && (
               <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
-                {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 4px", fontSize: whos.length > 4 ? 13 : undefined }} onClick={() => { setWho(w); }}>{w === "outsides" && fits.some((d) => d.call.call === "circulate") ? "Ends" : WHO[w]}</button>)}
+                {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 4px", fontSize: whos.length > 4 ? 13 : undefined }} onClick={() => { setWho(w); }}>{nameWho(w)}</button>)}
               </div>
             )}
-            {!settings && <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, minHeight: 144 }}>
+            {!settings && !listening && <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, minHeight: 144 }}>
               {fits.filter((d) => d.call.who === to).map((d) => <button key={saying(d.call)} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 7px", fontSize: 13, whiteSpace: "nowrap" }} onClick={() => { add([d]); }}>{callName(d.call)}</button>)}
             </div>}
-            <div style={{ display: "flex", gap: 6 }}>
+            <div className="calling-row" style={{ display: "flex", gap: 6 }}>
+              {deaf !== null && <p className="calling-deaf" role="alert">{deaf}</p>}
+              <button className="calling-mic" aria-label="Call by voice" aria-pressed={listening} onClick={listening ? voice.stop : voice.start}><Mic /></button>
               <button disabled={line.length === 0} style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { nightRef.current.line = nightRef.current.line.slice(0, -1); showLine(); }}>Take back</button>
               <button disabled={isHome(then)} style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { add(homeward(then)); }}>Take them home</button>
               {more}

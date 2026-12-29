@@ -1,0 +1,23 @@
+/* As tall as the who row and three rows of calls it stands in for, so the picture stays the size it is. */
+.calling { --soon: #ffc247; display: flex; flex-direction: column; height: 194px; }
+.calling .calling-words { flex: none; height: 34px; overflow: hidden; font-size: 27px; font-weight: 700; line-height: 34px; letter-spacing: -0.01em; white-space: nowrap; }
+.calling .calling-words.is-long { font-size: 19px; letter-spacing: 0; }
+.calling .calling-words.is-forming { color: var(--quiet); font-weight: 500; }
+.calling-beats { flex: none; display: flex; gap: 3px; height: 12px; margin: 4px 0 6px; }
+.calling-beats i { flex: 0 1 18px; border-radius: 3px; background: var(--ink); animation: beat-gone 1ms linear calc((var(--at) - var(--gone, 0)) * var(--beat)) both; }
+.calling-beats .is-soon { background: var(--soon); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent); }
+@keyframes beat-gone { to { background: var(--rail); box-shadow: none; } }
+.calling .calling-note { flex: none; min-height: 18px; font-size: 13px; line-height: 18px; }
+.calling-next { flex: 1; min-height: 0; margin: 4px 0 0; overflow-y: auto; overscroll-behavior: contain; font-size: 13px; line-height: 1.4; }
+.calling-next div { display: flex; gap: 8px; }
+.calling-next dt { flex: 0 0 66px; color: var(--quiet); }
+.calling-next dd { flex: 1; margin: 0; }
+.squares .calling-row { position: relative; }
+.squares .calling-row button { font-size: 14px; }
+.squares .calling-row .calling-mic { flex: none; display: grid; place-items: center; width: 52px; padding: 0; }
+/* Over the buttons rather than between them, so the picture stays put. */
+.squares .calling-deaf { position: absolute; inset: auto 0 calc(100% + 6px); padding: 10px 12px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.4; }
+@media (prefers-color-scheme: dark) { .squares .calling-deaf { color: #161b21; } }
+/* Long enough to read twice, then out of the way of the buttons. */
+.squares .calling-deaf { pointer-events: none; animation: deaf-gone 1ms linear 10s forwards; }
+@keyframes deaf-gone { to { visibility: hidden; } }
