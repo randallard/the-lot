@@ -1,0 +1,37 @@
+/**
+ * Where the floor of squares is seen from: the stage, at +z, behind couple 1 in every square. It's the height and distance
+ * Ryan picked (2026-12-28, measured from a screenshot of his phone), and it's there from the start and stays put: a camera
+ * that moved by itself was disorienting.
+ */
+import type { Vec } from "./whole-move";
+
+/** What the camera looks at: the middle of the floor. */
+export const LOOK_AT: Vec = [0, 0.6, 0];
+export const FOV = 45;
+/** His screenshot measures 23.8° up. */
+const UP = (23.8 * Math.PI) / 180;
+
+/**
+ * Where the camera stands, for a floor `half` as wide and deep as this and a picture `screen` times as wide as it's high.
+ * His screenshot's floor comes out 24.4 m back, as it was; a bigger or smaller one is seen from as much farther or nearer.
+ */
+export function stageView(half: { readonly x: number; readonly z: number }, screen: number): Vec {
+  const back = Math.max((2.88 * half.x) / Math.min(1.6, screen), 2.2 * half.z);
+  return [LOOK_AT[0], LOOK_AT[1] + back * Math.sin(UP), LOOK_AT[2] + back * Math.cos(UP)];
+}
+
+/** The farthest up or down anyone can look (radians). */
+const MOST_TILT = (80 * Math.PI) / 180;
+
+/**
+ * Looking round from where the camera stands: what it looks at once a finger has moved `dx`, `dy` pixels over a picture
+ * `height` pixels high. The floor goes with the finger, so a drag to the right looks left, and a drag down looks up.
+ */
+export function look(from: Vec, at: Vec, dx: number, dy: number, height: number): Vec {
+  const d: Vec = [at[0] - from[0], at[1] - from[1], at[2] - from[2]];
+  const far = Math.max(1e-6, Math.hypot(...d));
+  const pixel = (FOV * Math.PI) / 180 / Math.max(1, height);
+  const round = Math.atan2(d[0], d[2]) + dx * pixel;
+  const tilt = Math.min(MOST_TILT, Math.max(-MOST_TILT, Math.asin(d[1] / far) + dy * pixel));
+  return [from[0] + far * Math.cos(tilt) * Math.sin(round), from[1] + far * Math.sin(tilt), from[2] + far * Math.cos(tilt) * Math.cos(round)];
+}
