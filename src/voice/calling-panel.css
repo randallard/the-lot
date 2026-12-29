@@ -30,6 +30,10 @@
 .teach-buttons { flex: none; display: flex; gap: 6px; }
 .squares .teach-buttons button { flex: 1; }
 .squares .teach-buttons .is-main { background: var(--soon); color: #1c2530; font-weight: 650; }
+.squares .teach-done { position: fixed; z-index: 2; inset: 0 0 auto; display: flex; flex-direction: column; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 12px 14px; background: light-dark(#fff, #161b21); box-shadow: 0 2px 14px rgb(0 0 0 / 0.3); }
+.squares .teach-done .teach-name { margin: 0; }
+/* The page can't be selected, and in Safari that can stop a box being typed in. */
+.squares .teach-name input { -webkit-user-select: text; user-select: text; }
 .calling .teach-learned { flex: 1; min-height: 0; overflow-y: auto; line-height: 1.4; }
 .teach-name { flex: none; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .teach-name input, .squares .voice-row select { flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--quiet); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 16px; }

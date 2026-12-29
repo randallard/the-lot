@@ -66,13 +66,14 @@ function Taught({ s, name: before, onDone, onStop }: { s: Teaching; name: string
   const [name, setName] = useState(before);
   const none = score(s).asked === 0;
   return (
-    <form className="calling" aria-label="What it learned" onSubmit={(e) => { e.preventDefault(); if (name.trim() !== "") onDone(voiceOf(s, name.trim())); }}>
+    // At the top of the screen, its own place left empty: a phone's keyboard covers the bottom, and this page doesn't scroll.
+    <div className="calling"><form className="teach-done" aria-label="What it learned" onSubmit={(e) => { e.preventDefault(); if (name.trim() !== "") onDone(voiceOf(s, name.trim())); }}>
       <p className="teach-learned" role="status">{taughtSays(s)}</p>
       {!none && <label className="teach-name">Whose voice?<input value={name} maxLength={24} autoComplete="off" onChange={(e) => { setName(e.target.value); }} /></label>}
       <div className="teach-buttons">
         {!none && <button type="submit" className="is-main" disabled={name.trim() === ""}>Save and call</button>}
         <button type="button" onClick={onStop}>{none ? "Close" : "Don't save"}</button>
       </div>
-    </form>
+    </form></div>
   );
 }
