@@ -31,6 +31,8 @@ const ARRANGEMENT: Readonly<Record<ArrangementId, string>> = {
   "boys-in-front": "Boys in front, girls behind",
   "heads-normal": "Heads normal, sides sashayed",
   "heads-half-sashayed": "Heads sashayed, sides normal",
+  "boys-at-heads": "Boys in head places, girls in side",
+  "girls-at-heads": "Girls in head places, boys in side",
   "wave-boys-on-ends-outsides-normal": "Boys on wave ends, normal outside",
   "wave-boys-on-ends-outsides-half-sashayed": "Boys on wave ends, sashayed outside",
   "wave-girls-on-ends-outsides-normal": "Girls on wave ends, normal outside",

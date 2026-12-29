@@ -66,10 +66,10 @@ export function spelling({ id, who, count }: Prompt, text: string): Learned | nu
   }
   const mine = nearest(words, (other) => other === id);
   const other = nearest(words, (x) => x !== id && isFloorCall(x));
-  // One short word is too likely to turn up in talk, and anything that's nearer another call they dance, or has one in it, would be danced wrong.
+  // One short word is too likely to turn up in talk, and anything that's nearer another call they dance, or has one spelled right in it, would be danced wrong.
   if (words.length === 0 || words.length > 5 || words.join("").length < 4 || mine === null || mine.d > UNLIKE) return null;
   if (other !== null && other.d <= mine.d) return null;
-  if (read(words.join(" "), []).some((c) => c.id !== id && isFloorCall(c.id))) return null;
+  if (read(words.join(" "), []).some((c) => c.id !== id && isFloorCall(c.id) && c.how !== "sound")) return null;
   return { id, words };
 }
 

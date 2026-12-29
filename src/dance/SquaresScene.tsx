@@ -21,7 +21,7 @@ import type { CharacterBodyShape } from "../services/body-shapes";
 import { Dancer } from "./Dancer";
 import { applyToRigs } from "./pose-dials";
 import { coupleKey, theQuickFloor } from "./quick-floor";
-import { beatsOf, called, callName, drawn, saying, STAR, type Called } from "./called";
+import { beatsOf, called, callName, saying, STAR, type Called } from "./called";
 import { standingHands } from "./joined";
 import type { SquareSet } from "./square-set";
 import { EDGE, halfFloor } from "./squaring-up";
@@ -42,6 +42,7 @@ import { useCalling } from "../voice/use-calling";
 import { forget, inUse, keep, loadVoices, saveVoices, type Voices } from "../voice/voice-profile";
 import { MusicSheet, Notes } from "./MusicSheet";
 import { startsAt, stepOn } from "./floor-music";
+import { offered, offersFrom } from "./offers";
 import { useBand } from "./use-band";
 import { KeyFinder } from "../key/KeyFinder";
 import "./review2-phone.css";
@@ -57,13 +58,11 @@ const AISLE = { start: 3.8, min: 0.8, max: 6 } as const;
 /** Who a call is to, as the buttons say it. */
 const WHO = { all: "Everyone", couples: "Couples", heads: "Heads", sides: "Sides", centers: "Centers", outsides: "Outsides", boys: "Boys", girls: "Girls" } as const;
 type Whose = keyof typeof WHO;
-/** What there is to call from here. One hand of a Square Thru is only a pull by, so it isn't offered. */
-const offered = ({ call }: Danced): boolean => drawn(call) && call.count !== 1;
+/** What there is to call from here, as the buttons have it. */
 const offers = (at: Placements): readonly Danced[] => {
-  const all = callsNow(at).filter(offered);
   // Square Thrus first: the three of them fill a row on a phone. A U-Turn Back fits nearly everywhere, so it's last.
   const square = (d: Danced) => (d.call.call === "square-thru" ? 0 : d.call.call === "u-turn-back" ? 2 : 1);
-  return [...all].sort((a, b) => square(a) - square(b));
+  return [...offersFrom(at)].sort((a, b) => square(a) - square(b));
 };
 /** The shortest way home by calls there are paths for. */
 const homeward = (at: Placements): readonly Danced[] => wayHome(at, 12, offered) ?? [];

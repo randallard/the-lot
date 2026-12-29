@@ -1,13 +1,14 @@
 import * as fc from "fast-check";
-import { callsNow, SQUARED_SET, type Danced, type SquareSet } from "square-one";
+import { SQUARED_SET, type Danced, type SquareSet } from "square-one";
 import { describe, expect, it } from "vitest";
-import { beatsOf, drawn, saying } from "../dance/called";
+import { beatsOf, saying } from "../dance/called";
+import { offersFrom } from "../dance/offers";
 import { calling, everything, NOT_CALLING, tooEarly, type Calling, type CallingAction } from "./calling-session";
 import { becameSays, missSays, tallySays } from "./calling-words";
 import type { Offers } from "./floor-calls";
 import { early, leadOf, STANDING, type Floor } from "./lead";
 
-const offers: Offers = (at) => callsNow(at).filter((d) => drawn(d.call) && d.call.count !== 1);
+const offers: Offers = offersFrom;
 const step = calling({ offers, length: beatsOf, lag: 400 });
 const on = step(NOT_CALLING, { type: "start" });
 const dancing = (left: number, waiting: number): Floor => ({ left, waiting, idle: false, home: false, beat: 0.5 });
@@ -51,7 +52,7 @@ describe("the log", () => {
   });
   it("keeps what became of everything said", () => {
     let s = say(first, "star through through", dancing(1, 0), 1000);
-    s = say(s, "flutter wheel", dancing(1, 0), 3000);
+    s = say(s, "grand square", dancing(1, 0), 3000);
     s = say(s, "good evening", dancing(1, 0), 5000);
     s = say(s, "touch order", dancing(1, 0), 7000);
     expect(kinds(s)[0]).toBe("taken");

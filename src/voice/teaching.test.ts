@@ -1,14 +1,15 @@
 import * as fc from "fast-check";
-import { callsNow, SQUARED_SET, type SquareSet } from "square-one";
+import { SQUARED_SET, type SquareSet } from "square-one";
 import { describe, expect, it } from "vitest";
-import { drawn, saying } from "../dance/called";
+import { saying } from "../dance/called";
+import { offersFrom } from "../dance/offers";
 import { taughtSays } from "./calling-words";
 import { hearForFloor, onOffer, type Offers } from "./floor-calls";
 import { asking, NOT_TAUGHT, score, spelling, teach, TEN, voiceOf, type Teaching, type TeachingAction } from "./teaching";
 import { forget, inUse, keep, NO_VOICES, readVoices, type Voice } from "./voice-profile";
 
 const ask = (id: string) => { const p = TEN.find((x) => x.id === id); if (p === undefined) throw new Error(id); return p; };
-const offers: Offers = (at) => callsNow(at).filter((d) => drawn(d.call) && d.call.count !== 1);
+const offers: Offers = offersFrom;
 /** Says each thing, final and all, with this long between. */
 const says = (s: Teaching, ...texts: string[]) => texts.reduce((t, text, i) => teach(t, { type: "wrote", text, final: true, at: 2000 * (t.tries.length + i + 1) }), s);
 

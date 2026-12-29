@@ -22,8 +22,11 @@ export interface Heard {
   readonly id: string;
   /** Who it was said to; null when nobody was named. */
   readonly who: Who | null;
-  /** Hands of a Square Thru; null when none were said. */
+  /** Hands of a Square Thru, or how many a Separate goes around; null when none were said. */
   readonly count: number | null;
+  /** Where a Separate ends, and the way the first couple goes, when it isn't the usual. */
+  readonly into?: "middle";
+  readonly way?: "right";
   /** The word after it, counting only the words that count. */
   readonly ends: number;
   /** The words it was heard in, and whether they spell it, are what it was taught, or only sound like it. */
@@ -41,6 +44,8 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "promenade", "ocean-wave", "touch-a-quarter", "swing-thru", "run", "trade", "bend-the-line", "wheel-and-deal", "circulate", "extend", "double-pass-thru",
   "trade-by", "zoom", "pass-the-ocean", "slide-thru", "pass-to-the-center", "left-square-thru", "left-swing-thru", "ferris-wheel", "couples-trade",
   "lead-right", "lead-left", "veer-left", "veer-right", "half-sashay", "rollaway", "u-turn-back",
+  "courtesy-turn", "ladies-chain", "chain-down-the-line", "flutterwheel", "reverse-flutterwheel", "sweep-a-quarter", "wheel-around", "reverse-wheel-around", "first-couple-go-left",
+  "circle-to-a-line", "cloverleaf", "separate", "split-two",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -118,10 +123,34 @@ function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, l
 
 /** The call on offer that was meant, or null. Nobody named means everyone, or whoever it is when there's only one choice. */
 export function onOffer(heard: Heard, offers: readonly Danced[]): Danced | null {
-  const count = heard.count ?? 4;
-  const same = offers.filter(({ call }) => call.call === heard.id && (!call.call.endsWith("square-thru") || (call.count ?? 4) === count));
+  const count = heard.count ?? (heard.id === "separate" ? 1 : 4);
+  const same = offers.filter(({ call }) => call.call === heard.id && (!(call.call.endsWith("square-thru") || call.call === "separate") || (call.count ?? 4) === count)
+    && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")));
   if (heard.who !== null) return same.find(({ call }) => call.who === heard.who) ?? null;
   return same.find(({ call }) => call.who === "all") ?? (same.length === 1 ? same[0] ?? null : null);
+}
+
+/** What a caller says after a Separate: how many to go around, and where to; and after the first couple's been sent, where the next goes. */
+function rest(id: string, said: readonly string[], from: number): { readonly next: number; readonly count: number | null; readonly into?: "middle" } {
+  let next = from;
+  const take = (...words: readonly (readonly string[])[]) => { if (words.every((any, j) => any.includes(said[next + j] ?? ""))) { next += words.length; return true; } return false; };
+  if (id === "first-couple-go-left") {
+    const at = next;
+    if (take(["next"])) { take(["couple", "1"]); take(["go"]); if (!take(["left", "right"])) next = at; }
+    return { next, count: null };
+  }
+  if (id !== "separate") return { next, count: null };
+  take(["go"]);
+  let count: number | null = null;
+  if (["around", "round"].includes(said[next] ?? "")) {
+    const n = { ...COUNTS, won: 1 }[said[next + 1] ?? ""];
+    if (n !== undefined) { count = n; next += 2; }
+  }
+  const at = next;
+  take(["come"]); take(["into", "in", "down", "make"]);
+  if (take(["middle", "center"])) return { next, count, into: "middle" };
+  if (!take(["line"])) next = at;
+  return { next, count };
 }
 
 /** Every call in what was said, in order, each heard from where the ones before it leave the set. */
@@ -148,7 +177,10 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers, lea
     let next = begins + best.n;
     const count = best.s.id.endsWith("square-thru") ? COUNTS[said[next] ?? ""] ?? null : null;
     if (count !== null) next++;
-    const heard: Heard = { id: best.s.id, who: own ? null : who?.who ?? null, count, ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
+    const more = rest(best.s.id, said, next);
+    next = more.next;
+    const four = best.s.id === "ladies-chain" && best.s.words[0] === "4";
+    const heard: Heard = { id: best.s.id, who: four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
     out.push(heard);
     i = next;
     const danced = onOffer(heard, now);
@@ -176,8 +208,9 @@ export function nearest(words: readonly string[], among: (id: string) => boolean
 }
 
 /** The call as said, for `saying`; null when the floor doesn't dance it. */
-export const asCall = ({ id, who, count }: Heard): SquareCall | null =>
-  !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id.endsWith("square-thru") ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}) };
+export const asCall = ({ id, who, count, into, way }: Heard): SquareCall | null =>
+  !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id.endsWith("square-thru") ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}),
+    ...(id === "separate" ? { count: (count ?? 1) as 1 | 2 | 3 | 4 /* cast: as above (ADR-0071) */, ...(into === undefined ? {} : { into }) } : {}), ...(id === "first-couple-go-left" ? { way: way ?? "left" } : {}) };
 /** What a call the floor doesn't dance is called. */
 export const nameOf = (id: string): string => {
   const say = VOICE_CALLS.find((c) => c.id === id)?.say ?? id;
