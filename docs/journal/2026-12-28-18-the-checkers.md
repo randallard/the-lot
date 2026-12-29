@@ -16,3 +16,5 @@ While there's calling, `#squares` shows where the set stands and how many calls 
 **Checked:** words for all 3,648 positions, none longer than 37 letters. Every start of an Allemande on 24 squares, nobody short of room. 1,550 tests. 60 frames a second with one square in a phone-sized test browser. Seven calls is the furthest it gets. square-one's journal has 16 ms for the count, 60 ms at worst, on another computer; a phone isn't timed.
 
 **Before a PR:** the same as journal (17): square-one released, and this re-pinned to it.
+
+**Correction, same evening:** the 16 ms and 60 ms came in a message from the other session, not from square-one's journal. Timed here in Node over every position, the count takes 6 ms on average and 26 ms at worst, and none is further than seven calls. The gold button was pressed in a test browser too: Allemande Left and the Grand, then Promenade Home, then home.
