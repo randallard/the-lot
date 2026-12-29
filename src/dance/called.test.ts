@@ -174,17 +174,25 @@ describe("any call after any other", () => {
   });
 
   it("never lets go of a hand it still wants, and doesn't snap one from place to place", () => {
+    // Gathered, and expected once: one at a time is slow enough to time out in CI.
+    const snaps: string[] = [];
     for (const s of lots) for (const steps of [run(s, ...WAVES.slice(0, 2), { call: "swing-thru", who: "all" }, { call: "trade", who: "centers" }, { call: "run", who: "boys" }, { call: "bend-the-line", who: "all" }), run(s, ...WAVES)]) for (const { c, d, name } of steps) {
       if (!d.steps.every((x) => ["step-to-wave", "touch", "wave-turn", "run", "bend", "wheel"].includes(x.figure))) continue;
       c.uses.forEach((uses, i) => { for (const side of [0, 1] as const) {
         const body = bodyOf(need(s.shapes[i]));
         const arm = (b: number) => armPoints(body, side, fromDials(Object.assign({}, ...uses.filter((u) => b > u.from && b < u.to).map((u) => u.dials(b, 0))) as Record<string, number>, 0, body).arms[side]);
+        let p = arm(0);
         for (let beat = 0; beat < c.beats; beat += 0.05) {
-          const [p, q] = [arm(beat), arm(beat + 0.05)];
-          for (const part of ["e", "h"] as const) expect(Math.hypot(p[part][0] - q[part][0], p[part][1] - q[part][1], p[part][2] - q[part][2]), `${name}, dancer ${String(i)}'s ${side === 0 ? "left" : "right"} ${part} at ${beat.toFixed(2)}`).toBeLessThan(0.16);
+          const q = arm(beat + 0.05);
+          for (const part of ["e", "h"] as const) {
+            const by = Math.hypot(p[part][0] - q[part][0], p[part][1] - q[part][1], p[part][2] - q[part][2]);
+            if (!(by < 0.16)) snaps.push(`${name}, dancer ${String(i)}'s ${side === 0 ? "left" : "right"} ${part} at ${beat.toFixed(2)}: ${by.toFixed(2)}`);
+          }
+          p = q;
         }
       } });
     }
+    expect(snaps).toEqual([]);
     // Trading in the middle, they never let go of each other.
     const { c, d } = need(run(need(lots[0]), ...WAVES.slice(0, 2), { call: "trade", who: "centers" })[2]);
     const middle = need(d.steps[0]).pairs.flat().map((k) => ["1b", "1g", "2b", "2g", "3b", "3g", "4b", "4g"].indexOf(k));
