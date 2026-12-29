@@ -1,6 +1,7 @@
-import { callsNow, dance, formationOf, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+import { callsNow, dance, DANCERS, formationOf, isGrand, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 import { describe, expect, it } from "vitest";
 import { lateralClearance, rigidParts } from "../services/body-shapes";
+import { armMetrics } from "./arm-pose";
 import { samplePair } from "./body-sample";
 import { beatsOf, called, drawn, saying, STAR, type Called } from "./called";
 import { joinedIn, standingHands } from "./joined";
@@ -240,6 +241,32 @@ describe("any call after any other", () => {
     }
   });
 
+  it("turns a couple with their left hands together, or side by side when their arms won't go round him", () => {
+    const starts: readonly (readonly SquareCall[])[] = [[], [{ call: "square-thru", who: "heads" }], [{ call: "square-thru", who: "heads" }, { call: "ocean-wave", who: "all" }]];
+    let left = 0;
+    for (const before of starts) for (const s of lots) {
+      const { c, d } = need(run(s, ...before, { call: "right-and-left-thru", who: before.length === 0 ? "heads" : "all" }).at(-1));
+      const turn = need(d.steps.find(({ figure }) => figure === "courtesy-turn"));
+      const beat = c.beats - (d.steps.at(-1)?.figure === "back-out" ? 2 : 0) - 2;
+      expect(c.short).toBeLessThan(0.01);
+      for (const pair of turn.pairs) {
+        const [him, her] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => (x % 2) - (y % 2)) as [number, number];
+        /** Where this hand is, on the floor's own measure. */
+        const hand = (i: number, side: 0 | 1) => {
+          const [shape, at] = [need(s.shapes[i]), c.spot(i, beat)];
+          const use = need(need(c.uses[i]).find((u) => u.side === side && u.from < beat && u.to > beat));
+          const { h } = armPoints(bodyOf(shape), side, fromDials(use.dials(beat, 0), 0, bodyOf(shape)).arms[side]);
+          return [at.x + h[0] * Math.cos(at.yaw) + h[2] * Math.sin(at.yaw), h[1] + armMetrics(shape).rigOriginY, at.z + h[2] * Math.cos(at.yaw) - h[0] * Math.sin(at.yaw)] as const;
+        };
+        const lefts = need(c.uses[him]).some((u) => u.side === 0 && u.from < beat && u.to > beat);
+        if (lefts) left++;
+        const [p, q] = [hand(him, lefts ? 0 : 1), hand(her, 0)];
+        expect(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), `${String(him)} and ${String(her)}`).toBeLessThan(0.15);
+      }
+    }
+    expect(left).toBeGreaterThan(0);
+  });
+
   it("stands a wave with every neighbour's hand, and nobody holding on anywhere else", () => {
     const s = need(lots[0]);
     const steps = run(s, ...WAVES);
@@ -253,5 +280,34 @@ describe("any call after any other", () => {
     expect(FULL.map(saying)).toEqual(["Heads Square Thru 4", "Allemande Left", "Right and Left Grand", "Promenade Home"]);
     expect(saying({ call: "pass-thru", who: "centers" })).toBe("Centers Pass Thru");
     expect(WAVES.map(saying).slice(1)).toEqual(["Swing Thru", "Boys Run", "Bend the Line", "Touch a Quarter", "Girls Run"]);
+  });
+
+  it("dances a Grand from wherever there's no need of an Allemande, and keeps the right hands a wave has", () => {
+    const G: SquareCall = { call: "right-and-left-grand", who: "all" };
+    const A = (call: SquareCall["call"]): SquareCall => ({ call, who: "all" });
+    const four: SquareCall = { call: "square-thru", who: "heads", count: 4 };
+    const girls: SquareCall = { call: "run", who: "girls" };
+    const starts: Readonly<Record<string, readonly SquareCall[]>> = {
+      "rh-parallel-waves": [four, A("swing-thru"), { call: "trade", who: "centers" }, { call: "circulate", who: "centers" }],
+      "trade-by": [four, A("star-thru"), A("touch-a-quarter"), girls, A("pass-thru")],
+      "eight-chain-thru": [four, A("touch-a-quarter"), girls, A("touch-a-quarter"), A("circulate"), girls],
+      "lines-facing-out": [{ ...four, count: 2 }, A("ocean-wave"), girls, { call: "circulate", who: "outsides" }, A("bend-the-line"), A("pass-thru")],
+    };
+    for (const [formation, calls] of Object.entries(starts)) for (const s of sets) {
+      const { from, d, c, name } = need(run(s, ...calls, G).at(-1));
+      expect(formationOf(from), name).toBe(formation);
+      expect(isGrand(from), name).toBe(true);
+      expect(c.short, name).toBeLessThan(0.001);
+      expect(isHome(need(dance(d.after, { call: "promenade", who: "all" })).after), name).toBe(true);
+      for (let i = 0; i < 8; i++) for (let beat = 0; beat < c.beats; beat += 0.1) {
+        const [a, b] = [c.spot(i, beat), c.spot(i, beat + 0.1)];
+        expect(Math.hypot(a.x - b.x, a.z - b.z), name).toBeLessThan(0.25);
+        expect(Math.cos(a.yaw - b.yaw), name).toBeGreaterThan(Math.cos(Math.PI / 6));
+      }
+      const wave = formation === "rh-parallel-waves";
+      // Four hands each, and the first of a wave's is the one they're standing with.
+      expect(c.pulls, name).toHaveLength(wave ? 12 : 16);
+      if (wave) for (const uses of c.uses) expect(uses.some(({ side, from: a, to }) => side === 1 && a === -Infinity && to > 3), name).toBe(true);
+    }
   });
 });

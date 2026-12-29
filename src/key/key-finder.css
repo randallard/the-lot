@@ -1,0 +1,28 @@
+/* Find your key. Gold is home, as on the bench. */
+.key-finder { --ink: light-dark(#1c2530, #e6eaef); --quiet: light-dark(#5c6773, #a3adb8); --paper: light-dark(#fff, #161b21); --rail: light-dark(#e4e8ed, #2c343e); --gold: #ffc247; color-scheme: light dark; position: fixed; z-index: 4; inset: 0; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; padding: max(18px, env(safe-area-inset-top)) max(16px, calc(50vw - 280px)) max(14px, env(safe-area-inset-bottom)); overflow-y: auto; background: var(--paper); color: var(--ink); font: 16px/1.4 system-ui, sans-serif; }
+.key-finder h1 { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; outline: none; }
+.key-finder .key-says { min-height: 68px; margin: 0; max-width: 60ch; }
+.key-finder .key-patter { display: flex; align-items: center; min-height: 84px; margin: 0; font-size: 22px; font-weight: 650; line-height: 1.25; }
+.key-board { flex: 1 1 200px; min-height: 150px; max-height: 330px; width: 100%; }
+.key-board rect { transition: fill 200ms; }
+.key-board .bar { fill: var(--ink); }
+.key-board .white { fill: light-dark(#fff, #d9dee4); stroke: light-dark(#9aa4ae, #161b21); stroke-width: 0.06; }
+.key-board .black { fill: light-dark(#1c2530, #3a444f); stroke: var(--paper); stroke-width: 0.08; }
+.key-board .is-on:not(.bar) { fill: var(--quiet); }
+.key-board .is-home { fill: var(--gold); }
+.key-board .black.is-home, .key-board .white.is-home { stroke: #1c2530; stroke-width: 0.12; }
+.key-enough { flex: none; height: 8px; border-radius: 4px; overflow: hidden; background: var(--rail); }
+.key-enough i { display: block; height: 100%; background: var(--ink); transition: width 120ms linear; }
+.key-finder button { min-height: 48px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--rail); color: var(--ink); font: inherit; touch-action: manipulation; }
+.key-finder button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.key-finder button.is-main { width: 100%; background: var(--gold); color: #1c2530; font-weight: 650; }
+.key-finder :focus-visible:not(h1) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.key-choices { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.key-choices button { padding: 6px; }
+.key-choices b { display: block; font-size: 24px; line-height: 1.15; }
+.key-choices small { font-size: 13px; }
+.key-row { flex: none; display: flex; gap: 6px; }
+.key-row button { flex: 1 1 auto; }
+.key-finder footer { flex: none; display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.key-finder footer p { margin: 4px 0 0; color: var(--quiet); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .key-board rect, .key-enough i { transition: none; } }

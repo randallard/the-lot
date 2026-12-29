@@ -13,7 +13,7 @@ import { samplePair } from "./body-sample";
 import { cornerOf, floorOf, oneMore, seenFrom, setOut, type Place } from "./floor-plan";
 import { called } from "./called";
 import { allStanding, squareOf, type Spot, type SquareSet } from "./square-set";
-import { byGroup, gathering, halfFloor, homesOf, roomBetween, squaringUp, wavesOf, type Crowd, type Floor, type SquaringUp } from "./squaring-up";
+import { byGroup, gathering, halfFloor, homesOf, hurryHome, roomBetween, squaringUp, wavesOf, type Crowd, type Floor, type SquaringUp } from "./squaring-up";
 import { nth, walkAt, type Walk } from "./walking";
 
 /** Past every made-up dancer. */
@@ -22,7 +22,7 @@ const WATCHERS = 20000;
 const watching = (squares: number) => 2 + squares;
 
 /** Squaring up, once they've been told to, for the first `squares` squares. */
-export interface Up { readonly squares: number; readonly corner: Place; readonly walks: SquaringUp; readonly waves: readonly (number | undefined)[]; readonly settled: number }
+export interface Up { readonly squares: number; readonly corner: Place; readonly walks: SquaringUp; readonly waves: readonly (number | undefined)[]; readonly settled: number; /** When a call cut it short. */ readonly cut?: number }
 /** Squares that came in while there was calling, and who came to watch: their walks, from `clock`. */
 export interface Late { readonly clock: number; readonly corner: Place; readonly squares: readonly number[]; readonly watchers: readonly number[]; readonly moves: Moves }
 /** People coming, going or moving over while the rest chat. Bodies are dancers, watchers, then whoever's leaving. */
@@ -184,6 +184,15 @@ export function squared(party: Party): Party {
   const walks = squaringUp(floor, watchers, party.first, { spots: crowd.spots.map((s) => { if (s === undefined) throw new RangeError("party: nowhere to square up from"); return s; }), groups: crowd.groups });
   const { waves, settled } = wavesOf(walks, party.sets.length);
   return { ...party, change: undefined, late: [], up: { squares: party.sets.length, corner, walks, waves, settled } };
+}
+
+/** There's a call and they're still squaring up: everyone hurries home. Nothing changes if they're all there, or hurrying already. */
+export function hurried(party: Party, now: Clock): Party {
+  const { up } = party;
+  if (up === undefined || now.since === null || now.since >= up.settled || up.cut !== undefined) return party;
+  const cut = now.since;
+  const walks = hurryHome(up.walks, cut, party.first + Math.round(cut * 10));
+  return { ...party, up: { ...up, walks, cut, waves: up.waves.map((at) => (at !== undefined && at < cut ? at : undefined)), settled: walks.done } };
 }
 
 /** More squares while there's calling: they come in, go round the dancing, and stand ready. Nobody else is disturbed. */

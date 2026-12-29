@@ -2,7 +2,7 @@ import { SQUARED_SET } from "square-one";
 import { describe, expect, it } from "vitest";
 import { lateralClearance, rigidParts } from "../services/body-shapes";
 import { DOOR } from "./floor-plan";
-import { changing, gathered, joined, newParty, readyFor, squared, whereIs, type Clock, type Party, type Who } from "./party";
+import { changing, gathered, hurried, joined, newParty, readyFor, squared, whereIs, type Clock, type Party, type Who } from "./party";
 import { STEP } from "./walking";
 
 const clock = (more: Partial<Clock> = {}): Clock => ({ clock: 100, arriving: null, since: null, beat: 0, stand: SQUARED_SET, call: null, ease: 1, joined: new Set(), ...more });
@@ -138,5 +138,51 @@ describe("a square coming in while there's calling", () => {
       else expect(apart(a.p, b?.p ?? { x: 99, z: 99 })).toBeLessThan(1e-6);
       expect(whereIs(back, clock(), who)).toBeDefined();
     }
+  });
+});
+
+describe("a call while they're squaring up", () => {
+  const up = squared(chatting);
+  const dancers = Array.from({ length: 16 }, (_, dancer) => ({ dancer }));
+
+  it("brings everyone home in a hurry, from where they are and without a bump", () => {
+    for (const share of [0, 0.1, 0.4, 0.8]) {
+      const since = share * settledBy(up);
+      const now = hurried(up, clock({ since }));
+      expect(now.up?.walks.stuck).toBe(0);
+      expect(settledBy(now) - since).toBeLessThan(10);
+      expect(settledBy(now)).toBeLessThan(settledBy(up) - 1);
+      const wrong: string[] = [];
+      let was = dancers.map((who) => at(up, clock({ since }), who));
+      for (let t = since; t < settledBy(now) + 0.2; t += 0.05) {
+        const here = dancers.map((who) => at(now, clock({ since: t }), who));
+        here.forEach((p, i) => {
+          if (apart(p, was[i] ?? p) > 0.2) wrong.push(`${String(i)} jumped at ${t.toFixed(2)}`);
+          here.slice(i + 1).forEach((q, k) => { if (apart(p, q) < (now.up?.walks.room[i]?.[i + 1 + k] ?? 0) - 0.07) wrong.push(`${String(i)} and ${String(i + 1 + k)} at ${t.toFixed(2)}`); });
+        });
+        was = here;
+      }
+      expect(wrong).toEqual([]);
+      // Home is where they dance from.
+      dancers.forEach((who, i) => { expect(apart(was[i] ?? { x: 99, z: 99 }, at(now, clock({ since: 200, ease: 0 }), who))).toBeLessThan(1e-6); });
+    }
+  });
+
+  it("lets go of whoever they're greeting, and starts nothing new", () => {
+    const g = up.up?.walks.greetings[0];
+    if (g === undefined) throw new Error("nobody greets anybody");
+    const since = g.from + g.lasts / 2;
+    const now = hurried(up, clock({ since })).up;
+    expect(now?.walks.greetings).toContain(g);
+    expect(now?.walks.greetings.every((x) => x.from < since)).toBe(true);
+    expect(now?.walks.talks.every((x) => x.from + x.lasts <= since + 0.41)).toBe(true);
+    expect(now?.waves.every((x) => x === undefined || x < since)).toBe(true);
+  });
+
+  it("only happens once, and not when they're all home", () => {
+    const now = hurried(up, clock({ since: 1 }));
+    expect(hurried(now, clock({ since: 1.5 }))).toBe(now);
+    expect(hurried(up, clock({ since: settledBy(up) }))).toBe(up);
+    expect(hurried(chatting, clock())).toBe(chatting);
   });
 });

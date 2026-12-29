@@ -1,5 +1,5 @@
 /** 🧪 The set in a caller's words: what's called FASR, for formation, arrangement, sequence and relationship. */
-import { dance, fasr, type ArrangementId, type Danced, type Fasr, type FormationId, type RelationshipId, type SquareSet } from "square-one";
+import { dance, fasr, isGrand, type ArrangementId, type Danced, type Fasr, type FormationId, type RelationshipId, type SquareSet } from "square-one";
 
 const FORMATION: Readonly<Partial<Record<FormationId, string>>> = {
   "squared-set": "Squared set", "inverted-square": "Square, half facing out", "out-facing-square": "Square facing out", "rlg-circle": "Grand circle",
@@ -56,8 +56,13 @@ export function finishing(at: SquareSet, last: Danced | null, away: number | nul
     const grand = dance(allemande.after, { call: "right-and-left-grand", who: "all" });
     return { say: "Allemande Left", calls: grand === null ? [allemande] : [allemande, grand] };
   }
-  // On the circle with their own partners, it's the Grand and then the Promenade.
   const now = fasr(at);
+  // With their own partners by the right hand already, or about to be, there's no need of an Allemande.
+  if (now !== null && now.formation !== "squared-set" && now.formation !== "rlg-circle" && isGrand(at)) {
+    const grand = dance(at, { call: "right-and-left-grand", who: "all" });
+    return grand === null ? null : { say: "Right and Left Grand", calls: [grand] };
+  }
+  // On the circle with their own partners, it's the Grand and then the Promenade.
   if (now?.formation !== "rlg-circle" || now.relationship.some(({ is }) => is !== "partner")) return null;
   const grand = last?.call.call === "allemande-left";
   const next = dance(at, { call: grand ? "right-and-left-grand" : "promenade", who: "all" });

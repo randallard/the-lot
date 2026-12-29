@@ -24,7 +24,9 @@ export function normalise(text: string): string {
     .replace(/\b3 quarters?\b/g, "3/4")
     .replace(/\b1 half\b|\ba half\b/g, "1/2")
     // A recogniser drops the "a" ("touch quarter"): a quarter left bare is still a quarter.
-    .replace(/\bquarter\b/g, "1/4");
+    .replace(/\bquarter\b/g, "1/4")
+    // "Bend the line", twice over music (12-29 (8)). Here, because "and" and "the" don't count in a spelling.
+    .replace(/\band the line\b/g, "bend the line");
 }
 
 const WORDS: Readonly<Record<string, string>> = {

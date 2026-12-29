@@ -1,0 +1,45 @@
+/* As tall as the who row and three rows of calls it stands in for, so the picture stays the size it is. */
+.calling { --soon: #ffc247; display: flex; flex-direction: column; height: 194px; }
+.calling .calling-words { flex: none; height: 34px; overflow: hidden; font-size: 27px; font-weight: 700; line-height: 34px; letter-spacing: -0.01em; white-space: nowrap; }
+.calling .calling-words.is-long { font-size: 19px; letter-spacing: 0; }
+.calling .calling-words.is-forming { color: var(--quiet); font-weight: 500; }
+.calling-beats { flex: none; display: flex; align-items: center; gap: 3px; height: 26px; margin: 0 0 4px; }
+.calling-beats i { flex: 0 1 18px; height: 12px; border-radius: 3px; background: var(--ink); }
+.calling-beats .is-soon { background: var(--soon); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent); }
+/* The beat to say the next call on: tall while it's coming, and it swells as it arrives. Once a call's waiting, it's a mark like the rest. */
+.calling-beats:not(.is-covered) .is-cue { height: 24px; box-shadow: inset 0 0 0 2.5px var(--ink); transition: transform 150ms ease-out; }
+.calling-beats:not(.is-covered) .is-cue.is-on { transform: scale(1.7, 1.15); }
+@media (prefers-reduced-motion: reduce) { .calling-beats:not(.is-covered) .is-cue.is-on { transform: none; box-shadow: inset 0 0 0 5px var(--ink); } }
+.calling-beats i.is-gone, .calling-beats:not(.is-covered) .is-cue.is-gone { background: var(--rail); box-shadow: none; }
+.calling .calling-note { flex: none; min-height: 18px; font-size: 13px; line-height: 18px; }
+.calling-next { flex: 1; min-height: 0; margin: 4px 0 0; overflow-y: auto; overscroll-behavior: contain; font-size: 13px; line-height: 1.4; }
+.calling-next div { display: flex; gap: 8px; }
+.calling-next dt { flex: 0 0 66px; color: var(--quiet); }
+.calling-next dd { flex: 1; margin: 0; }
+.squares .calling-row { position: relative; }
+.squares .calling-row button { font-size: 14px; }
+.squares .calling-row .calling-mic { flex: none; display: grid; place-items: center; width: 52px; padding: 0; }
+/* Over the buttons rather than between them, so the picture stays put. */
+.squares .calling-deaf { position: absolute; inset: auto 0 calc(100% + 6px); padding: 10px 12px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.4; }
+@media (prefers-color-scheme: dark) { .squares .calling-deaf { color: #161b21; } }
+/* Long enough to read twice, then out of the way of the buttons. */
+.squares .calling-deaf { pointer-events: none; animation: deaf-gone 1ms linear 10s forwards; }
+@keyframes deaf-gone { to { visibility: hidden; } }
+.calling .teach-wrote { flex: 1; min-height: 0; overflow: hidden; font-size: 17px; line-height: 24px; font-weight: 600; }
+.calling .teach-wrote.is-forming { color: var(--quiet); font-weight: 400; }
+.teach-marks { flex: none; display: flex; gap: 3px; height: 8px; margin-bottom: 10px; }
+.teach-marks i { flex: 1; border-radius: 3px; background: var(--rail); }
+.teach-marks .is-done { background: var(--ink); }
+.teach-marks .is-now { background: var(--soon); }
+.teach-buttons { flex: none; display: flex; gap: 6px; }
+.squares .teach-buttons button { flex: 1; }
+.squares .teach-buttons .is-main { background: var(--soon); color: #1c2530; font-weight: 650; }
+.squares .teach-done { position: fixed; z-index: 2; inset: 0 0 auto; display: flex; flex-direction: column; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 12px 14px; background: light-dark(#fff, #161b21); box-shadow: 0 2px 14px rgb(0 0 0 / 0.3); }
+.squares .teach-done .teach-name { margin: 0; }
+/* The page can't be selected, and in Safari that can stop a box being typed in. */
+.squares .teach-name input { -webkit-user-select: text; user-select: text; }
+.calling .teach-learned { flex: 1; min-height: 0; overflow-y: auto; line-height: 1.4; }
+.teach-name { flex: none; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.teach-name input, .squares .voice-row select { flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--quiet); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 16px; }
+.squares .voice-row { display: flex; align-items: center; gap: 6px; }
+.squares .calling-teach { flex: none; align-self: flex-start; }

@@ -6,15 +6,29 @@ _Last updated: 2026-12-29_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-28 (18) — the checkers: FASR, and calls to an Allemande Left
+> ### ▶ PICK UP HERE — 2026-12-29 (19) — `#squares` goes out, and next is all of Mainstream
 >
-> [`journal/2026-12-28-18-the-checkers.md`](journal/2026-12-28-18-the-checkers.md). Branch `fasr`, with Circulate and the waiting hands, pinned to square-one `v0.14.0`. Ryan said yes to its PR on 12-29.
+> [`journal/2026-12-29-19-good-to-go.md`](journal/2026-12-29-19-good-to-go.md). Ryan: *"this is good to go to production"*. One PR from `calling-to-music`, pinned to square-one `v0.15.0`: calling by voice, the band, the music bench, finding your key, Right and Left Thru, and the Grand from its other starts.
 >
 > ⏳ **Next:**
 >
-> 1. Something to tap on the checkers that explains them, with a link to all8's page.
-> 2. Right and Left Thru's and California Twirl's arms for eight. square-one has Right and Left Thru from a wave too.
-> 3. The voice driving the line of calls, which the buttons do now.
+> 1. **Every Mainstream call,** in batches, on branches called `mainstream` in both repos. The engine first (square-one), then drawn here. The first batch is waves in the center: Centers Swing Thru, Centers Square Thru 4, Extend, Double Pass Thru.
+> 2. **"Center Square 23" was heard for Centers Square Thru 3,** and turned down. The matching should forgive "center" and "23".
+> 3. **For Ryan to look at later** (he asked to hold these): does the band keep playing, loud enough, when the microphone opens on a phone; how do the four ready tunes sound; is the key it finds comfortable, and the same twice; does a wide square dash when it opens out (a Star Thru, or Heads Square Thru).
+> 4. Once he's tried `#key`: the bench offers that key to start from.
+> 5. California Twirl isn't drawn. ADR-0028 has couples who can't make the arch reshape or let go, at even odds. Ryan, 12-29: when they keep hold, their arms stretch too, so the hands stay together. It needs an ADR for the stretch.
+>
+> ---
+>
+> ### 2026-12-29 (6) — a band, and a page to call over it
+>
+> [`journal/2026-12-29-6-a-band-and-a-microphone.md`](journal/2026-12-29-6-a-band-and-a-microphone.md) · [`(5) hurrying home for a call`](journal/2026-12-29-5-hurrying-home-for-a-call.md) · [`(4) the checkers, explained`](journal/2026-12-29-4-the-checkers-explained.md) · [`(2) the Grand without an Allemande`](journal/2026-12-29-2-the-grand-from-a-wave.md) · [`(1) Right and Left Thru`](journal/2026-12-29-1-right-and-left-thru.md). Branch `last-arms`, on top of #65, now part of (19).
+>
+> ---
+>
+> ### 2026-12-28 (18) — the checkers: FASR, and calls to an Allemande Left
+>
+> [`journal/2026-12-28-18-the-checkers.md`](journal/2026-12-28-18-the-checkers.md). #65, with Circulate and the waiting hands, pinned to square-one `v0.14.0`.
 >
 > ---
 >

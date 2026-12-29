@@ -13,6 +13,9 @@ import { JudgeScene } from "./dance/JudgeScene.tsx";
 import { LiveScene } from "./dance/LiveScene.tsx";
 import { SquaresScene } from "./dance/SquaresScene.tsx";
 import { TimeScene } from "./dance/TimeScene.tsx";
+import { KeyScene } from "./key/KeyFinder.tsx";
+import { BenchScene } from "./music/BenchScene.tsx";
+import { BeatTestScene } from "./music/BeatTestScene.tsx";
 import { VoiceTestScene } from "./voice/VoiceTestScene.tsx";
 
 // The M4 dance debug scene and the pose review are chosen here rather than inside App,
@@ -32,6 +35,12 @@ const timing = import.meta.env.DEV && window.location.hash === "#time";
 const live = window.location.hash === "#live";
 // `#squares` (12-28): one to five squares of eight.
 const squares = window.location.hash === "#squares";
+// `#beat-test` (12-29): is a call still heard over music?
+// `#music` (12-29): make a tune for the squares.
+const music = window.location.hash === "#music";
+// `#key` (12-29): which key somebody's voice sits in.
+const findKey = window.location.hash === "#key";
+const beatTest = window.location.hash === "#beat-test";
 const voiceTest = window.location.hash === "#voice-test";
 const solveFour = solveFourCast(window.location.hash);
 const pose = review2Target(window.location.hash);
@@ -51,6 +60,12 @@ createRoot(root).render(
       <SquaresScene />
     ) : live ? (
       <LiveScene />
+    ) : music ? (
+      <BenchScene />
+    ) : findKey ? (
+      <KeyScene />
+    ) : beatTest ? (
+      <BeatTestScene />
     ) : voiceTest ? (
       <VoiceTestScene />
     ) : solveFour !== null ? (

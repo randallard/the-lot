@@ -1,0 +1,143 @@
+import * as fc from "fast-check";
+import { callsNow, SQUARED_SET, type Danced, type SquareSet } from "square-one";
+import { describe, expect, it } from "vitest";
+import { drawn, saying } from "../dance/called";
+import { calling, NOT_CALLING, pending, type Calling, type CallingAction } from "./calling-session";
+import { asCall, hearForFloor, leftover, nameOf, onOffer, type Offers } from "./floor-calls";
+
+const offers: Offers = (at) => callsNow(at).filter((d) => drawn(d.call) && d.call.count !== 1);
+const step = calling({ offers });
+const hear = (text: string, at: SquareSet = SQUARED_SET) => hearForFloor(text, at, offers).map((h) => { const c = asCall(h); return c === null ? nameOf(h.id) : saying(c); });
+/** Says something in one go, and gives the calls the floor takes. */
+const take = (text: string, at: SquareSet = SQUARED_SET) => step(step(NOT_CALLING, { type: "start" }), { type: "heard", text, final: true, at: 0, stand: at });
+const names = (taken: readonly Danced[]) => taken.map((d) => saying(d.call));
+const after = (...texts: string[]) => texts.reduce<SquareSet>((at, t) => take(t, at).taken.at(-1)?.after ?? at, SQUARED_SET);
+const waves = after("heads square thru two", "step to a wave");
+
+describe("hearForFloor", () => {
+  it("hears who, the call and how many hands, one after another", () => {
+    expect(hear("heads square thru two step to a wave boys run couples circulate")).toEqual(["Heads Square Thru 2", "Step to a Wave", "Boys Run", "Couples Circulate"]);
+    expect(names(take("heads square thru two step to a wave boys run couples circulate").taken)).toHaveLength(4);
+  });
+  it("hears All Eight Circulate as everybody's", () => {
+    for (const said of ["all eight circulate", "all 8 circulate", "everybody circulate", "circulate"]) expect(names(take(said, waves).taken), said).toEqual(["Circulate"]);
+  });
+  it("hears numbers written as other words", () => {
+    for (const [said, n] of [["heads square through for", 4], ["heads square thru to", 2], ["heads square through too", 2], ["heads square thru three", 3], ["heads square through", 4]] as const) expect(hear(said), said).toEqual([`Heads Square Thru ${String(n)}`]);
+  });
+  it("hears what phones wrote in October", () => {
+    expect(hear("Ed's pass through")).toEqual(["Heads Pass Thru"]);
+    expect(hear("sides squared through four")).toEqual(["Sides Square Thru 4"]);
+    expect(hear("Allaman left right and left grand")).toEqual(["Allemande Left", "Right and Left Grand"]);
+    expect(hear("touch quarter")).toEqual(["Touch a Quarter"]);
+  });
+  it("hears what a phone wrote over music", () => {
+    expect(hear("Swing through Allaman left square through four")).toEqual(["Swing Thru", "Allemande Left", "Square Thru 4"]);
+    expect(hear("Hellman left square through four")).toEqual(["Allemande Left", "Square Thru 4"]);
+    expect(hear("on a man left square through four")).toEqual(["Allemande Left", "Square Thru 4"]);
+    expect(hear("left square through four")).toEqual(["Left square thru four"]);
+    expect(hear("Starred through swinging through")).toEqual(["Star Thru", "Swing Thru"]);
+    expect(hear("bend the line right through")).toEqual(["Bend the Line", "Right and Left Thru"]);
+    expect(hear("right now through and the line")).toEqual(["Right and Left Thru", "Bend the Line"]);
+    expect(hear("swing through in the line")).toEqual(["Swing Thru", "Bend the Line"]);
+    expect(hear("Brighten left through")).toEqual(["Right and Left Thru"]);
+    expect(hear("has the ocean beer left veer lift")).toEqual(["Pass the ocean", "Veer left", "Veer left"]);
+  });
+  it("never hears a Trade in a stray thru", () => {
+    for (const said of ["Hellman left through four", "star through through", "through", "bend the line through"]) for (const at of [SQUARED_SET, waves]) expect(hear(said, at).join(", "), said).not.toContain("Trade");
+    expect(names(take("girls trade", waves).taken)).toEqual(["Girls Trade"]);
+    expect(names(take("girls traded", waves).taken)).toEqual(["Girls Trade"]);
+  });
+  it("tells long names from the short ones inside them", () => {
+    expect(hear("swing through")).toEqual(["Swing Thru"]);
+    expect(hear("left swing thru")).toEqual(["Left swing thru"]);
+    expect(hear("double pass thru")).toEqual(["Double pass thru"]);
+    expect(hear("right and left thru")).toEqual(["Right and Left Thru"]);
+    expect(hear("heads right and left thru")).toEqual(["Heads Right and Left Thru"]);
+    expect(hear("two ladies chain")).toEqual(["Ladies chain"]);
+  });
+  it("leaves what isn't part of a call, for the page to show", () => {
+    expect(leftover("heads square thru two and then boys", hearForFloor("heads square thru two and then boys", SQUARED_SET, offers))).toBe("then boys");
+    expect(leftover("good evening", [])).toBe("good evening");
+    expect(leftover("star thru", hearForFloor("star thru", SQUARED_SET, offers))).toBe("");
+  });
+  it("hears nothing in talk", () => {
+    for (const talk of ["", "okay is everybody ready", "thank you all for coming tonight", "how was your weekend"]) expect(hear(talk), talk).toEqual([]);
+  });
+  it("hears every call on offer, said as the page says it, from anywhere the calls reach", async () => {
+    await fc.assert(fc.property(fc.array(fc.nat(), { maxLength: 8 }), (picks) => {
+      let at = SQUARED_SET;
+      for (const p of picks) { const now = offers(at); at = now[p % Math.max(1, now.length)]?.after ?? at; }
+      for (const d of offers(at)) {
+        const [heard, ...more] = hearForFloor(saying(d.call), at, offers);
+        expect(more, saying(d.call)).toEqual([]);
+        expect(heard === undefined ? null : onOffer(heard, offers(at))?.call, saying(d.call)).toEqual(d.call);
+      }
+    }), { numRuns: 30 });
+  });
+});
+
+describe("calling", () => {
+  const say = (s: Calling, text: string, final = false, at = 0, stand = s.taken.at(-1)?.after ?? SQUARED_SET) => step(s, { type: "heard", text, final, at, stand });
+  const still = (s: Calling) => step(s, { type: "still", at: 0, stand: s.taken.at(-1)?.after ?? SQUARED_SET });
+  const on = step(NOT_CALLING, { type: "start" });
+  it("takes a call when another follows, or when the words stand still, and only once", () => {
+    let s = say(on, "heads square thru two");
+    expect(s.taken).toHaveLength(0);
+    expect(pending(s)).toHaveLength(1);
+    s = say(s, "heads square thru two step to a wave");
+    expect(names(s.taken)).toEqual(["Heads Square Thru 2"]);
+    s = still(s);
+    expect(names(s.taken)).toEqual(["Heads Square Thru 2", "Step to a Wave"]);
+    s = say(still(s), "Heads square through 2 step to a wave", true);
+    expect(s.taken).toHaveLength(2);
+    expect(s.now).toBeNull();
+  });
+  it("doesn't dance a call again when an early word changes later", () => {
+    let s = still(say(on, "heads square thru two step to a wave"));
+    s = still(say(s, "ads square two step to a wave boys run"));
+    expect(names(s.taken)).toEqual(["Heads Square Thru 2", "Step to a Wave", "Boys Run"]);
+  });
+  it("still takes a call whose first word stood still by itself", () => {
+    const s = still(say(step(NOT_CALLING, { type: "start" }), "swing", false, 0, waves));
+    expect(s.taken).toHaveLength(0);
+    expect(names(step(step(s, { type: "heard", text: "swing thru", final: false, at: 1, stand: waves }), { type: "still", at: 0, stand: waves }).taken)).toEqual(["Swing Thru"]);
+  });
+  it("drops the last final sent again, and takes the same call said again", () => {
+    const first = say(on, "sides star thru", true, 1000);
+    const known = first.taken.length;
+    expect(say(first, "sides star thru", true, 1300).taken).toHaveLength(known);
+    const dosado = say(on, "heads dosado", true, 1000);
+    expect(names(say(dosado, "heads dosado", true, 4000).taken)).toEqual(["Heads Dosado", "Heads Dosado"]);
+  });
+  it("says why it didn't take one", () => {
+    expect(take("star thru", waves).note).toMatchObject({ kind: "not-here" });
+    expect(take("flutter wheel").note).toEqual({ kind: "not-danced", name: "Flutterwheel" });
+    expect(take("run", waves).note).toMatchObject({ kind: "who" });
+    expect(take("good evening").note).toMatchObject({ kind: "no-call" });
+  });
+  it("only ever takes calls that can be danced one after another, and never takes one back", async () => {
+    const words = fc.constantFrom("heads", "sides", "boys", "centers", "square thru", "two", "swing", "thru", "run", "step to a wave", "circulate", "trade", "star thru", "allemande left", "right and left grand", "hello", "bend the line", "pass thru");
+    const action = fc.oneof(
+      { weight: 5, arbitrary: fc.record({ type: fc.constant("heard" as const), text: fc.array(words, { maxLength: 7 }).map((w) => w.join(" ")), final: fc.boolean(), at: fc.nat(10_000) }) },
+      { weight: 2, arbitrary: fc.constant({ type: "still" as const, at: 0 }) },
+      { weight: 1, arbitrary: fc.constantFrom({ type: "start" as const }, { type: "stop" as const }) },
+    );
+    await fc.assert(fc.property(fc.array(action, { maxLength: 25 }), (actions) => {
+      let s = on;
+      let stand = SQUARED_SET;
+      for (const a of actions) {
+        const full: CallingAction = a.type === "heard" || a.type === "still" ? { ...a, stand } : a;
+        const next = step(s, full);
+        const fresh = a.type === "start" || a.type === "stop" ? [] : next.taken.slice(s.taken.length);
+        if (a.type === "heard" || a.type === "still") expect(next.taken.slice(0, s.taken.length)).toEqual(s.taken);
+        for (const d of fresh) {
+          expect(offers(stand).map(({ call }) => call)).toContainEqual(d.call);
+          stand = d.after;
+        }
+        expect(next.now === null || next.now.dealt <= next.now.calls.length).toBe(true);
+        s = next;
+      }
+    }), { numRuns: 60 });
+  });
+});

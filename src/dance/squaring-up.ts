@@ -387,6 +387,55 @@ function evening(floor: Floor, watchers: readonly CharacterBodyShape[], seed: nu
   return { walks: now.map((p, i) => ({ at: nth(at, i), home: p.home })), watchers, room: table, greetings, talks, done, over: t, stuck };
 }
 
+/** Hurrying: how fast (m/s), and after how long anyone still not home is put there (s). */
+const HURRY = 2.8;
+const SOON = 15;
+/**
+ * There's a call, `since` seconds into squaring up: whoever isn't home drops what they're doing and hurries there, from where they are.
+ * Everything up to now stays as it was. Talk tails off, and a greeting that's begun is left in the list, for its hands to be let go of.
+ */
+export function hurryHome(up: SquaringUp, since: number, seed: number): SquaringUp {
+  let next = hurrying(up, since, seed);
+  for (let k = 1; k < 6 && next.stuck > 0; k++) next = hurrying(up, since, seed + 100_000 * k);
+  return next;
+}
+function hurrying(up: SquaringUp, since: number, seed: number): SquaringUp {
+  const r = rng(seed);
+  // On from the next place that's stored, so that nobody jumps.
+  const from = Math.ceil(since / STEP - 1e-9);
+  const dancers = up.walks.length - up.watchers.length;
+  const need = (i: number, j: number) => nth(nth(up.room, i), j);
+  const ends = up.walks.map(({ at }): Spot => { const [x, z, yaw] = nth(at, at.length - 1); return { x, z, yaw }; });
+  const now = up.walks.map(({ at }, i) => {
+    const [x, z, yaw, gone] = nth(at, Math.min(from, at.length - 1));
+    const end = nth(ends, i);
+    return { x, z, yaw, gone, vx: 0, vz: 0, held: 0, aside: 0, asideWay: 0, there: Math.hypot(x - end.x, z - end.z) < 1e-6 && Math.abs(wrap(yaw - end.yaw)) < 1e-6, pace: HURRY * (0.92 + 0.16 * r()) };
+  });
+  const [w, h] = [1 + Math.max(...now.map((p) => Math.abs(p.x))), 1 + Math.max(...now.map((p) => Math.abs(p.z)))];
+  const way = now.map((p, i) => (p.there || i >= dancers ? undefined : routes(i, nth(ends, i), ends, need, w, h)));
+  const at = up.walks.map((walk) => walk.at.slice(0, from + 1));
+  const home = now.map((p): number => (p.there ? 0 : -1));
+  let t = from * STEP;
+  while (home.some((x) => x < 0) && t < since + SOON) {
+    t += STEP;
+    now.forEach((p, i) => {
+      const go = way[i];
+      if (go !== undefined && nth(home, i) < 0 && step(p, i, nth(ends, i), go, now, need, t, r)) home[i] = t;
+      if (i < dancers && go !== undefined) nth(at, i).push([p.x, p.z, p.yaw, p.gone]);
+    });
+  }
+  const stuck = home.filter((x) => x < 0).length;
+  now.forEach((p, i) => { if (nth(home, i) < 0) { const end = nth(ends, i); nth(at, i).push([end.x, end.z, end.yaw, p.gone]); home[i] = t + STEP; } });
+  const done = Math.max(from * STEP, ...home);
+  return {
+    ...up, stuck, done, over: done,
+    // When they were first home, if they had been.
+    walks: up.walks.map((walk, i) => ({ at: nth(at, i), home: walk.home <= since ? walk.home : Math.max(nth(home, i), from * STEP) })),
+    greetings: up.greetings.filter((g) => g.from < since),
+    talks: up.talks.filter((g) => g.from < since).map((g) => ({ ...g, lasts: Math.min(g.lasts, since + 0.4 - g.from) })),
+  };
+}
+
 /**
  * Some couples wave to the couple opposite once all four are home, and get a wave back: when each dancer's starts, in
  * seconds after "square up", or undefined if they don't. `settled` is when the last walk, handshake and wave are over.
