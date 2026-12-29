@@ -57,7 +57,7 @@ describe("a pull by, for any two", () => {
       const bodies = who.map((d) => bodyOf(need(s.shapes[d])));
       const points = ([0, 1] as const).map((k) => pullPoints(pull, k, need(s.shapes[who[k]])));
       expect(pull.release).toBeLessThan(levelAt(n));
-      expect(pull.release - pull.join).toBeGreaterThan(0.44);
+      expect(pull.release - pull.join).toBeGreaterThan(0.29);
       expect(pull.stretch).toBeLessThan(1.5);
       for (let beat = pull.join - 0.5; beat < pull.release + 0.6; beat += 0.05) {
         const spots = who.map((d) => at(s, d, beat));

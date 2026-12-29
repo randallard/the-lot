@@ -1,8 +1,8 @@
 /**
  * 🧪 `#squares` (2026-12-28): made-up dancers arrive, chat round the edge of the floor, square up when they're told to, and then
  * the heads walk in and Star Thru with the dancer opposite, go home, and the sides do the same. The Star Thrus are worked
- * out while all that goes on, and the first call waits for the last of the heads' if it has to. Or it's a Right and Left Grand
- * (`grand.ts`), which needs nothing worked out ahead. Who's there, and what a new
+ * out while all that goes on, and the first call waits for the last of the heads' if it has to. Or it's a Square Thru
+ * (`square-thru.ts`) or a Right and Left Grand (`grand.ts`), which need nothing worked out ahead. Who's there, and what a new
  * number of squares does to them, is `party.ts`.
  */
 import { createRef, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -23,6 +23,7 @@ import { applyToRigs } from "./pose-dials";
 import { coupleKey, theQuickFloor } from "./quick-floor";
 import { GRAND, grandPulls, pullsOf } from "./grand";
 import { pullArm } from "./pull-by";
+import { SQUARE_THRU, squareThruPulls, turnOfDancer } from "./square-thru";
 import { callAt, FIGURE, pairOf, ROUND, turnOf, type Call, type Pair, type SquareSet } from "./square-set";
 import { EDGE, halfFloor } from "./squaring-up";
 import { DEFAULT_BPM } from "./useDancePerformance";
@@ -36,7 +37,7 @@ const FIRST_SAMPLE = 9000;
 const COLORS = ["#e2725b", "#5b8ce2", "#c98a2b", "#3f9a8a", "#b4513c", "#3f68b4", "#8d6bb0", "#5f8f3e"] as const;
 /** Room between two squares, back to back (m): Ryan's number to start with, and the least and most the dial goes to. */
 const AISLE = { start: 3.8, min: 0.8, max: 6 } as const;
-const CALLS: readonly { readonly call: Call; readonly name: string }[] = [{ call: "star-thru", name: "Star Thru" }, { call: "grand", name: "Right and Left Grand" }];
+const CALLS: readonly { readonly call: Call; readonly name: string }[] = [{ call: "star-thru", name: "Star Thru" }, { call: "square-thru", name: "Square Thru" }, { call: "grand", name: "Right and Left Grand" }];
 const nameOf = (call: Call) => CALLS.find((c) => c.call === call)?.name ?? call;
 const PAIRS = [0, 1, 2, 3] as const;
 /** Beats to raise the arms out of a hang, or drop them back. */
@@ -132,15 +133,17 @@ function armsAt({ rest, sides }: Dance, bake: BakedTrack | undefined, t: number)
   return away === 0 ? pose : blendPoses(pose, rest, away * away * (3 - 2 * away));
 }
 
-/** Everyone's arms in a Right and Left Grand: a hand to each in turn, and a step to the beat, the arms swinging a little when they aren't giving one. */
-function grandArms(set: SquareSet): (dancer: number, beat: number) => { idle: Idle; hand: Record<string, number> } {
-  const pulls = grandPulls(set.grand, set, set.shapes);
-  const arms = set.shapes.map((shape, d) => pullsOf(pulls, d).map(({ pull, who }) => ({ side: pull.side, from: pull.join - 1, to: pull.release + 1.1, dials: pullArm(pull, who, shape) })));
-  return (dancer, beat) => {
+/** Everyone's arms in a call that's all pull-bys: a hand to each in turn, and a step to the beat, the arms swinging a little when they aren't giving one. */
+function handArms(set: SquareSet, call: "grand" | "square-thru"): (dancer: number, beat: number) => { idle: Idle; hand: Record<string, number> } {
+  const all = call === "grand" ? grandPulls(set.grand, set, set.shapes) : [];
+  const arms = set.shapes.map((shape, d) => (call === "grand" ? pullsOf(all, d) : squareThruPulls(set.squareThru, set, set.shapes, d))
+    .map(({ pull, who }) => ({ side: pull.side, from: pull.join - 1, to: pull.release + 1.1, dials: pullArm(pull, who, shape) })));
+  const long = call === "grand" ? GRAND : SQUARE_THRU;
+  return (dancer, round) => {
+    const beat = call === "grand" ? round : round - turnOfDancer(dancer) * FIGURE;
     const mine = arms[dancer] ?? [];
     const free = (side: 0 | 1) => Math.min(1, ...mine.filter((a) => a.side === side).map((a) => Math.max(0, a.from - beat, beat - a.to) / 0.4));
-    const walking = Math.max(0, Math.min(1, beat, GRAND - beat));
-    const step = stride(0.62 * beat, 0.6 * walking);
+    const step = stride(0.62 * beat, 0.6 * Math.max(0, Math.min(1, beat, long - beat)));
     const [l, r] = [fade(step, free(0)).arms[0], fade(step, free(1)).arms[1]];
     return { idle: { ...step, arms: [l, r] }, hand: Object.assign({}, ...mine.map((a) => a.dials(beat, 0))) as Record<string, number> };
   };
@@ -149,12 +152,12 @@ function grandArms(set: SquareSet): (dancer: number, beat: number) => { idle: Id
 function Square({ set, square, party, nightRef }: { set: SquareSet; square: number; party: Party; nightRef: NightRef }) {
   const rigs = useMemo(() => set.shapes.map(() => createRef<THREE.Group>()), [set]);
   const four = useMemo(() => dances(set), [set]);
-  const grand = useMemo(() => grandArms(set), [set]);
+  const hands = useMemo(() => ({ grand: handArms(set, "grand"), "square-thru": handArms(set, "square-thru") }), [set]);
   useFrame(() => {
     const night = nightRef.current;
     const bodies = set.shapes.map((_, i) => {
       const body = bodyAt(party, night, { dancer: 8 * square + i });
-      return body?.dancing === true && night.call === "grand" ? { ...body, ...grand(i, night.beat), dancing: false } : body;
+      return body?.dancing === true && night.call !== "star-thru" ? { ...body, ...hands[night.call](i, night.beat), dancing: false } : body;
     });
     const dancing = bodies[0]?.dancing === true;
     // Hanging arms at their own length first, whatever a call left them at.
@@ -347,7 +350,7 @@ function Caller({ nightRef, party, four, onHere, onDancing, onJoined, onCall }: 
     if (night.since === null || party.up === undefined) return;
     night.since += delta;
     const { squares, settled } = party.up;
-    // Nothing in a Right and Left Grand has to be worked out ahead.
+    // Nothing but a Star Thru has to be worked out ahead.
     const held = (turn: 0 | 1, call: Call) => call === "star-thru" && four.some((ds, q) => (q < squares || night.joined.has(q)) && ds.some((d, k) => turnOf(k) === turn && waiting(d.key)));
     if (night.ease > 0) {
       if (night.since < settled + BREATH || (night.ease === 1 && held(0, night.next))) return;
@@ -362,7 +365,7 @@ function Caller({ nightRef, party, four, onHere, onDancing, onJoined, onCall }: 
       if (held(again ? 0 : 1, again ? night.next : night.call)) { night.beat = top; return; }
       if (again && night.call !== night.next) { night.call = night.next; onCall(night.call); }
       // Everyone's home at the top of a figure, but not halfway round the ring.
-      if (again || night.call === "star-thru") for (const late of party.late) for (const q of late.squares) {
+      if (again || night.call !== "grand") for (const late of party.late) for (const q of late.squares) {
         if (night.joined.has(q) || readyFor(party, q, night.clock) < CALM || four[q]?.some((d) => waiting(d.key)) !== false) continue;
         night.joined.add(q);
         onJoined();
