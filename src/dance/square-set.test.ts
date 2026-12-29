@@ -1,26 +1,17 @@
+import { callsNow, formationOf, SQUARED_SET, type SquareSet as Placements } from "square-one";
 import { describe, expect, it } from "vitest";
-import { lateralClearance, rigidParts } from "../services/body-shapes";
 import { samplePair } from "./body-sample";
-import { callAt, CALL, danceOf, FIGURE, pairOf, ROUND, spotAt, squareOf, squarePlaces, WALK_IN } from "./square-set";
+import { homeOf, squareOf, squarePlaces, standing } from "./square-set";
 
 const eight = (first: number) => [0, 1, 2, 3].flatMap((c) => samplePair(first + c).shapes);
+const need = <T>(x: T | null | undefined): T => { if (x === undefined || x === null) throw new Error("missing"); return x; };
 
 describe("a square of eight", () => {
   const sets = Array.from({ length: 6 }, (_, i) => squareOf(eight(9000 + 4 * i)));
 
-  it("pairs everyone with the dancer opposite, once each", () => {
-    expect([0, 1, 2, 3].flatMap((k) => pairOf(k)).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-    for (const k of [0, 1, 2, 3]) {
-      const [beau, belle] = pairOf(k);
-      expect(danceOf(beau)).toEqual({ pair: k, belle: false });
-      expect(danceOf(belle)).toEqual({ pair: k, belle: true });
-    }
-  });
-
   it("stands everyone facing the middle, each belle on her partner's right", () => {
     for (const s of sets) for (const c of [0, 1, 2, 3]) {
-      const a = spotAt(s, 2 * c, 0);
-      const b = spotAt(s, 2 * c + 1, 0);
+      const [a, b] = [homeOf(s, 2 * c), homeOf(s, 2 * c + 1)];
       const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
       const ahead = { x: Math.sin(a.yaw), z: Math.cos(a.yaw) };
       expect(ahead.x * mid.x + ahead.z * mid.z).toBeCloseTo(-s.home, 6);
@@ -28,37 +19,26 @@ describe("a square of eight", () => {
       // Right of someone facing `ahead` is (−ahead.z, ahead.x).
       expect((b.x - a.x) * -ahead.z + (b.z - a.z) * ahead.x).toBeGreaterThan(0.3);
     }
+    // Couple 1 has their back to the caller, and 2 is on their right.
+    const s = need(sets[0]);
+    expect(homeOf(s, 0).z).toBeCloseTo(s.home, 6);
+    expect(homeOf(s, 2).x).toBeCloseTo(s.home, 6);
   });
 
-  it("keeps bodies apart all the way round, whoever they are", () => {
-    for (const s of sets) {
-      const parts = s.shapes.map((b) => rigidParts(b));
-      for (let beat = 0; beat < ROUND; beat += 0.1) {
-        const at = s.shapes.map((_, i) => spotAt(s, i, beat));
-        at.forEach((p, i) => { at.forEach((q, j) => {
-          const [a, b] = [parts[i], parts[j]];
-          // The pair in the call pass under their own arch, which is the engine's and the solve's to keep clear.
-          if (j <= i || a === undefined || b === undefined || danceOf(i).pair === danceOf(j).pair) return;
-          expect(Math.hypot(p.x - q.x, p.z - q.z), `${String(i)} and ${String(j)} at ${beat.toFixed(1)}`).toBeGreaterThan(lateralClearance(a, b));
-        }); });
-      }
+  it("has room for whoever they are to stand in every formation they can get to", () => {
+    const seen = new Map<string, Placements>([[JSON.stringify(SQUARED_SET), SQUARED_SET]]);
+    for (const at of seen.values()) for (const { after } of callsNow(at)) { const k = JSON.stringify(after); if (!seen.has(k)) seen.set(k, after); }
+    expect(seen.size).toBeGreaterThan(200);
+    for (const at of seen.values()) for (const s of sets) {
+      const formation = need(formationOf(at));
+      const spots = s.shapes.map((_, d) => standing(s, at, formation, d));
+      spots.forEach((p, i) => { spots.forEach((q, j) => {
+        const apart = Math.hypot(p.x - q.x, p.z - q.z);
+        // Couples at home stand as close as holding hands has them.
+        if (j > i && apart < need(s.need[i]?.[j])) expect(formation.includes("squar"), `${String(i)} and ${String(j)} in ${formation}`).toBe(true);
+        if (j > i) expect(apart).toBeGreaterThan(0.3);
+      }); });
     }
-  });
-
-  it("never jumps: nobody moves more than 40 cm, or turns more than 60°, in a tenth of a beat", () => {
-    for (const s of sets) for (let i = 0; i < 8; i++) for (let beat = 0; beat < ROUND; beat += 0.1) {
-      const a = spotAt(s, i, beat);
-      const b = spotAt(s, i, beat + 0.1);
-      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(0.4);
-      expect(Math.cos(a.yaw - b.yaw)).toBeGreaterThan(0.5);
-    }
-  });
-
-  it("dances the heads and then the sides, and holds still between", () => {
-    expect(callAt(0, WALK_IN)).toBe(0);
-    expect(callAt(2, WALK_IN + CALL)).toBe(1);
-    expect(callAt(1, FIGURE + WALK_IN)).toBe(0);
-    for (const s of sets) for (let i = 0; i < 8; i++) expect(spotAt(s, i, FIGURE)).toEqual(spotAt(s, i, FIGURE - 1));
   });
 
   it("places one to five squares, none on another", () => {

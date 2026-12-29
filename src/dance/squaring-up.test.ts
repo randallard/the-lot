@@ -5,7 +5,7 @@ import { seenAt } from "./floor-camera";
 import { HUG_SKEW } from "./greeting";
 import { fade, fidget, idleDials, STILL, stride, wave, WAVE } from "./idle";
 import { floorOf, setOut } from "./floor-plan";
-import { spotAt, squareOf } from "./square-set";
+import { homeOf, squareOf } from "./square-set";
 import { halfFloor, squaringUp, watcherGroups, wavesOf } from "./squaring-up";
 import { STEP, walkAt } from "./walking";
 
@@ -39,7 +39,7 @@ describe("squaring up", () => {
       const place = places[k];
       if (walk === undefined || place === undefined) throw new Error("no walk");
       const end = walkAt(walk, up.over + 1);
-      const home = spotAt(s, i, 0);
+      const home = homeOf(s, i);
       expect(end.x).toBeCloseTo(home.x + place.x, 3);
       expect(end.z).toBeCloseTo(home.z + place.z, 3);
       expect(Math.cos(end.yaw - home.yaw)).toBeCloseTo(1, 3);

@@ -21,6 +21,9 @@ const SOONER = 0.3;
 const LEAST = 0.45;
 /** Two who'd have to stretch for that hold on for less, down to this. */
 const BRIEF = 0.3;
+/** And two who'd still be drawn out past this, in times an arm's length, only touch hands as they go by, for this long (beats). */
+const FAR = 1.3;
+const TOUCH = 0.16;
 const MOST = 0.9;
 const UP = 0.6;
 const DOWN = 0.7;
@@ -52,11 +55,12 @@ const HEIGHTS = [0, -0.08, -0.16, -0.24, -0.32, 0.1, 0.2] as const;
 /**
  * The pull by for these two, walking `where`, level with each other at `level`. A big head on a short dancer can be just where a
  * tall one's arm comes in, so of a few heights for the clasp it takes the one that goes into them least, for the least stretch.
+ * They don't take hands before `soonest`.
  */
-export function pullBy(shapes: readonly [CharacterBodyShape, CharacterBodyShape], hand: "left" | "right", where: (beat: number) => readonly [Spot, Spot], level: number): PullBy {
+export function pullBy(shapes: readonly [CharacterBodyShape, CharacterBodyShape], hand: "left" | "right", where: (beat: number) => readonly [Spot, Spot], level: number, soonest = -Infinity): PullBy {
   let best: { cost: number; pull: PullBy } | undefined;
   for (const up of HEIGHTS) {
-    const { pull, into } = clasped(shapes, hand, where, level, up);
+    const { pull, into } = clasped(shapes, hand, where, level, up, soonest);
     const cost = into + 0.3 * Math.max(0, pull.stretch - 1) + 0.03 * Math.abs(up);
     if (best === undefined || cost < best.cost - 1e-9) best = { cost, pull };
     if (into === 0 && pull.stretch <= 1) break;
@@ -65,7 +69,7 @@ export function pullBy(shapes: readonly [CharacterBodyShape, CharacterBodyShape]
   return best.pull;
 }
 
-function clasped(shapes: readonly [CharacterBodyShape, CharacterBodyShape], hand: "left" | "right", where: (beat: number) => readonly [Spot, Spot], level: number, up: number): { pull: PullBy; into: number } {
+function clasped(shapes: readonly [CharacterBodyShape, CharacterBodyShape], hand: "left" | "right", where: (beat: number) => readonly [Spot, Spot], level: number, up: number, soonest: number): { pull: PullBy; into: number } {
   const side = hand === "left" ? 0 : 1;
   const bodies: readonly [Body, Body] = [bodyOf(shapes[0]), bodyOf(shapes[1])];
   const m = [armMetrics(shapes[0]), armMetrics(shapes[1])] as const;
@@ -91,7 +95,8 @@ function clasped(shapes: readonly [CharacterBodyShape, CharacterBodyShape], hand
   while (release > level - LET_GO - SOONER && Math.min(clasp(release, 0).hand[2], clasp(release, 1).hand[2]) < AHEAD) release -= 0.02;
   let join = release - LEAST;
   while (join < release - BRIEF && needs(join) > 1.02) join += 0.02;
-  while (join <= release - LEAST && join - 0.02 > release - MOST && needs(join - 0.02) <= BENT) join -= 0.02;
+  while (join < release - TOUCH && needs(join) > FAR) join += 0.02;
+  while (join <= release - LEAST && join - 0.02 > Math.max(release - MOST, soonest) && needs(join - 0.02) <= BENT) join -= 0.02;
   const steps = Array.from({ length: 21 }, (_, i) => join + ((release - join) * i) / 20);
   const reach = ([0, 1] as const).map((who) => Math.max(BENT, ...steps.map((b) => clasp(b, who).needs))) as [number, number];
   const last = [clasp(release, 0).hand, clasp(release, 1).hand] as const;
