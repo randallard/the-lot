@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { lateralClearance, rigidParts } from "../services/body-shapes";
 import { armMetrics } from "./arm-pose";
 import { samplePair } from "./body-sample";
-import { beatsOf, called, drawn, saying, STAR, type Called } from "./called";
+import { beatsOf, called, drawn, saying, STAR, toss, type Called } from "./called";
 import { joinedIn, standingHands } from "./joined";
-import { armPoints, bodyOf, fromDials } from "./whole-move";
+import { armPoints, bodyOf, fromDials, wornBody } from "./whole-move";
 import { homeOf, squareOf, standing, type SquareSet } from "./square-set";
 
 const need = <T>(x: T | null | undefined): T => { if (x === undefined || x === null) throw new Error("missing"); return x; };
@@ -257,7 +257,6 @@ describe("any call after any other", () => {
     [EIGHT_CHAIN, A("veer-right"), A("couples-trade")], [EIGHT_CHAIN, A("pass-thru"), A("trade-by")], [EIGHT_CHAIN, A("pass-to-the-center")], [EIGHT_CHAIN, A("slide-thru"), A("pass-the-ocean")],
     [EIGHT_CHAIN, A("left-swing-thru"), A("u-turn-back")], [EIGHT_CHAIN, W("all", "left-square-thru", 3)], [W("heads", "lead-right")], [W("heads", "lead-left")], [W("sides", "lead-right")],
     [W("heads", "slide-thru")], [W("heads", "pass-the-ocean"), A("extend")], [A("half-sashay")], [EIGHT_CHAIN, A("rollaway")], [W("heads", "u-turn-back")],
-    [W("heads", "box-the-gnat")], [EIGHT_CHAIN, A("box-the-gnat")], [EIGHT_CHAIN, A("dive-thru")],
   ];
   const AROUND = (count: 1 | 2, into?: "middle"): SquareCall => ({ call: "separate", who: "heads", count, ...(into === undefined ? {} : { into }) });
   /** And the ones that turn as a couple, or go round the outside. */
@@ -310,34 +309,73 @@ describe("any call after any other", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("goes under an arm only where both can reach over and nobody's head is in the way, and lets go where they can't", () => {
-    let [lifts, lets] = [0, 0];
-    for (const s of lots) {
-      const box = need(run(s, EIGHT_CHAIN, A("box-the-gnat"))[1]);
-      for (const pair of need(box.d.steps[0]).pairs) {
-        const [him, her] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => (x % 2) - (y % 2)) as [number, number];
-        // He turns to his right and she to her left, and they've changed places.
-        expect([turnedBy(box.c, him), turnedBy(box.c, her)]).toEqual([-180, 180]);
-        const rights = need(box.c.uses[her]).filter((u) => u.side === 1);
-        if (rights.length === 2) { lets++; continue; }
-        lifts++;
-        const shape = need(s.shapes[her]);
-        const body = bodyOf(shape);
-        const { h } = armPoints(body, 1, fromDials(need(rights[0]).dials(box.c.beats / 2, 0), 0, body).arms[1]);
-        expect(h[1]).toBeGreaterThan(body.head.c[1] + body.head.r);
-      }
-      const dive = need(run(s, EIGHT_CHAIN, A("dive-thru"))[1]);
-      expect(dive.d.formation).toBe("double-pass-thru");
-      expect(dive.c.short).toBeLessThan(0.01);
-      // Those going under pass between the two with the arch.
-      for (const [under, arch] of need(dive.d.steps[0]).pairs) {
-        const [u, v] = [DANCERS.indexOf(under), DANCERS.indexOf(arch)];
-        const across = (i: number, beat: number) => { const [p, q] = [dive.c.spot(i, beat), dive.c.spot(u, 0)]; return Math.abs(p.x * Math.cos(q.yaw) - p.z * Math.sin(q.yaw)); };
-        expect(across(v, 2)).toBeGreaterThan(across(u, 2) + 0.5);
+  /** The last of these calls, with everybody who can't make the arch keeping hold (1) or letting go (0). */
+  const drawnAs = (way: 0 | 1, s: SquareSet, ...calls: readonly SquareCall[]): Step => {
+    const from = calls.slice(0, -1).reduce<Placements>((at, call) => need(dance(at, call)).after, SQUARED_SET);
+    const d = need(dance(from, need(calls.at(-1))));
+    toss(d, way);
+    return one(s, from, d);
+  };
+  const UNDER: readonly (readonly SquareCall[])[] = [
+    [W("heads", "box-the-gnat")], [EIGHT_CHAIN, A("box-the-gnat")], [EIGHT_CHAIN, A("dive-thru")], [A("california-twirl")], [STAR_IN, C("california-twirl")], [EIGHT_CHAIN, A("veer-left"), A("california-twirl")],
+    [EIGHT_CHAIN, A("star-thru"), A("california-twirl")],
+  ];
+  const armOf = ({ s, c }: Step, i: number, side: 0 | 1, b: number) => {
+    const body = wornBody(bodyOf(need(s.shapes[i])), c.grow(i, b));
+    return { body, ...armPoints(body, side, fromDials(Object.assign({}, ...need(c.uses[i]).filter((u) => b > u.from && b < u.to).map((u) => u.dials(b, 0))) as Record<string, number>, 0, body).arms[side]) };
+  };
+  it("goes under an arm with room for everybody and no hand or elbow jumping, whether they keep hold or let go", { timeout: 60000 }, () => {
+    const wrong: string[] = [];
+    for (const way of [0, 1] as const) for (const s of lots.slice(0, 8)) for (const calls of UNDER) {
+      const step = drawnAs(way, s, ...calls);
+      const { c, name } = step;
+      if (c.short > 0.02) wrong.push(`${name}: ${c.short.toFixed(2)} short`);
+      for (let i = 0; i < 8; i++) {
+        // Nobody's another height when it starts or when it's done.
+        expect([c.grow(i, 0), c.grow(i, c.beats)].map((x) => Math.round(1000 * x) + 0)).toEqual([0, 0]);
+        for (const side of [0, 1] as const) {
+          let p = armOf(step, i, side, 0);
+          for (let b = 0; b < c.beats; b += 0.05) {
+            const q = armOf(step, i, side, b + 0.05);
+            for (const part of ["e", "h"] as const) if (Math.hypot(p[part][0] - q[part][0], p[part][1] - q[part][1], p[part][2] - q[part][2]) > 0.27) wrong.push(`${name}, ${String(way)}, dancer ${String(i)}'s ${part} at ${b.toFixed(2)}`);
+            p = q;
+          }
+        }
       }
     }
-    expect(lifts).toBeGreaterThan(5);
-    expect(lets).toBeGreaterThan(5);
+    expect(wrong).toEqual([]);
+  });
+
+  it("keeps hands together over her head when they keep hold, however far that is, and changes nobody when they let go", () => {
+    let grown = 0;
+    for (const s of lots) for (const [calls, his, hers] of [[need(UNDER[1]), 1, 1], [need(UNDER[3]), 1, 0]] as const) {
+      const kept = drawnAs(1, s, ...calls);
+      const { c, d } = kept;
+      for (const pair of need(d.steps[0]).pairs) {
+        const [him, her] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => (x % 2) - (y % 2)) as [number, number];
+        const beat = calls.length === 1 ? 2 : 2.65;
+        const [m, w] = [armOf(kept, him, his, beat), armOf(kept, her, hers, beat)];
+        const floor = (i: number, h: readonly number[]) => { const at = c.spot(i, beat); return [at.x + need(h[0]) * Math.cos(at.yaw) + need(h[2]) * Math.sin(at.yaw), need(h[1]) + armMetrics(need(s.shapes[i])).rigOriginY, at.z + need(h[2]) * Math.cos(at.yaw) - need(h[0]) * Math.sin(at.yaw)]; };
+        const [p, q] = [floor(him, m.h), floor(her, w.h)];
+        expect(Math.hypot(...[0, 1, 2].map((k) => need(p[k]) - need(q[k])))).toBeLessThan(0.02);
+        expect(w.h[1]).toBeGreaterThan(w.body.head.c[1] + w.body.head.r);
+        // He's only ever taller for it, and she shorter.
+        expect(c.grow(him, beat)).toBeGreaterThanOrEqual(0);
+        expect(c.grow(her, beat)).toBeLessThanOrEqual(0);
+        if (c.grow(him, beat) > 0) grown++;
+        expect([turnedBy(c, him), turnedBy(c, her)]).toEqual([-180, 180]);
+      }
+      const { c: let8 } = drawnAs(0, s, ...calls);
+      for (let i = 0; i < 8; i++) expect(let8.grow(i, 2)).toBe(0);
+    }
+    expect(grown).toBeGreaterThan(20);
+  });
+
+  it("draws for each pair afresh, at about even odds", () => {
+    let [kept, went] = [0, 0];
+    for (let k = 0; k < 40; k++) { const d = need(dance(SQUARED_SET, A("california-twirl"))); toss(d, 0.013 + k / 41); const c = called(need(lots[0]), SQUARED_SET, d); if ([0, 1, 2, 3, 4, 5, 6, 7].some((i) => c.grow(i, 2) !== 0)) kept++; else went++; }
+    expect(kept).toBeGreaterThan(5);
+    expect(went).toBeGreaterThan(0);
   });
 
   it("does two things at once: in a Trade By the ones facing out turn round while the others go straight by", () => {

@@ -11,12 +11,13 @@ import type { CharacterBodyShape } from "../services/body-shapes";
 import { armMetrics, gripHeight } from "./arm-pose";
 import { armTurn, slidingUp, turnArm } from "./arm-turn";
 import { goingWalk, HAND_IN_HAND, inCouples } from "./in-couples";
-import { REVIEW2_SIZING, type PathSample } from "./baked-tracks";
+import { blendPoses, REVIEW2_SIZING, type PathSample } from "./baked-tracks";
 import { figurePaths } from "./engine-paths";
 import { armDials, hanging } from "./greeting";
 import { holding, inTwos, loneWalk, UP, twoWalk, type Middle } from "./in-twos";
 import { courtesyHold } from "./courtesy";
-import { boxLift, boxWalk, canLift, clearOf, lifted, topOf } from "./under";
+import { asTheyAre, boxLift, boxWalk, lifted, strain, topOf, twirlWalk, type Lift } from "./under";
+import { growBody } from "./accommodation";
 import { flutterWalk, inRounds, roundWalk } from "./rounds";
 import { closeOf, joinedIn, standingHands, type Joined } from "./joined";
 import { passingClearance } from "./passing";
@@ -24,10 +25,8 @@ import { pullArm, pullBy, type PullBy } from "./pull-by";
 import { allStanding, halfOf, nth, onGrid, ringAngle, standing, type Spot, type SquareSet } from "./square-set";
 import { bodyOf, type Vec } from "./whole-move";
 
-/** The calls with nothing to draw them yet: hers under his arm has to come from a couple already side by side, which takes a solve. */
-const UNDER: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["california-twirl"]);
-/** The calls there are paths and hands for. */
-export const drawn = ({ call }: SquareCall): boolean => !UNDER.has(call);
+/** The calls there are paths and hands for: all of them, now. */
+export const drawn = (_: SquareCall): boolean => true;
 /** Passes that end in something more, or have others trading beside them, and take what the engine says. */
 const AS_CHARTED: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["trade-by", "slide-thru"]);
 
@@ -45,6 +44,8 @@ export interface Called {
   readonly active: readonly boolean[];
   /** The pull-bys, for checking, with who gives the hand: whoever's first in each is 0. */
   readonly pulls: readonly { readonly who: readonly [number, number]; readonly pull: PullBy }[];
+  /** How much taller than they are each of them is, while an arch needs it (m). */
+  readonly grow: (dancer: number, beat: number) => number;
   /** How much they open out, and how far anyone's still short of the room they need (m). */
   readonly open: number;
   readonly short: number;
@@ -103,8 +104,9 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
 }
 
 const FLUTTERS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["flutterwheel", "reverse-flutterwheel"]);
-/** Whether two going from place to place, or fewer, is all there is in a call: it's worked out a step at a time (`twos`), and not as one walk. */
-const byTwos = ({ call: { call }, steps }: Danced): boolean => steps.every((step) => partsOf(step).every(({ figure }) => inTwos(figure) || inCouples(figure) || inRounds(figure) || figure === "back-out" || figure === "box" || figure === "go" || figure === "flutter"
+/** Whether two going from place to place, or fewer, is all there is in a call: it's worked out a step at a time (`twos`), and not as one walk.
+ * Two boys or two girls trade in a line with others close beside them, so they go round each other as a Twirl does. */
+const byTwos = ({ call: { call, who }, steps }: Danced): boolean => steps.every((step) => partsOf(step).every(({ figure }) => inTwos(figure) || inCouples(figure) || inRounds(figure) || figure === "back-out" || figure === "box" || (figure === "trade" && (call === "california-twirl" || (call === "partner-trade" && (who === "boys" || who === "girls")))) || figure === "go" || figure === "flutter"
   || (figure === "arm-turn" && FLUTTERS.has(call)) || (figure === "courtesy-turn" && call === "chain-down-the-line")));
 
 /** Where they are; `open` is how far those dancing open out, and `aside` how far anyone standing still does. */
@@ -334,6 +336,12 @@ function twos(s: SquareSet, { call, steps }: Danced, { start, end, at, beats }: 
       const walk = boxWalk([p, q], [nth(from, other), nth(to, other)], d % 2 === 1, across, Math.max(s.near, (across + Math.max(...s.need.flatMap((row, m) => row.filter((_, n) => n !== m)))) / 2 + 0.03));
       return (x) => walk(Math.min(1, Math.max(0, (x - a) / (b - a))));
     }
+    if (figure === "trade" && other !== undefined) {
+      // Whichever way there's more room: another couple may be close in front of them, or behind.
+      const gap = (way: 1 | -1) => Math.min(3, ...[...from.keys()].flatMap((k) => { const v = nth(from, k); const [f, l] = [(v.x - p.x) * Math.sin(p.yaw) + (v.z - p.z) * Math.cos(p.yaw), (v.x - p.x) * Math.cos(p.yaw) - (v.z - p.z) * Math.sin(p.yaw)]; return f * way > 0.5 && Math.abs(l) < 2.5 * s.near ? [f * way] : []; }));
+      const walk = twirlWalk([p, q], [nth(from, other), nth(to, other)], (nth(from, other).x - p.x) * Math.cos(p.yaw) - (nth(from, other).z - p.z) * Math.sin(p.yaw) > 0, passing(other) + 0.1, Math.min(0.7, gap(1) / (gap(1) + gap(-1))));
+      return (x) => walk(Math.min(1, Math.max(0, (x - a) / (b - a))));
+    }
     if (inRounds(figure) && moves(step, d) || figure === "courtesy-turn") {
       const walk = roundWalk(figure === "courtesy-turn" ? "wheel-around" : inRounds(figure) ? figure : "sweep", {
         from: p, to: q, mate: other === undefined ? null : { from: nth(from, other), to: nth(to, other) }, first, hand, call, middle: [middleOf(from), middleOf(to)],
@@ -365,7 +373,7 @@ function twos(s: SquareSet, { call, steps }: Danced, { start, end, at, beats }: 
   const dances = steps.some((step) => moves(step, d));
   // Changing places in a couple, or half round as one, takes the room halfway through, so they've time to make it.
   const joined = steps.length > 1 && steps.some((step) => partsOf(step).some(({ figure }) => inRounds(figure) || figure === "flutter" || figure === "courtesy-turn" || figure === "box"));
-  const over = steps.some((step) => step.figure === "slide" || step.figure === "couples-trade" || step.figure === "wheel-around") ? beats / 2 : joined ? 2 : 1;
+  const over = steps.some((step) => step.figure === "slide" || step.figure === "couples-trade" || step.figure === "trade" || step.figure === "wheel-around") ? beats / 2 : joined ? 2 : 1;
   return {
     walk: (beat, open, aside) => {
       const b = Math.min(beats, Math.max(0, beat));
@@ -555,6 +563,19 @@ function starThru(path: readonly PathSample[], by: number, lead: number, beats: 
   };
 }
 
+/** The most anybody grows or shrinks for an arch (m). Their arms do the rest. */
+const TALLER = 0.5;
+const tosses = new WeakMap<Danced, number>();
+/** Which way a pair manage an arch they can't make, this once: the same all through one call, and drawn afresh for the next. */
+export const toss = (danced: Danced, value: number): void => { tosses.set(danced, value); };
+function tossed(danced: Danced, s: SquareSet, a: number): number {
+  const whole = tosses.get(danced) ?? Math.random();
+  tosses.set(danced, whole);
+  // Everybody in the hall draws for themselves.
+  const mine = Math.sin(1e4 * (whole + 0.37 * a + s.near + 3.1 * s.home)) * 1e4;
+  return whole === 0 || whole === 1 ? whole : mine - Math.floor(mine);
+}
+
 const plans = new WeakMap<SquareSet, WeakMap<Danced, Called>>();
 /** The call `danced`, from `from`, by this square. Worked out once. */
 export function called(s: SquareSet, from: Placements, danced: Danced): Called {
@@ -646,6 +667,40 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
     const arm = (who: 0 | 1): readonly Use[] => [{ side: sides[who], from: join - lift, to: release + lift, dials: dials[who] }];
     give(a, b, [arm(0), arm(1)]);
   };
+  const grows: ((beat: number) => number)[] = all.map(() => () => 0);
+  /** An arch over whoever's `under` it: as they are if they can, and if not, taller and longer in the arm, or letting go, at even odds (ADR-0028, ADR-1038). */
+  const arch = (two: readonly [number, number], sides: readonly [0 | 1, 0 | 1], under: readonly number[], over: (beat: number) => { readonly x: number; readonly z: number }, lift: Lift, ahead: readonly [boolean, boolean], letGo: () => void, had?: Joined["grip"], keep?: Joined["grip"]) => {
+    const shapes = [nth(s.shapes, two[0]), nth(s.shapes, two[1])] as const;
+    const where = (b: number): readonly [Spot, Spot] => [spot(two[0], b), spot(two[1], b)];
+    // As tall as they'll be by when their hands are up, and themselves again soon after they're down.
+    const [begins, ends] = [Math.max(0, lift.take - 0.4), Math.min(beats, lift.leave + 0.4)];
+    const worn = (b: number) => ease((b - begins) / (lift.up - begins)) * ease((ends - b) / (ends - lift.down));
+    const attempt = (by: number) => {
+      const change = (k: number) => { const shape = nth(s.shapes, k); return growBody(shape, under.includes(k) ? -by : by).body.height - shape.body.height; };
+      const [changes, below] = [two.map(change), under.map(change)];
+      const grown = (who: 0 | 1, b: number) => nth(changes, who) * worn(b);
+      const top = (b: number) => Math.max(...under.map((k, n) => topOf(nth(s.shapes, k)) + nth(below, n) * worn(b)));
+      const dials = lifted(shapes, sides, where, (b) => ({ ...over(b), top: top(b) }), lift, ahead, grown);
+      const heads = [...new Set([...two, ...under])].map((k) => ({ shape: nth(s.shapes, k), at: (b: number) => spot(k, b), grow: (b: number) => change(k) * worn(b) }));
+      return { by, dials, change, ...strain(shapes, sides, dials, where, grown, heads, lift) };
+    };
+    let best = attempt(0);
+    if (!asTheyAre(best)) {
+      if (tossed(danced, s, two[0]) < 0.5) { letGo(); return; }
+      // Half of what they may, if that's enough. It's only tried twice, because it's worked out as the call starts.
+      for (let by = TALLER / 2; by <= TALLER && !(best.stretch <= 2 && best.brush <= 0.07); by += TALLER / 2) { const now = attempt(by); if (now.stretch + 12 * now.brush < best.stretch + 12 * best.brush - 0.05) best = now; }
+    }
+    const { by, dials, change } = best;
+    if (by > 0) for (const k of new Set([...two, ...under])) grows[k] = (b) => change(k) * worn(b);
+    // Out of a hand they already have, and into one they keep.
+    const [out, into] = [had, keep].map((grip) => grip && holding(shapes, sides, false, where, -Infinity, Infinity, grip));
+    const arm = (who: 0 | 1): readonly Use[] => [{ side: sides[who], from: had ? -Infinity : lift.take - UP, to: keep ? Infinity : lift.leave + UP, dials: (b, d) => {
+      const up = dials[who](Math.min(beats, Math.max(0, b)), d);
+      if (out && b < 0.7) return blendPoses(out[who](b, d), up, ease(b / 0.7));
+      return into && b > beats - 0.7 ? blendPoses(up, into[who](b, d), ease((b - beats + 0.7) / 0.7)) : up;
+    } }];
+    give(two[0], two[1], [arm(0), arm(1)]);
+  };
   steps.forEach((step, i) => { for (const now of partsOf(step)) {
     if (!(inTwos(now.figure) || HAND_IN_HAND.has(now.figure)) || now.figure === "run") continue;
     const couple = HAND_IN_HAND.has(now.figure) || now.figure === "bend" || now.figure === "wheel" || now.figure === "circulate";
@@ -677,37 +732,36 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
     if (now.figure === "box") for (const pair of now.pairs) {
       // Right hands, and up over her as she turns beneath them.
       const [him, her] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => (x % 2) - (y % 2)) as [number, number] /* cast: a pair has two (ADR-0071) */;
-      const { take, up, down, leave } = boxLift(nth(at, i + 1) - nth(at, i));
-      const top = topOf(nth(s.shapes, her));
-      const mid = (up + down) / 2;
-      const [two, where] = [[nth(s.shapes, him), nth(s.shapes, her)] as const, (b: number): readonly [Spot, Spot] => [spot(him, b), spot(her, b)]];
-      const dials = lifted(two, [1, 1], where, (b) => ({ ...spot(her, b), top }), { take, up, down, leave }, [true, true]);
-      if (!canLift(two, top, [apart(spot(him, mid), spot(her, mid)), 0.3]) || !clearOf(two, [1, 1], dials, where, [him, her].map((k) => ({ shape: nth(s.shapes, k), at: (b: number) => spot(k, b) })), { take, up, down, leave })) {
-        // Neither would reach: they let go while she turns, and take hands again.
-        hold(him, her, [1, 1], false, take, up - 0.4);
-        hold(him, her, [1, 1], false, down + 0.4, leave);
-        continue;
-      }
-      const arm = (who: 0 | 1): readonly Use[] => [{ side: 1, from: take - UP, to: leave + UP, dials: dials[who] }];
-      give(him, her, [arm(0), arm(1)]);
+      const lift = boxLift(nth(at, i + 1) - nth(at, i));
+      arch([him, her], [1, 1], [her], (b) => spot(her, b), lift, [true, true], () => {
+        hold(him, her, [1, 1], false, lift.take, lift.up - 0.4);
+        hold(him, her, [1, 1], false, lift.down + 0.4, lift.leave);
+      });
+    }
+    if (now.figure === "trade" && danced.call.call === "california-twirl") for (const pair of now.pairs) {
+      const [him, her] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => (x % 2) - (y % 2)) as [number, number] /* cast: as above (ADR-0071) */;
+      // In a two-faced line they have that hand already, and have it again after.
+      const same = (j: Joined) => j.pair[0] === Math.min(him, her) && j.pair[1] === Math.max(him, her);
+      const [had, keep] = [[...before].find(same), [...after].find(same)];
+      const lift = { take: had ? 0 : 0.7, up: 1.55, down: 2.45, leave: keep ? beats : 3.3 };
+      arch([him, her], [1, 0], [her], (b) => spot(her, b), lift, [false, false], () => {
+        if (had) hold(him, her, [1, 0], false, -Infinity, 0.4, had.grip); else hold(him, her, [1, 0], false, 0.7, 1);
+        if (keep) hold(him, her, [1, 0], false, beats - 0.4, Infinity, keep.grip); else hold(him, her, [1, 0], false, 3, 3.3);
+      }, had?.grip, keep?.grip);
+      if (had) before.delete(had);
+      if (keep) after.delete(keep);
     }
     if (now.figure === "dive") {
       const arches = now.pairs.map(([, k]) => DANCERS.indexOf(k));
-      const under = now.pairs.map(([k]) => DANCERS.indexOf(k));
-      const near = (b: number, a: number, among: readonly number[]) => [...among].filter((k) => k !== a).sort((m, n) => apart(spot(m, b), spot(a, b)) - apart(spot(n, b), spot(a, b)));
+      const nearest = (a: number, among: readonly number[]) => [...among].filter((k) => k !== a).sort((m, n) => apart(nth(start, m), nth(start, a)) - apart(nth(start, n), nth(start, a)));
       for (const a of arches) {
-        const mate = arches.filter((k) => k !== a && Math.cos(nth(start, k).yaw - nth(start, a).yaw) > 0.9).sort((m, n) => apart(nth(start, m), nth(start, a)) - apart(nth(start, n), nth(start, a)))[0];
+        const mate = nearest(a, arches).find((k) => Math.cos(nth(start, k).yaw - nth(start, a).yaw) > 0.9);
         if (mate === undefined || mate < a) continue;
-        const top = Math.max(...near(0, a, under).slice(0, 2).map((k) => topOf(nth(s.shapes, k))));
         const [p, q] = [nth(start, a), nth(start, mate)];
         const sides = (q.x - p.x) * Math.cos(p.yaw) - (q.z - p.z) * Math.sin(p.yaw) > 0 ? [0, 1] as const : [1, 0] as const;
-        if (!canLift([nth(s.shapes, a), nth(s.shapes, mate)], top, [apart(spot(a, 2), spot(mate, 2)) / 2 - 0.3, apart(spot(a, 2), spot(mate, 2)) / 2 - 0.3])) continue;
-        const lift = { take: 0.5, up: 1.2, down: 2.9, leave: 3.5 };
-        const [two, where] = [[nth(s.shapes, a), nth(s.shapes, mate)] as const, (b: number): readonly [Spot, Spot] => [spot(a, b), spot(mate, b)]];
-        const dials = lifted(two, sides, where, (b) => ({ x: (spot(a, b).x + spot(mate, b).x) / 2, z: (spot(a, b).z + spot(mate, b).z) / 2, top }), lift, [false, false]);
-        if (!clearOf(two, sides, dials, where, [a, mate, ...under].map((k) => ({ shape: nth(s.shapes, k), at: (b: number) => spot(k, b) })), lift)) continue;
-        const arm = (who: 0 | 1): readonly Use[] => [{ side: sides[who], from: lift.take - UP, to: lift.leave + UP, dials: dials[who] }];
-        give(a, mate, [arm(0), arm(1)]);
+        const two = now.pairs.filter(([, k]) => [a, mate].includes(DANCERS.indexOf(k))).map(([k]) => DANCERS.indexOf(k));
+        // Without the arch they go by outside just the same.
+        arch([a, mate], sides, two, (b) => ({ x: (spot(a, b).x + spot(mate, b).x) / 2, z: (spot(a, b).z + spot(mate, b).z) / 2 }), { take: 0.5, up: 1.2, down: 2.9, leave: 3.5 }, [false, false], () => { /* nothing to let go of */ });
       }
     }
     if (now.figure === "star") for (const [k, l] of now.pairs) hold(DANCERS.indexOf(k), DANCERS.indexOf(l), [1, 1], true, nth(at, i) + 2.4, nth(at, i + 1) - 2);
@@ -749,7 +803,7 @@ const arms = courtesyHold([nth(s.shapes, a), nth(s.shapes, b)], (beat) => [spot(
       pulls.push({ who: [a, b], pull });
     }
   });
-  return { beats, spot, uses, stars, pulls, open, short, active: all.map((d) => aside > 0 || steps.some((x) => moves(x, d))) };
+  return { beats, spot, uses, stars, pulls, open, short, grow: (d, b) => nth(grows, d)(b), active: all.map((d) => aside > 0 || steps.some((x) => moves(x, d))) };
 }
 
 /** When two who are walking at each other come level. */

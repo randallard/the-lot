@@ -16,9 +16,10 @@ import { DOOR } from "./floor-plan";
 import { changing, gathered, hurried, joined, newParty, readyFor, squared, whereIs, type Clock, type Party, type Who } from "./party";
 import { hugAt, hugDials, shakeAt, shakeDials } from "./greeting";
 import { chat, fade, fidget, idleDials, STILL, stride, wave, type Idle } from "./idle";
-import { applyBaked, blendPoses, sampleBaked, type BakedTrack } from "./baked-tracks";
+import { applyBaked, blendPoses, sampleBaked, type BakedTrack, bakedGrow } from "./baked-tracks";
 import type { CharacterBodyShape } from "../services/body-shapes";
 import { Dancer } from "./Dancer";
+import { wear } from "./wear";
 import { applyToRigs } from "./pose-dials";
 import { coupleKey, theQuickFloor } from "./quick-floor";
 import { beatsOf, called, callName, saying, STAR, type Called } from "./called";
@@ -224,12 +225,13 @@ function Square({ set, square, party, nightRef }: { set: SquareSet; square: numb
     rigs.forEach(({ current }, i) => {
       const shape = set.shapes[i];
       const body = bodies[i];
-      if (current !== null && shape !== undefined) put(current, shape, body && plan ? { ...body, ...armsIn(plan, i, night.beat) } : body && held ? { ...body, hand: { ...body.hand, ...lowered(set, i, held.hands[i] ?? {}, held.u) } } : body);
+      if (current !== null && shape !== undefined) put(current, shape, body && plan ? { ...body, ...armsIn(plan, i, night.beat) } : body && held ? { ...body, hand: { ...body.hand, ...lowered(set, i, held.hands[i] ?? {}, held.u) } } : body, plan?.grow(i, night.beat) ?? 0);
     });
     for (const { pair, from } of plan?.stars ?? []) {
       const [a, b] = [rigs[pair[0]]?.current, rigs[pair[1]]?.current];
       const dance = pairIn(set, ...pair);
-      if (a && b) applyBaked([a, b], dance.pair, armsAt(dance, bakeOf(dance.key), (night.beat - from) / STAR));
+      const pose = armsAt(dance, bakeOf(dance.key), (night.beat - from) / STAR);
+      if (a && b) { applyBaked([a, b], dance.pair, pose); [a, b].forEach((rig, d) => { const shape = dance.pair[d]; if (shape) wear(rig, shape, bakedGrow(pose, d)); }); }
     }
   });
   return set.shapes.map((shape, i) => {
@@ -237,11 +239,12 @@ function Square({ set, square, party, nightRef }: { set: SquareSet; square: numb
     return rig === undefined ? null : <Dancer key={i} rig={rig} shape={shape} color={COLORS[i % COLORS.length]} />;
   });
 }
-function put(g: THREE.Group, shape: CharacterBodyShape, body: ReturnType<typeof bodyAt>) {
+function put(g: THREE.Group, shape: CharacterBodyShape, body: ReturnType<typeof bodyAt>, grow = 0) {
   g.visible = body !== undefined;
   if (body === undefined) return;
   g.position.set(body.x, 0, body.z);
   g.rotation.y = body.yaw + body.idle.sway;
+  wear(g, shape, grow);
   applyToRigs([g], [shape], { ...idleDials(body.idle, 0), ...body.hand });
 }
 

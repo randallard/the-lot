@@ -213,6 +213,7 @@ Copy [`TEMPLATE.md`](TEMPLATE.md).
 | [1035](1035-python-logic-beyond-provable-lite-moves-to-a-rust-core.md) | Python logic that needs more than provable-lite moves into a Rust core | Accepted |
 | [1036](1036-no-behaviour-analysing-dependency-scanner-yet.md) | No behaviour-analysing dependency scanner yet; revisit when a compromise reaches a version range in use | Accepted |
 | [1037](1037-a-held-arm-in-a-solved-star-thru-bends-and-stretches-evenly.md) | A held arm in a solved Star Thru bends, stretches evenly and stays in front | Accepted |
+| [1038](1038-a-pair-who-keep-hold-of-an-arch-stretch-their-arms-to-it.md) | A pair who keep hold of an arch stretch their arms as far as it takes | Accepted |
 
 ## Decisions this repo inherits
 
