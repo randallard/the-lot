@@ -6,10 +6,12 @@ _Last updated: 2026-12-28_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-28 (12) — Square Thru
+> ### ▶ PICK UP HERE — 2026-12-28 (13) — Allemande Left
 >
-> [`journal/2026-12-28-12-square-thru.md`](journal/2026-12-28-12-square-thru.md) · [`(11) the pull by`](journal/2026-12-28-11-the-pull-by.md) · [`(10) coming and going`](journal/2026-12-28-10-coming-and-going.md) · [`(9) the arrival`](journal/2026-12-28-9-the-arrival.md) · [`(6) greetings`](journal/2026-12-28-6-shaking-hands.md).
-> On branch `square-thru`, in a PR: Square Thru Four on the same pull by (`square-thru.ts`), which stretches less now and mostly misses heads.
+> [`journal/2026-12-28-13-allemande-left.md`](journal/2026-12-28-13-allemande-left.md) · [`(12) Square Thru`](journal/2026-12-28-12-square-thru.md) · [`(11) the pull by`](journal/2026-12-28-11-the-pull-by.md) · [`(10) coming and going`](journal/2026-12-28-10-coming-and-going.md) · [`(9) the arrival`](journal/2026-12-28-9-the-arrival.md) · [`(6) greetings`](journal/2026-12-28-6-shaking-hands.md).
+> On branch `allemande-left`, in a PR: the forearm hold for any two bodies (`arm-turn.ts`), and Square Thru, Allemande Left, Right and Left Grand as
+> one run (`run.ts`).
+> #61, merged: Square Thru Four on the same pull by (`square-thru.ts`), which stretches less now and mostly misses heads.
 > #60, merged: the pull by for any two bodies, worked out directly (`pull-by.ts`), and Right and Left Grand all the way round
 > on `#squares` (`grand.ts`). The calls are buttons while there's calling.
 > `#squares` now opens with the arrival: people come in by a door in a 20 s time-lapse, visit, and gather along the right-hand wall (`arrival.ts`, `walking.ts`).
@@ -22,9 +24,9 @@ _Last updated: 2026-12-28_
 >
 > ⏳ **Next:**
 >
-> 1. Ryan's notes on Square Thru and the Right and Left Grand, if any: when the hands let go, and the speed. (Changing the number doesn't hang on his phone.)
+> 1. Ryan's notes on the run, Square Thru and the Grand, if any: the forearms, when hands let go, and the speed. (Changing the number doesn't hang on his phone.)
 > 2. He judges the couples ringed on `#live`: his line may be stricter than his eye.
-> 3. The next handhold: the arm turn, for Allemande Left, which is what follows a Square Thru Four. Then calls that follow each other without going home. square-one paths from a static square.
+> 3. Any call after any other: square-one keeps the formation and gives the paths, and the-lot's handholds dress them. And the promenade, for the end of a Grand. square-one paths from a static square.
 >
 > ---
 >
