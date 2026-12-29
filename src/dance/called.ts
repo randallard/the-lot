@@ -9,12 +9,12 @@
 import { DANCERS, formationOf, slotOf, type CallStep, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 import type { CharacterBodyShape } from "../services/body-shapes";
 import { armMetrics, gripHeight } from "./arm-pose";
-import { armTurn, turnArm } from "./arm-turn";
+import { armTurn, slidingUp, turnArm } from "./arm-turn";
 import { REVIEW2_SIZING, type PathSample } from "./baked-tracks";
 import { figurePaths } from "./engine-paths";
 import { armDials, hanging } from "./greeting";
 import { holding, inTwos, loneWalk, UP, twoWalk, type Middle } from "./in-twos";
-import { closeOf, joinedIn, type Joined } from "./joined";
+import { closeOf, joinedIn, standingHands, type Joined } from "./joined";
 import { passingClearance } from "./passing";
 import { pullArm, pullBy, type PullBy } from "./pull-by";
 import { allStanding, halfOf, nth, onGrid, ringAngle, standing, type Spot, type SquareSet } from "./square-set";
@@ -370,6 +370,8 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   const ways: Way[] = all.map((d) => (steps.every(({ figure }) => inTwos(figure)) ? twos(s, danced, stops, d) : (danced.call.call === "right-and-left-grand" ? grand : straight)(s, from, danced, stops, d)));
   const give = (a: number, b: number, [ua, ub]: readonly [readonly Use[], readonly Use[]]) => { uses[a]?.push(...ua); uses[b]?.push(...ub); };
   const pathOf = (a: number, b: number, of: (beau: boolean) => Walk) => { ways[a] = { walk: of(true) }; ways[b] = { walk: of(false) }; };
+  /** The hands they have before it, and the ones they have after: the call's own carry on from the one and into the other. */
+  const [before, after] = [new Set(joinedIn(s, from)), new Set(joinedIn(s, danced.after))];
   for (const [a, b] of couples) {
     const [sa, sb] = [nth(s.shapes, a), nth(s.shapes, b)];
     const [from0, to0] = [[nth(start, a), nth(start, b)], [nth(end, a), nth(end, b)]] as const;
@@ -377,6 +379,14 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
       const hold = armTurn(sa, sb);
       pathOf(a, b, (beau) => allemande(hold.apart, beats, from0, to0, beau));
       const arm = (who: 0 | 1): readonly Use[] => [{ side: 0, from: JOIN - 1.2, to: RELEASE + 1, dials: turnArm(hold.halves[who], JOIN, RELEASE) }];
+      // By the left hand already, as in a left-hand wave: it slides up to the forearm, and nobody lets go.
+      const had = [...before].find(({ pair, sides }) => pair[0] === Math.min(a, b) && pair[1] === Math.max(a, b) && sides[0] === 0 && sides[1] === 0);
+      if (had) {
+        before.delete(had);
+        const slide = (who: 0 | 1): readonly Use[] => arm(who).map((u) => ({ ...u, from: -Infinity, dials: slidingUp(who === 0 ? sa : sb, nth(standingHands(s, from), who === 0 ? a : b), u.dials, JOIN) }));
+        give(a, b, [slide(0), slide(1)]);
+        continue;
+      }
       give(a, b, [arm(0), arm(1)]);
     } else if (step.figure === "promenade") {
       const width = 2 * halfOf(s, a, b);
@@ -414,8 +424,6 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   for (const all8 of [false, true]) for (let by = 0.05; short > 0 && by <= 1.0001; by += 0.05) { const now = shortBy(by, all8 ? by : 0, short); if (now < short) [open, aside, short] = [by, all8 ? by : 0, now]; }
   const spot = (d: number, beat: number) => nth(ways, d).walk(beat, open, aside);
 
-  /** The hands they have before it, and the ones they have after: the call's own carry on from the one and into the other. */
-  const [before, after] = [new Set(joinedIn(s, from)), new Set(joinedIn(s, danced.after))];
   const hold = (a: number, b: number, sides: readonly [0 | 1, 0 | 1], up: boolean, join: number, release: number, grip?: Joined["grip"], lift = UP) => {
     const dials = holding([nth(s.shapes, a), nth(s.shapes, b)], sides, up, (beat) => [spot(a, beat), spot(b, beat)], join, release, grip, lift);
     const arm = (who: 0 | 1): readonly Use[] => [{ side: sides[who], from: join - lift, to: release + lift, dials: dials[who] }];

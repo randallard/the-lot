@@ -8,7 +8,7 @@ import { createRef, useEffect, useEffectEvent, useMemo, useRef, useState, useSyn
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
-import { callsNow, isHome, SQUARED_SET, wayHome, type Danced, type SquareSet as Placements } from "square-one";
+import { callsNow, fasr, isHome, SQUARED_SET, toAllemande, wayHome, type Danced, type SquareSet as Placements } from "square-one";
 import { Object3D } from "three";
 import { eveningAt } from "./arrival";
 import { FOV, look, LOOK_AT, stageView } from "./floor-camera";
@@ -27,6 +27,8 @@ import type { SquareSet } from "./square-set";
 import { EDGE, halfFloor } from "./squaring-up";
 import { DEFAULT_BPM } from "./useDancePerformance";
 import { bodyOf, restArm, toDials, type Vec } from "./whole-move";
+import { finishing, formationName, inWords } from "./fasr-words";
+import { SetTable } from "./SetTable";
 import { useMedia } from "./use-media";
 import "./review2-phone.css";
 import "./squares.css";
@@ -62,9 +64,9 @@ const CALM = 0.6;
 const WATCHERS_WEAR = ["#d4a5c9", "#e6c84f", "#7fc4d9", "#9ccb6b", "#e08fa0", "#b79ae0", "#f0a868", "#6fb7a4"] as const;
 
 /** The clock, and the calls still to come. */
-interface Night extends Clock { line: readonly Danced[] }
+interface Night extends Clock { line: readonly Danced[]; /** The call before, once it's been danced. */ last: Danced | null }
 type NightRef = { readonly current: Night };
-const startOf = (): Night => ({ clock: 0, arriving: 0, since: null, stand: SQUARED_SET, call: null, beat: 0, line: [], ease: 1, joined: new Set() });
+const startOf = (): Night => ({ clock: 0, arriving: 0, since: null, stand: SQUARED_SET, call: null, beat: 0, line: [], last: null, ease: 1, joined: new Set() });
 
 /** Somebody in the hall: where they are and what they're doing with themselves, or undefined if they aren't here. */
 function bodyAt(party: Party, night: Night, who: Who): { x: number; z: number; yaw: number; idle: Idle; hand: Record<string, number>; dancing: boolean } | undefined {
@@ -408,7 +410,7 @@ function Caller({ nightRef, party, onHere, onDancing, onJoined, onLine }: { nigh
       night.beat += (delta * DEFAULT_BPM) / 60;
       if (night.beat < beats) return;
       const over = night.beat - beats;
-      Object.assign(night, { stand: night.call.after, call: null, beat: 0 });
+      Object.assign(night, { stand: night.call.after, last: night.call, call: null, beat: 0 });
       join();
       start(over);
       onLine();
@@ -438,16 +440,22 @@ export function SquaresScene() {
   const [cue, setCue] = useState(0);
   const [dancingLate, setDancingLate] = useState(0);
   /** Where they stand, what they're dancing, and what's still to come: the night's own, copied here whenever it changes. */
-  const [{ stand, call, line }, setLine] = useState<Pick<Night, "stand" | "call" | "line">>(startOf);
+  const [{ stand, call, line, last }, setLine] = useState<Pick<Night, "stand" | "call" | "line" | "last">>(startOf);
   const [who, setWho] = useState<Whose>("heads");
   const nightRef = useRef<Night>(startOf());
   const count = party.sets.length;
   const calling = stage === "squaring" || stage === "dancing";
-  const showLine = () => { const { stand, call, line } = nightRef.current; setLine({ stand, call, line }); };
+  const showLine = () => { const { stand, call, line, last } = nightRef.current; setLine({ stand, call, line, last }); };
   const all = call === null ? line : [call, ...line];
   /** Where they'll be when they've danced everything that's been called, and what fits there. */
   const then = after(stand, all);
   const fits = useMemo(() => offers(then), [then]);
+  /** Where that leaves the set, in words, and how far from an Allemande Left. */
+  const { facts, away } = useMemo(() => {
+    const now = fasr(then);
+    return { facts: now === null ? [] : [formationName(now.formation), ...inWords(now)], away: toAllemande(then, 12, offered)?.length ?? null };
+  }, [then]);
+  const finish = finishing(then, all.at(-1) ?? last, away);
   const whos = [...new Set(fits.map(({ call }) => call.who))];
   // The last people picked, if there's anything for them here.
   const to = whos.includes(who) ? who : whos.includes("all") ? "all" : whos[0];
@@ -509,6 +517,9 @@ export function SquaresScene() {
     : stage === "chatting" ? `${String(count * 8)} dancers and ${String(party.watchers.length)} watching`
     : `${stage === "squaring" ? "Squaring up" : call !== null ? saying(call.call) : line.length > 0 ? "Getting ready" : isHome(stand) ? "Home, waiting for a call" : "Waiting for a call"}${line.length > 0 ? `, then ${line.map((d) => saying(d.call)).join(", ")}` : ""}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
 
+  /** With calling to do, how many squares and the rest of the evening go in here too. */
+  const more = <button aria-expanded={settings} style={{ flex: "1 0 auto", minHeight: 44, paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>;
+
   return (
     <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: hall.sky }}>
       <div style={{ flex: "1 1 0", minHeight: 0 }}>
@@ -533,10 +544,17 @@ export function SquaresScene() {
         </Canvas>
       </div>
       <div className="r2p squares">
-        <p role="status" style={{ margin: 0, ...(calling ? { height: "3.5em", overflowY: "auto" as const } : {}) }}>
+        <div style={{ display: "flex", gap: 6, ...(calling ? { height: 44 } : {}) }}>
+        <p role="status" style={{ margin: 0, flex: 1, overflowY: "auto" }}>
           {doing}
           {left > 0 ? `. Working out ${String(left)} of ${String(pairs.length)} Star Thrus…` : "."}
         </p>
+        {stage === "squaring" && <button onClick={skip}>Skip</button>}
+        </div>
+        {calling && (
+          <SetTable set={then} colors={COLORS} coming={all.length > 0} facts={facts} away={away}
+            finish={finish === null ? null : { say: finish.say, call: () => { add(finish.calls); } }} />
+        )}
         {settings && (
           <div role="group" aria-label="Settings" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, opacity: calling ? 0.5 : 1 }}>
@@ -549,34 +567,39 @@ export function SquaresScene() {
         )}
         {calling && (
           <>
-            {/* Always there, and room for three rows of calls, so that the picture stays the size it is. */}
-            {whos.length > 0 && (
+            {/* Room for three rows of calls, so that the picture stays the size it is. Settings go in their place. */}
+            {!settings && whos.length > 0 && (
               <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
                 {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 4px", fontSize: whos.length > 4 ? 13 : undefined }} onClick={() => { setWho(w); }}>{w === "outsides" && fits.some((d) => d.call.call === "circulate") ? "Ends" : WHO[w]}</button>)}
               </div>
             )}
-            <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, minHeight: 144 }}>
+            {!settings && <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, minHeight: 144 }}>
               {fits.filter((d) => d.call.who === to).map((d) => <button key={saying(d.call)} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 7px", fontSize: 13, whiteSpace: "nowrap" }} onClick={() => { add([d]); }}>{callName(d.call)}</button>)}
-            </div>
+            </div>}
             <div style={{ display: "flex", gap: 6 }}>
-              <button disabled={line.length === 0} style={{ flex: 1, minHeight: 44 }} onClick={() => { nightRef.current.line = nightRef.current.line.slice(0, -1); showLine(); }}>Take back</button>
-              <button disabled={isHome(then)} style={{ flex: 1, minHeight: 44 }} onClick={() => { add(homeward(then)); }}>Take them home</button>
+              <button disabled={line.length === 0} style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { nightRef.current.line = nightRef.current.line.slice(0, -1); showLine(); }}>Take back</button>
+              <button disabled={isHome(then)} style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { add(homeward(then)); }}>Take them home</button>
+              {more}
             </div>
           </>
         )}
-        <div role="group" aria-label="Squares" style={{ display: "flex", gap: 6 }}>
-          {SIZES.map((n) => <button key={n} aria-label={`${String(n)} ${n === 1 ? "square" : "squares"}`} aria-pressed={count === n} disabled={calling && n < count} style={{ flex: 1 }} onClick={() => { setNumber(n); }}>{n}</button>)}
-          <button aria-expanded={settings} style={{ flex: "1.7 0 auto", paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>
-        </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          {stage === "arriving"
-            ? <button style={{ flex: 2, minHeight: 50 }} onClick={() => { nightRef.current.arriving = null; setStage("chatting"); }}>Skip to chatting</button>
-            : stage === "chatting"
-            ? <button style={{ flex: 2, minHeight: 50 }} onClick={squareUp}>Square up</button>
-            : <button style={{ flex: 2, minHeight: 50 }} onClick={() => { gather(count, dial); }}>Back to chatting</button>}
-          {(stage === "chatting" || stage === "squaring") && <button style={{ flex: 1, minHeight: 50 }} onClick={skip}>Skip</button>}
-          <button style={{ flex: 1, minHeight: 50 }} onClick={() => { arrive(count, party.first + 20); }}>New dancers</button>
-        </div>
+        {(!calling || settings) && (
+          <>
+            <div role="group" aria-label="Squares" style={{ display: "flex", gap: 6 }}>
+              {SIZES.map((n) => <button key={n} aria-label={`${String(n)} ${n === 1 ? "square" : "squares"}`} aria-pressed={count === n} disabled={calling && n < count} style={{ flex: 1 }} onClick={() => { setNumber(n); }}>{n}</button>)}
+              {!calling && more}
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+              {stage === "arriving"
+                ? <button style={{ flex: 2, minHeight: 50 }} onClick={() => { nightRef.current.arriving = null; setStage("chatting"); }}>Skip to chatting</button>
+                : stage === "chatting"
+                ? <button style={{ flex: 2, minHeight: 50 }} onClick={squareUp}>Square up</button>
+                : <button style={{ flex: 2, minHeight: 50 }} onClick={() => { gather(count, dial); }}>Back to chatting</button>}
+              {stage === "chatting" && <button style={{ flex: 1, minHeight: 50 }} onClick={skip}>Skip</button>}
+              <button style={{ flex: 1, minHeight: 50 }} onClick={() => { arrive(count, party.first + 20); }}>New dancers</button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

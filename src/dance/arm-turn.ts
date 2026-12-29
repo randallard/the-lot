@@ -6,8 +6,8 @@
  */
 import type { CharacterBodyShape } from "../services/body-shapes";
 import { lateralClearance, rigidParts } from "../services/body-shapes";
-import { armDials, bent, hanging } from "./greeting";
-import { bodyOf, type Body, type Vec } from "./whole-move";
+import { armDials, bent, hanging, placedArm } from "./greeting";
+import { armPoints, bodyOf, fromDials, type Body, type Vec } from "./whole-move";
 
 /** How far an upper arm is raised toward the other: this for two of a height, and within these for two who aren't (radians). */
 const RAISE = { usual: 0.35, least: 0.1, most: 1.3 } as const;
@@ -78,4 +78,17 @@ export function turnArm(half: Half, join: number, release: number): (beat: numbe
 /** Where the elbow and hand are, in the dancer's own frame, for checking what they run into. */
 export function turnPoints(half: Half, join: number, release: number): (beat: number) => { readonly s: Vec; readonly e: Vec; readonly h: Vec } | null {
   return (beat) => { const now = handAt(half, join, release, beat); return now === null ? null : { s: half.body.shoulder[0], e: bent(half.body, 0, now.at, half.pole).e, h: now.at }; };
+}
+
+/** A left arm going from the hand it's holding, in `held`, to the forearm hold in `to`, there by `join`: elbow and hand each straight across. */
+export function slidingUp(shape: CharacterBodyShape, held: Readonly<Record<string, number>>, to: (beat: number, d: number) => Record<string, number>, join: number): (beat: number, d: number) => Record<string, number> {
+  const body = bodyOf(shape);
+  const [a, b] = [held, to(join, 0)].map((dials) => armPoints(body, 0, fromDials(dials, 0, body).arms[0])) as [ReturnType<typeof armPoints>, ReturnType<typeof armPoints>];
+  const across = (p: Vec, q: Vec, u: number): Vec => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u];
+  return (beat, d) => {
+    if (beat >= join) return to(beat, d);
+    const t = Math.max(0, beat / join);
+    const u = t * t * (3 - 2 * t);
+    return { ...placedArm(body, 0, across(a.e, b.e, u), across(a.h, b.h, u), d), [`${String(d)}.hand-left.roll`]: 90 * u };
+  };
 }

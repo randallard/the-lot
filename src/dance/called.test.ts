@@ -209,6 +209,29 @@ describe("any call after any other", () => {
     expect(saying({ call: "circulate", who: "couples" })).toBe("Couples Circulate");
   });
 
+  it("slides from the hand to the forearm for an Allemande out of a left-hand wave, without letting go", () => {
+    const seen = new Map([[JSON.stringify(SQUARED_SET), SQUARED_SET]]);
+    let from: Placements | undefined;
+    for (const at of seen.values()) {
+      if (formationOf(at) === "lh-parallel-waves" && dance(at, { call: "allemande-left", who: "all" }) !== null) { from = at; break; }
+      for (const { after } of callsNow(at)) { const key = JSON.stringify(after); if (!seen.has(key)) seen.set(key, after); }
+    }
+    const at = need(from);
+    for (const s of lots) {
+      const { c, d } = one(s, at, need(dance(at, { call: "allemande-left", who: "all" })));
+      expect(d.steps[0]?.figure).toBe("arm-turn");
+      for (let i = 0; i < 8; i++) {
+        const body = bodyOf(need(s.shapes[i]));
+        const mine = need(c.uses[i]).filter((u) => u.side === 0);
+        expect(mine).toHaveLength(1);
+        const arm = (dials: Record<string, number>) => armPoints(body, 0, fromDials(dials, 0, body).arms[0]);
+        const far = (p: readonly number[], q: readonly number[]) => Math.hypot(...[0, 1, 2].map((k) => need(p[k]) - need(q[k])));
+        expect(far(arm(need(mine[0]).dials(0, 0)).h, arm({ ...need(standingHands(s, at)[i]) }).h)).toBeLessThan(0.001);
+        for (let beat = 0; beat < 6; beat += 0.05) for (const part of ["e", "h"] as const) expect(far(arm(need(mine[0]).dials(beat, 0))[part], arm(need(mine[0]).dials(beat + 0.05, 0))[part]), `dancer ${String(i)}'s ${part} at ${beat.toFixed(2)}`).toBeLessThan(0.1);
+      }
+    }
+  });
+
   it("stands a wave with every neighbour's hand, and nobody holding on anywhere else", () => {
     const s = need(lots[0]);
     const steps = run(s, ...WAVES);

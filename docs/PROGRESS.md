@@ -6,16 +6,22 @@ _Last updated: 2026-12-28_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-28 (17) — Circulate
+> ### ▶ PICK UP HERE — 2026-12-28 (18) — the checkers: FASR, and calls to an Allemande Left
 >
-> [`journal/2026-12-28-17-circulate.md`](journal/2026-12-28-17-circulate.md). Branch `circulate`, on top of `hands-up`, work in progress, not on GitHub. It needs square-one's branch `circulate`, which isn't released.
+> [`journal/2026-12-28-18-the-checkers.md`](journal/2026-12-28-18-the-checkers.md). Branch `fasr`, on top of `circulate` and `hands-up`, work in progress, not on GitHub. It needs square-one's branch `fasr`, which isn't released.
 >
 > ⏳ **Next:**
 >
-> 1. Ryan looks at both: hands up while they wait, and Circulate.
-> 2. On his yes: square-one's PR and release, re-pin here (`package.json`, the `allowBuilds` commit in `pnpm-workspace.yaml`, the lockfile), then a PR for both.
+> 1. Ryan looks at all three: hands up while they wait, Circulate, and the checkers.
+> 2. On his yes: square-one's PR and release, re-pin here (`package.json`, the `allowBuilds` commit in `pnpm-workspace.yaml`, the lockfile), then a PR for all three.
 > 3. Right and Left Thru's and California Twirl's arms for eight. square-one has Right and Left Thru from a wave too.
 > 4. The voice driving the line of calls, which the buttons do now.
+>
+> ---
+>
+> ### 2026-12-28 (17) — Circulate
+>
+> [`journal/2026-12-28-17-circulate.md`](journal/2026-12-28-17-circulate.md). Branch `circulate`, on top of `hands-up`, work in progress, not on GitHub. It needs square-one's branch `circulate`, which isn't released.
 >
 > ---
 >
