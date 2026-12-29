@@ -14,11 +14,13 @@
  * by `dropCarry`. The second is dropped if it comes within {@link ECHO} of the final: nobody says a call again that fast.
  */
 import type { Danced, SquareSet } from "square-one";
-import { asCall, hearForFloor, nameOf, onOffer, type Heard, type Offers } from "./floor-calls";
+import { asCall, hearForFloor, nameOf, onOffer, type Heard, type Learned, type Offers } from "./floor-calls";
 import { dropCarry } from "./voice-test-session";
 
 /** How long the words stand still before a call is taken (ms): about a beat, and longer for a Square Thru nobody's said a number for. */
-export const patience = (last: Heard | undefined): number => (last?.id === "square-thru" && last.count === null ? 900 : 450);
+export const patience = (last: Heard | undefined, pause = PAUSE): number => (last?.id === "square-thru" && last.count === null ? 2 * pause : pause);
+/** What it is for somebody it hasn't learned (ms). */
+export const PAUSE = 450;
 export const ECHO = 800;
 
 /** Why the microphone stopped, or won't start. */
@@ -85,7 +87,7 @@ function deal(s: Calling, stand: SquareSet, upTo: number, offers: Offers): Calli
   return { ...s, taken, note, now: { ...s.now, dealt } };
 }
 
-export const calling = (offers: Offers) => (s: Calling, a: CallingAction): Calling => {
+export const calling = (offers: Offers, learned: readonly Learned[] = []) => (s: Calling, a: CallingAction): Calling => {
   switch (a.type) {
     case "start": return { ...NOT_CALLING, on: true };
     case "stop": return { ...NOT_CALLING, note: a.trouble === undefined ? null : { kind: "trouble", trouble: a.trouble } };
@@ -97,7 +99,7 @@ export const calling = (offers: Offers) => (s: Calling, a: CallingAction): Calli
       const { text } = echo ? { text: "" } : dropCarry(a.text, last?.text ?? "");
       if (text.trim() === "") return s;
       const start = s.now?.start ?? a.stand;
-      const calls = hearForFloor(text, start, offers);
+      const calls = hearForFloor(text, start, offers, learned);
       const dealt = dealtIn(s.now?.calls ?? [], s.now?.dealt ?? 0, calls);
       const read: Calling = { ...s, note: s.now === null ? null : s.note, now: { start, text, calls, dealt } };
       if (!a.final) return deal(read, a.stand, calls.length - 1, offers);

@@ -28,12 +28,15 @@ export interface Heard {
   readonly ends: number;
 }
 
+/** How this person's phone writes a call, learned by asking for it (`teaching.ts`): the words that count, without who or how many. */
+export interface Learned { readonly id: string; readonly words: readonly string[] }
+
 const FILLER = new Set(["a", "an", "the", "to", "and", "of", "your", "you", "with"]);
 const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "pass-thru", "star-thru", "square-thru", "right-and-left-thru", "dosado", "california-twirl", "partner-trade", "allemande-left", "right-and-left-grand",
   "promenade", "ocean-wave", "touch-a-quarter", "swing-thru", "run", "trade", "bend-the-line", "wheel-and-deal", "circulate",
 ]);
-const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
+export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
 /** Who, as a caller says it and a recogniser writes it ("Ed's pass through", 10-30 (10)). */
 const WHO: readonly (readonly [Who, readonly string[]])[] = [
@@ -48,16 +51,16 @@ const WHO: readonly (readonly [Who, readonly string[]])[] = [
 ];
 
 /** Numbers a recogniser writes as another word, where only a number makes sense. */
-const COUNTS: Readonly<Record<string, number>> = { "1": 1, "2": 2, "3": 3, "4": 4, too: 2, tree: 3, free: 3, for: 4, fore: 4 };
+export const COUNTS: Readonly<Record<string, number>> = { "1": 1, "2": 2, "3": 3, "4": 4, too: 2, tree: 3, free: 3, for: 4, fore: 4 };
 
 /** Every word that counts. "To" is filler except after "square thru", where it's a two. */
-function wordsOf(text: string): readonly string[] {
+export function wordsOf(text: string): readonly string[] {
   return normalise(text).replace(/\b(square thru) (?:to|too)\b/g, "$1 2").split(" ").filter((w) => w !== "" && !FILLER.has(w));
 }
 
 interface Spelling { readonly id: string; readonly words: readonly string[]; readonly key: string }
 const keyOf = (words: readonly string[]): string => words.map(soundKey).join("");
-const whoAt = (said: readonly string[], i: number): { readonly who: Who; readonly n: number } | null => {
+export const whoAt = (said: readonly string[], i: number): { readonly who: Who; readonly n: number } | null => {
   let best: { who: Who; n: number } | null = null;
   for (const [who, spellings] of WHO) for (const s of spellings) {
     const words = s.split(" ");
@@ -83,7 +86,7 @@ const SPELLINGS: readonly Spelling[] = (() => {
 
 interface Best { readonly s: Spelling; readonly n: number; readonly d: number; readonly exact: boolean; readonly here: boolean }
 /** The best call starting at word `i`: closest sound, then spelled right, then on offer, then the longer. */
-function callAt(said: readonly string[], i: number, here: ReadonlySet<string>): Best | null {
+function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, learned: readonly Learned[]): Best | null {
   let best: Best | null = null;
   for (const s of SPELLINGS) {
     const on = here.has(s.id);
@@ -101,6 +104,8 @@ function callAt(said: readonly string[], i: number, here: ReadonlySet<string>): 
   }
   // The longest right spelling beats a shorter one: "left square thru" isn't "square thru", and "swing thru" isn't "swing".
   if (best?.exact === true) for (const s of SPELLINGS) if (s.words.length > best.n && s.words.every((w, j) => said[i + j] === w)) best = { s, n: s.words.length, d: 0, exact: true, here: here.has(s.id) };
+  // What they've taught it counts as spelled right, but only word for word.
+  for (const { id, words } of learned) if ((best?.exact !== true || words.length > best.n) && words.every((w, j) => said[i + j] === w)) best = { s: { id, words, key: keyOf(words) }, n: words.length, d: 0, exact: true, here: here.has(id) };
   return best;
 }
 
@@ -113,7 +118,7 @@ export function onOffer(heard: Heard, offers: readonly Danced[]): Danced | null 
 }
 
 /** Every call in what was said, in order, each heard from where the ones before it leave the set. */
-export function hearForFloor(text: string, start: SquareSet, offers: Offers): readonly Heard[] {
+export function hearForFloor(text: string, start: SquareSet, offers: Offers, learned: readonly Learned[] = []): readonly Heard[] {
   const said = wordsOf(text);
   const out: Heard[] = [];
   let at = start;
@@ -122,7 +127,7 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers): re
   for (let i = 0; i < said.length;) {
     const who = whoAt(said, i);
     const from = i + (who?.n ?? 0);
-    const [plain, directed] = [callAt(said, i, here), who === null ? null : callAt(said, from, here)];
+    const [plain, directed] = [callAt(said, i, here, learned), who === null ? null : callAt(said, from, here, learned)];
     // "Ladies chain" and "centers in" start with somebody and are calls by themselves, so a name spelled right goes first.
     const own = directed === null || (plain?.exact === true && plain.n > (who?.n ?? 0));
     const best = own ? plain : directed;
@@ -130,8 +135,8 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers): re
     if (best === null) { i++; continue; }
     // Passed over when the next word starts a closer one.
     if (!best.exact) {
-      const later = callAt(said, begins + 1, here);
-      if (later !== null && (later.d < best.d || (later.d === best.d && later.exact)) && !sharesWord(begins + best.n, begins + 1, later, (j) => callAt(said, j, here))) { i++; continue; }
+      const later = callAt(said, begins + 1, here, learned);
+      if (later !== null && (later.d < best.d || (later.d === best.d && later.exact)) && !sharesWord(begins + best.n, begins + 1, later, (j) => callAt(said, j, here, learned))) { i++; continue; }
     }
     let next = begins + best.n;
     const count = best.s.id.endsWith("square-thru") ? COUNTS[said[next] ?? ""] ?? null : null;
@@ -150,6 +155,18 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers): re
 
 /** The words after the last call: nothing yet, or the start of the next one. */
 export const leftover = (text: string, calls: readonly Heard[]): string => wordsOf(text).slice(calls.at(-1)?.ends ?? 0).join(" ");
+
+/** How far some words are, by sound, from the nearest spelling of a call, and which call that is, among those `among` allows. */
+export function nearest(words: readonly string[], among: (id: string) => boolean): { readonly id: string; readonly d: number } | null {
+  const key = keyOf(words);
+  let best: { id: string; d: number } | null = null;
+  for (const s of SPELLINGS) {
+    if (!among(s.id)) continue;
+    const d = editDistance(key, s.key) / Math.max(key.length, s.key.length, 1);
+    if (best === null || d < best.d) best = { id: s.id, d };
+  }
+  return best;
+}
 
 /** The call as said, for `saying`; null when the floor doesn't dance it. */
 export const asCall = ({ id, who, count }: Heard): SquareCall | null =>

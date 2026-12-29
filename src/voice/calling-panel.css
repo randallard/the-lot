@@ -21,3 +21,17 @@
 /* Long enough to read twice, then out of the way of the buttons. */
 .squares .calling-deaf { pointer-events: none; animation: deaf-gone 1ms linear 10s forwards; }
 @keyframes deaf-gone { to { visibility: hidden; } }
+.calling .teach-wrote { flex: 1; min-height: 0; overflow: hidden; font-size: 17px; line-height: 24px; font-weight: 600; }
+.calling .teach-wrote.is-forming { color: var(--quiet); font-weight: 400; }
+.teach-marks { flex: none; display: flex; gap: 3px; height: 8px; margin-bottom: 10px; }
+.teach-marks i { flex: 1; border-radius: 3px; background: var(--rail); }
+.teach-marks .is-done { background: var(--ink); }
+.teach-marks .is-now { background: var(--soon); }
+.teach-buttons { flex: none; display: flex; gap: 6px; }
+.squares .teach-buttons button { flex: 1; }
+.squares .teach-buttons .is-main { background: var(--soon); color: #1c2530; font-weight: 650; }
+.calling .teach-learned { flex: 1; min-height: 0; overflow-y: auto; line-height: 1.4; }
+.teach-name { flex: none; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.teach-name input, .squares .voice-row select { flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--quiet); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 16px; }
+.squares .voice-row { display: flex; align-items: center; gap: 6px; }
+.squares .calling-teach { flex: none; align-self: flex-start; }
