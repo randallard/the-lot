@@ -11,7 +11,7 @@ import type { Spot } from "./square-set";
 import { bodyOf, segSeg, type Body, type Vec } from "./whole-move";
 
 type Figure = CallStep["figure"];
-const FIGURES = ["step-to-wave", "touch", "wave-turn", "run", "bend", "wheel", "circulate"] as const satisfies readonly Figure[];
+const FIGURES = ["step-to-wave", "touch", "wave-turn", "run", "bend", "wheel", "circulate", "extend"] as const satisfies readonly Figure[];
 export type InTwos = (typeof FIGURES)[number];
 export const inTwos = (figure: Figure): figure is InTwos => FIGURES.some((f) => f === figure);
 
@@ -28,7 +28,7 @@ function placeOn(from: Spot, to: Spot): { way: 1 | -1 | 0; at: (g: number) => { 
     return { x: cx + (from.x - cx) * c + out * Math.sin(from.yaw), z: cz + (from.z - cz) * c + out * Math.cos(from.yaw) };
   } };
 }
-/** Somebody circulating by themselves. */
+/** Somebody circulating by themselves, or going ahead in an Extend. */
 export function loneWalk(from: Spot, to: Spot): (u: number) => Middle {
   const { way, at } = placeOn(from, to);
   const turn = way === 0 ? short(from.yaw, to.yaw) : round(from.yaw, to.yaw, way);

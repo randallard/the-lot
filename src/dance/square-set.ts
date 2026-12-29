@@ -86,6 +86,8 @@ const SQUARES: ReadonlySet<FormationId> = new Set<FormationId>(["squared-set", "
 const COLUMN_GAP = 1.45;
 const IN_LINE: ReadonlySet<FormationId> = new Set<FormationId>(["rh-parallel-waves", "lh-parallel-waves", "rh-two-faced-lines", "lh-two-faced-lines"]);
 
+export const TAGS: ReadonlySet<FormationId> = new Set<FormationId>(["rh-quarter-tag", "lh-quarter-tag", "rh-three-quarter-tag", "lh-three-quarter-tag"]);
+
 /** Where dancer `d` stands in this formation: couples at home hand in hand, everyone round the ring, or in their place in the lines. */
 export function standing(s: SquareSet, at: Placements, formation: FormationId, d: number): Spot {
   const key = nth(DANCERS, d);
@@ -106,6 +108,8 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
     const [x, z] = alongX ? [COLUMN_GAP * p.x, -p.y] : [p.x, -COLUMN_GAP * p.y];
     return { x: x * s.near, z: z * s.near, yaw: yawOf(p) };
   }
+  // The wave across the middle is as close as any other, and the couples outside it are where they'd be anyway.
+  if (TAGS.has(formation) && (p.x === 0 || p.y === 0)) return { x: p.x * s.near, z: -p.y * s.near, yaw: yawOf(p) };
   const spot = onGrid(s, at, d);
   const beside = SQUARES.has(formation) ? besideOf(at, key) : null;
   if (beside === null) return spot;

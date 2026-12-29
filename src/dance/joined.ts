@@ -5,12 +5,12 @@
  */
 import { DANCERS, formationOf, type FormationId, type SquareSet as Placements } from "square-one";
 import { gripOf, holding, type Grip } from "./in-twos";
-import { allStanding, halfOf, nth, type Spot, type SquareSet } from "./square-set";
+import { allStanding, halfOf, nth, TAGS, type Spot, type SquareSet } from "./square-set";
 
 /** A hand between two of them, the lower number first, by each one's arm: 0 is their left. */
 export interface Joined { readonly pair: readonly [number, number]; readonly sides: readonly [0 | 1, 0 | 1]; readonly up: boolean; readonly grip: Grip }
 
-const JOINED: ReadonlySet<FormationId> = new Set<FormationId>(["rh-parallel-waves", "lh-parallel-waves", "rh-two-faced-lines", "lh-two-faced-lines", "rh-columns", "lh-columns"]);
+const JOINED: ReadonlySet<FormationId> = new Set<FormationId>(["rh-parallel-waves", "lh-parallel-waves", "rh-two-faced-lines", "lh-two-faced-lines", "rh-columns", "lh-columns", ...TAGS]);
 
 /** How near these two are when they turn or walk hand in hand. */
 export const closeOf = (s: SquareSet, a: number, b: number): number => Math.max(2 * halfOf(s, Math.min(a, b), Math.max(a, b)), nth(nth(s.need, a), b) + 0.05);
@@ -61,6 +61,8 @@ function work(s: SquareSet, at: Placements): readonly Joined[] {
     const side = (o: Spot, to: Spot): 0 | 1 => ((to.x - o.x) * Math.cos(o.yaw) - (to.z - o.z) * Math.sin(o.yaw) > 0 ? 0 : 1);
     const sides = [side(u, v), side(v, u)] as const;
     const up = sides[0] === sides[1];
+    // The couples outside a tag stand as they do beside any four who are dancing.
+    if (!up && TAGS.has(formation)) return [];
     return [{ pair: [a, b], sides, up, grip: gripFor(s, a, b, sides, up, [u, v]) }];
   }));
 }

@@ -29,6 +29,12 @@ const ARRANGEMENT: Readonly<Record<ArrangementId, string>> = {
   "boys-lead-alternating": "A boy first, then every other one",
   "girls-in-front": "Girls in front, boys behind",
   "boys-in-front": "Boys in front, girls behind",
+  "heads-normal": "Heads normal, sides sashayed",
+  "heads-half-sashayed": "Heads sashayed, sides normal",
+  "wave-boys-on-ends-outsides-normal": "Boys on wave ends, normal outside",
+  "wave-boys-on-ends-outsides-half-sashayed": "Boys on wave ends, sashayed outside",
+  "wave-girls-on-ends-outsides-normal": "Girls on wave ends, normal outside",
+  "wave-girls-on-ends-outsides-half-sashayed": "Girls on wave ends, sashayed outside",
   alternating: "Boys and girls by turns",
 };
 const WITH: Readonly<Record<RelationshipId, string>> = { partner: "partner", corner: "corner", opposite: "opposite", "right-hand": "right-hand girl" };

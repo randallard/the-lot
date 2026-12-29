@@ -38,7 +38,7 @@ export interface Learned { readonly id: string; readonly words: readonly string[
 const FILLER = new Set(["a", "an", "the", "to", "and", "of", "your", "you", "with"]);
 const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "pass-thru", "star-thru", "square-thru", "right-and-left-thru", "dosado", "california-twirl", "partner-trade", "allemande-left", "right-and-left-grand",
-  "promenade", "ocean-wave", "touch-a-quarter", "swing-thru", "run", "trade", "bend-the-line", "wheel-and-deal", "circulate",
+  "promenade", "ocean-wave", "touch-a-quarter", "swing-thru", "run", "trade", "bend-the-line", "wheel-and-deal", "circulate", "extend", "double-pass-thru",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 

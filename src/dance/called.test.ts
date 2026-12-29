@@ -199,6 +199,76 @@ describe("any call after any other", () => {
     for (const i of middle) expect(need(c.uses[i]).some((u) => u.side === 0 && u.from === -Infinity && u.to === Infinity)).toBe(true);
   });
 
+  const A = (call: SquareCall["call"]): SquareCall => ({ call, who: "all" });
+  const C = (call: SquareCall["call"]): SquareCall => ({ call, who: "centers" });
+  const STAR_IN: SquareCall = { call: "star-thru", who: "heads" };
+  /** Every way in, through and out of a tag. */
+  const TAGGED: readonly (readonly SquareCall[])[] = [
+    [STAR_IN, C("ocean-wave"), A("extend"), A("extend"), A("extend")],
+    [STAR_IN, A("extend"), C("swing-thru"), C("trade"), A("double-pass-thru")],
+    [STAR_IN, C("swing-thru"), A("extend")],
+    [STAR_IN, A("double-pass-thru")],
+    [STAR_IN, { ...C("square-thru"), count: 4 }],
+    [{ call: "square-thru", who: "heads", count: 4 }, A("pass-thru"), C("swing-thru"), A("extend")],
+  ];
+  it("goes forward through a tag from end to end, with room for everybody and no jumps", () => {
+    const wrong: string[] = [];
+    for (const s of lots) for (const calls of TAGGED) for (const { c, d, from, name } of run(s, ...calls).slice(1)) {
+      if (c.short > 0.01 || c.open > 0.8) wrong.push(`${name}: ${c.short.toFixed(2)} short, ${c.open.toFixed(2)} open`);
+      const forward = d.call.call === "extend" || d.call.call === "double-pass-thru";
+      for (let i = 0; i < 8; i++) for (let beat = 0; beat < c.beats; beat += 0.1) {
+        const [p, q] = [c.spot(i, beat), c.spot(i, beat + 0.1)];
+        if (Math.hypot(p.x - q.x, p.z - q.z) > 0.22) wrong.push(`${name}: dancer ${String(i)} runs at ${beat.toFixed(1)}`);
+        if (forward && (q.x - p.x) * Math.sin(p.yaw) + (q.z - p.z) * Math.cos(p.yaw) < -0.03) wrong.push(`${name}: dancer ${String(i)} backs up at ${beat.toFixed(1)}`);
+      }
+      expect(formationOf(from)).not.toBeNull();
+    }
+    expect(wrong).toEqual([]);
+    expect(run(need(lots[0]), ...need(TAGGED[0])).map(({ d }) => d.formation)).toEqual(["double-pass-thru", "rh-quarter-tag", "rh-parallel-waves", "rh-three-quarter-tag", "completed-double-pass-thru"]);
+  });
+
+  it("holds hands along the wave in a tag, and nowhere else, and takes them without a jump", () => {
+    const wrong: string[] = [];
+    for (const s of lots) for (const calls of TAGGED.slice(0, 3)) for (const { c, d, name } of run(s, ...calls).slice(1)) {
+      if (d.formation.endsWith("quarter-tag")) {
+        const hands = joinedIn(s, d.after);
+        expect(hands, name).toHaveLength(3);
+        expect(hands.every(({ up }) => up), name).toBe(true);
+      }
+      c.uses.forEach((uses, i) => { for (const side of [0, 1] as const) {
+        const body = bodyOf(need(s.shapes[i]));
+        const arm = (b: number) => armPoints(body, side, fromDials(Object.assign({}, ...uses.filter((u) => b > u.from && b < u.to).map((u) => u.dials(b, 0))) as Record<string, number>, 0, body).arms[side]);
+        let p = arm(0);
+        for (let beat = 0; beat < c.beats; beat += 0.05) {
+          const q = arm(beat + 0.05);
+          for (const part of ["e", "h"] as const) { const by = Math.hypot(p[part][0] - q[part][0], p[part][1] - q[part][1], p[part][2] - q[part][2]); if (!(by < 0.16)) wrong.push(`${name}, dancer ${String(i)}'s ${side === 0 ? "left" : "right"} ${part} at ${beat.toFixed(2)}: ${by.toFixed(2)}`); }
+          p = q;
+        }
+      } });
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("passes everybody by the right shoulder in a Double Pass Thru, once each and nobody else", () => {
+    for (const s of lots) {
+      const { c } = need(run(s, STAR_IN, A("double-pass-thru"))[1]);
+      const met = Array.from({ length: 8 }, () => 0);
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+        const [a, b] = [c.spot(i, 0), c.spot(j, 0)];
+        const across = (p: typeof a, q: typeof a) => (q.x - p.x) * Math.cos(p.yaw) - (q.z - p.z) * Math.sin(p.yaw);
+        const ahead = (beat: number) => { const [p, q] = [c.spot(i, beat), c.spot(j, beat)]; return (q.x - p.x) * Math.sin(p.yaw) + (q.z - p.z) * Math.cos(p.yaw); };
+        if (Math.cos(a.yaw - b.yaw) > 0 || Math.abs(across(a, b)) > 0.4) continue;
+        let beat = 0;
+        while (beat < c.beats && ahead(beat) > 0) beat += 0.05;
+        if (beat >= c.beats) continue;
+        // Right shoulders is with them on the right.
+        expect(across(c.spot(i, beat), c.spot(j, beat))).toBeLessThan(-0.3);
+        met[i] = need(met[i]) + 1;
+      }
+      expect(met).toEqual([2, 2, 2, 2, 2, 2, 2, 2]);
+    }
+  });
+
   it("circulates: straight ahead or round the end, and couples hand in hand all the way", () => {
     for (const s of lots) {
       const steps = run(s, { call: "square-thru", who: "heads" }, { call: "swing-thru", who: "all" }, { call: "circulate", who: "all" }, { call: "run", who: "boys" }, { call: "circulate", who: "couples" }, { call: "circulate", who: "outsides" }, { call: "bend-the-line", who: "all" }, { call: "touch-a-quarter", who: "all" }, { call: "circulate", who: "all" });

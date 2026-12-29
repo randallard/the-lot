@@ -51,6 +51,13 @@ describe("hearForFloor", () => {
     expect(hear("heads square thru two three")).toEqual(["Heads Square Thru 2"]);
     expect(hear("heads square thru 2 swing thru", SQUARED_SET)).toEqual(["Heads Square Thru 2", "Swing Thru"]);
   });
+  it("hears the centers' calls between two couples, and what follows them", () => {
+    const doublePass = after("heads star thru");
+    expect(names(take("centers swing through extend double pass through", doublePass).taken)).toEqual(["Centers Swing Thru", "Extend"]);
+    expect(names(take("center step to a wave extend extend extend", doublePass).taken)).toEqual(["Centers Step to a Wave", "Extend", "Extend", "Extend"]);
+    expect(names(take("double pass through", doublePass).taken)).toEqual(["Double Pass Thru"]);
+    expect(names(take("centers pass through", doublePass).taken)).toEqual(["Centers Pass Thru"]);
+  });
   it("never hears a Trade in a stray thru", () => {
     for (const said of ["Hellman left through four", "star through through", "through", "bend the line through"]) for (const at of [SQUARED_SET, waves]) expect(hear(said, at).join(", "), said).not.toContain("Trade");
     expect(names(take("girls trade", waves).taken)).toEqual(["Girls Trade"]);
@@ -59,7 +66,7 @@ describe("hearForFloor", () => {
   it("tells long names from the short ones inside them", () => {
     expect(hear("swing through")).toEqual(["Swing Thru"]);
     expect(hear("left swing thru")).toEqual(["Left swing thru"]);
-    expect(hear("double pass thru")).toEqual(["Double pass thru"]);
+    expect(hear("double pass thru")).toEqual(["Double Pass Thru"]);
     expect(hear("right and left thru")).toEqual(["Right and Left Thru"]);
     expect(hear("heads right and left thru")).toEqual(["Heads Right and Left Thru"]);
     expect(hear("two ladies chain")).toEqual(["Ladies chain"]);
