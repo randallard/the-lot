@@ -111,10 +111,10 @@ export function roundWalk(figure: Rounds, g: Around): (u: number) => Middle {
       const about = Math.cos(to.yaw - from.yaw) < 0;
       const far = Math.hypot(to.x - from.x, to.z - from.z);
       const turn = about ? Math.PI : short(from.yaw, to.yaw);
-      const by = about && far > 0.5 ? -0.95 * room : 0;
+      const by = about && far > 0.5 ? -1.2 * room : 0;
       return (u) => {
-        const e = about ? ease(1.6 * u) : ease((u - 0.48) / 0.52);
-        const bow = by * Math.sin(Math.PI * e) ** 0.8;
+        const e = about ? ease(1.5 * u - 0.2) : ease((u - 0.3) / 0.7);
+        const bow = by * Math.sin(Math.PI * e) ** 2;
         return { x: mix(from.x, to.x, e), z: mix(from.z, to.z, e), dx: bow * sin, dz: bow * cos, yaw: from.yaw + turn * e };
       };
     }
