@@ -21,7 +21,8 @@
 .chain-notes p, .r2p.squares .chain-notes button, .chain-calls li > b { display: block; }
 .chain-notes p, .r2p.squares .chain-notes button { width: 100%; padding: 9px 0; border-radius: 0; background: none; color: inherit; font-size: 15px; font-weight: 400; line-height: 1.35; text-align: left; }
 .r2p.squares .chain-notes button { min-height: 44px; text-decoration: underline; text-decoration-color: var(--rail); text-underline-offset: 4px; }
-.r2p.squares .chain-notes button[aria-pressed="true"] { box-shadow: inset 4px 0 var(--ink); padding-left: 12px; }
+.r2p.squares .chain-notes button[aria-pressed="true"] { box-shadow: inset 4px 0 var(--ink); color: var(--ink); padding-left: 12px; }
+.r2p .chain-notes small { margin-top: 4px; }
 .chain-notes b { display: block; font-size: 13px; font-weight: 650; text-decoration: none; }
 .r2p .chains .chain-calls { counter-reset: call; }
 .r2p .chains .chain-calls li { position: relative; padding: 7px 0 7px 34px; counter-increment: call; }

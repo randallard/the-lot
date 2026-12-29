@@ -37,23 +37,18 @@ const when = (chain: Chain) => new Date(chain.at).toLocaleString(undefined, { mo
 
 function OneChain({ chain, others, onDance }: { chain: Chain; others: readonly Chain[]; onDance: ((chain: Chain) => void) | null }) {
   const looked = useMemo(() => lookAt(chain), [chain]);
-  const notes = useMemo(() => looked === null ? [] : review(looked.danced, looked.beats, chain.bpm, others.map((c) => c.calls), { call: callName, formation: formationName }), [looked, chain.bpm, others]);
+  const notes = useMemo(() => looked === null ? [] : review(looked.danced, looked.beats, chain.bpm, others.map((c) => c.calls), { call: callName, saying, formation: formationName }), [looked, chain.bpm, others]);
   const [picked, setPicked] = useState<Note | null>(null);
-  const callsRef = useRef<HTMLOListElement>(null);
   if (looked === null) return <p>These calls can’t be danced any more: one of them has been corrected since.</p>;
   const lit = picked?.at ?? [];
-  const pick = (note: Note) => {
-    const next = note === picked ? null : note;
-    setPicked(next);
-    const first = next?.at[0];
-    if (first !== undefined) callsRef.current?.children[first]?.scrollIntoView({ block: "nearest" });
-  };
   const some = (look: boolean) => notes.filter((n) => n.look === look);
   const list = (which: readonly Note[]) => (
     <ul className="chain-notes">
       {which.map((n) => (
         <li key={n.says}>{n.at.length === 0 ? <p><b>{HEADING[n.about]}</b>{n.says}</p>
-          : <button aria-pressed={n === picked} onClick={() => { pick(n); }}><b>{HEADING[n.about]}</b>{n.says}</button>}</li>
+          : <button aria-pressed={n === picked} onClick={() => { setPicked(n === picked ? null : n); }}><b>{HEADING[n.about]}</b>{n.says}
+            {/* Here rather than down in the list of calls, which would lose the note. */}
+            {n === picked && <small>{n.at.map((i) => `${String(i + 1)}.\u00a0${saying(looked.danced[i]?.call ?? { call: "pass-thru", who: "all" }).replaceAll(" ", "\u00a0")}`).join(", ")}</small>}</button>}</li>
       ))}
     </ul>
   );
@@ -66,7 +61,7 @@ function OneChain({ chain, others, onDance }: { chain: Chain; others: readonly C
         <h3>How it is</h3>
         {list(some(false))}
         <h3>The calls</h3>
-        <ol ref={callsRef} className="chain-calls">
+        <ol className="chain-calls">
           {looked.danced.map((d, i) => <li key={i} className={lit.includes(i) ? "is-lit" : undefined}><b>{saying(d.call)}</b><small>{formationName(d.formation)}</small></li>)}
         </ol>
       </div>

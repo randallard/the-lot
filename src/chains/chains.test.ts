@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { isHome, SQUARED_SET, wayHome, type SquareCall } from "square-one";
-import { beatsOf, callName } from "../dance/called";
+import { beatsOf, callName, saying } from "../dance/called";
 import { formationName } from "../dance/fasr-words";
 import { offered } from "../dance/offers";
-import { endingOf, review, workOf, type Note } from "./review";
+import { endingOf, review, runsAgain, workOf, type Note } from "./review";
 import { danceChain, MOST, savedChains, storeChains, withDanced, type Chain } from "./saved-chains";
 
 const c = (call: SquareCall["call"], who: SquareCall["who"] = "all", rest: Partial<SquareCall> = {}): SquareCall => ({ call, who, ...rest });
@@ -19,7 +19,7 @@ function notesOf(calls: readonly SquareCall[], others: readonly (readonly Square
   const danced = danceChain(SQUARED_SET, calls);
   if (danced === null) throw new Error("can't be danced");
   const beats = danced.reduce((sum, d, i) => sum + beatsOf(danced[i - 1]?.after ?? SQUARED_SET, d), 0);
-  return review(danced, beats, 120, others, { call: callName, formation: formationName });
+  return review(danced, beats, 120, others, { call: callName, saying, formation: formationName });
 }
 const SQUARE_THRU = home(c("square-thru", "heads", { count: 4 }), c("swing-thru"), c("run", "boys"), c("wheel-and-deal"));
 
@@ -58,11 +58,16 @@ describe("reviewing a chain", () => {
     expect(endingOf([c("pass-thru"), c("right-and-left-grand"), c("promenade")])).toBe("grand");
     expect(endingOf([c("star-thru", "heads"), c("california-twirl")])).toBe("straight");
   });
-  it("points at a call that comes three times, and at two that come together twice", () => {
+  it("finds a run that comes again once, at its longest", () => {
+    expect(runsAgain("a b c d x a b c d".split(" "))).toEqual([{ long: 4, at: [0, 5] }]);
+    expect(runsAgain("a b x a b c y a b c".split(" "))).toEqual([{ long: 3, at: [3, 7] }, { long: 2, at: [0, 3, 7] }]);
+    expect(runsAgain("a a a".split(" "))).toEqual([]);
+    expect(runsAgain("a b c d e f".split(" "))).toEqual([]);
+  });
+  it("points at a call that comes three times", () => {
     const calls = home(c("square-thru", "heads", { count: 4 }), c("swing-thru"), c("swing-thru"), c("swing-thru"));
     const looks = notesOf(calls).filter((n) => n.look && n.about === "calls");
     expect(looks.find((n) => n.says === "Swing Thru comes 3 times.")?.at).toEqual([1, 2, 3]);
-    expect(looks.find((n) => n.says.startsWith("Swing Thru, then Swing Thru"))?.at).toEqual([1, 2, 3]);
   });
   it("says how long they stay in one shape", () => {
     const calls = home(c("square-thru", "heads", { count: 4 }), c("swing-thru"), c("swing-thru"), c("circulate"), c("swing-thru"));

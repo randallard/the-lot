@@ -29,7 +29,7 @@ export function endingOf(calls: readonly SquareCall[]): Ending {
   if (last.includes("allemande-left")) return "allemande";
   return last.includes("right-and-left-grand") ? "grand" : "straight";
 }
-const ENDING: Readonly<Record<Ending, string>> = { allemande: "an Allemande Left", grand: "a Right and Left Grand with no Allemande", straight: "going straight home" };
+const ENDING: Readonly<Record<Ending, string>> = { allemande: "with an Allemande Left", grand: "with a Right and Left Grand and no Allemande", straight: "straight home, with neither an Allemande nor a Grand" };
 
 /** Each dancer's beats of dancing, and the longest they stood while others danced. */
 export function workOf(danced: readonly Danced[]): Readonly<Record<SquareDancer, { readonly busy: number; readonly stood: number; readonly from: number; readonly to: number }>> {
@@ -50,7 +50,6 @@ export function workOf(danced: readonly Danced[]): Readonly<Record<SquareDancer,
 }
 
 const range = (from: number, to: number): readonly number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-const listed = (words: readonly string[]): string => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1) ?? ""}`);
 const times = (n: number): string => (n === 2 ? "twice" : `${String(n)} times`);
 const plural = (n: number, one: string): string => `${String(n)} ${one}${n === 1 ? "" : "s"}`;
 
@@ -61,7 +60,21 @@ function places<T>(all: readonly T[], key: (x: T) => string): ReadonlyMap<string
   return out;
 }
 
-export interface Naming { readonly call: (call: SquareCall) => string; readonly formation: (id: FormationId) => string }
+/** The longest runs of two or more that come again without overlapping, leaving out any that are only part of a longer one. */
+export function runsAgain(ids: readonly string[]): readonly { readonly long: number; readonly at: readonly number[] }[] {
+  const out: { long: number; at: readonly number[] }[] = [];
+  for (let long = Math.floor(ids.length / 2); long >= 2; long--) {
+    const starts = places(range(0, ids.length - long), (k) => ids.slice(k, k + long).join(" "));
+    for (const all of starts.values()) {
+      const at = all.reduce<readonly number[]>((kept, k) => (k >= (kept.at(-1) ?? -long) + long ? [...kept, k] : kept), []);
+      const within = at.every((k) => out.some((o) => o.at.some((from) => k >= from && k + long <= from + o.long)));
+      if (at.length > 1 && !within) out.push({ long, at });
+    }
+  }
+  return out;
+}
+
+export interface Naming { readonly call: (call: SquareCall) => string; /** With who it's to. */ readonly saying: (call: SquareCall) => string; readonly formation: (id: FormationId) => string }
 
 /**
  * `danced` is the chain from home, `beats` how long it takes as it's drawn, and `others` the calls of the chains before it, newest first.
@@ -83,10 +96,8 @@ export function review(danced: readonly Danced[], beats: number, bpm: number, ot
   const by = places(calls, (c) => c.call);
   const often = [...by.values()].filter((at) => at.length >= 3);
   for (const at of often) say("calls", true, `${name.call({ ...calls[at[0] ?? 0] as SquareCall, who: "all" })} comes ${times(at.length)}.`, at);
-  const twos = places(calls.slice(1).map((c, i) => [calls[i] as SquareCall, c] as const), ([a, b]) => `${a.call} ${b.call}`);
-  for (const at of twos.values()) {
-    const i = at[0] ?? 0;
-    if (at.length > 1) say("calls", true, `${name.call({ ...calls[i] as SquareCall, who: "all" })}, then ${name.call({ ...calls[i + 1] as SquareCall, who: "all" })}, comes ${times(at.length)}.`, [...new Set(at.flatMap((k) => [k, k + 1]))]);
+  for (const { long, at } of runsAgain(calls.map((c) => c.call))) {
+    say("calls", true, `The same ${String(long)} calls in a row come ${times(at.length)}: ${calls.slice(at[0], (at[0] ?? 0) + long).map((c) => name.call(c)).join(", ")}.`, at.flatMap((k) => range(k, k + long - 1)));
   }
   if (!notes.some((x) => x.about === "calls")) say("calls", false, by.size === n ? `${n === 1 ? "One call" : `${String(n)} different calls`}, none of them twice.` : `${String(by.size)} different calls out of ${String(n)}.`);
 
@@ -118,16 +129,16 @@ export function review(danced: readonly Danced[], beats: number, bpm: number, ot
   const met = new Map<SquareDancer, Set<SquareDancer>>(DANCERS.map((key) => [key, new Set<SquareDancer>()]));
   for (const d of danced) for (const step of d.steps) for (const part of partsOf(step)) if (part.hand !== "none") for (const [a, b] of part.pairs) { met.get(a)?.add(b); met.get(b)?.add(a); }
   const fewest = Math.min(...[...met.values()].map((s) => s.size));
-  say("people", n >= 8 && fewest <= 2, `Everyone takes hands with at least ${String(fewest)} of the other 7.`);
+  say("people", n >= 8 && fewest <= 2, fewest === 0 ? "Somebody never takes hands with anyone." : fewest <= 2 ? `Somebody takes hands with only ${plural(fewest, "other dancer")}.` : `Everyone takes hands with at least ${String(fewest)} of the other 7.`);
 
   const recent = others.slice(0, RECENT);
   const opening = (c: readonly SquareCall[]) => c.slice(0, 2).map((x) => `${x.call} ${String(x.count)}`).join("/");
-  const start = listed(calls.slice(0, 2).map(name.call));
+  const start = calls.slice(0, 2).map(name.saying).join(", then ");
   const sameStart = recent.filter((c) => opening(c) === opening(calls)).length;
   say("opening", sameStart > 0, sameStart > 0 ? `Starts with ${start}, like ${String(sameStart)} of the ${String(recent.length)} before it.` : `Starts with ${start}.`, range(0, Math.min(1, n - 1)));
   const end = endingOf(calls);
   const sameEnd = recent.filter((c) => endingOf(c) === end).length;
   const always = recent.length >= 3 && sameEnd === recent.length;
-  say("ending", always, always ? `Ends with ${ENDING[end]}, like all ${String(recent.length)} before it.` : `Ends with ${ENDING[end]}.`, [n - 1]);
+  say("ending", always, always ? `Ends ${ENDING[end]}, like all ${String(recent.length)} before it.` : `Ends ${ENDING[end]}.`, [n - 1]);
   return notes;
 }
