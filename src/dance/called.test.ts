@@ -249,6 +249,79 @@ describe("any call after any other", () => {
     expect(wrong).toEqual([]);
   });
 
+  const W = (who: SquareCall["who"], call: SquareCall["call"], count?: 1 | 2 | 3 | 4): SquareCall => ({ call, who, ...(count === undefined ? {} : { count }) });
+  const EIGHT_CHAIN = W("heads", "square-thru", 4);
+  /** Each of the calls from couples, last in its line. */
+  const COUPLES: readonly (readonly SquareCall[])[] = [
+    [STAR_IN, A("zoom")], [EIGHT_CHAIN, A("veer-left"), A("couples-trade")], [EIGHT_CHAIN, A("veer-left"), A("ferris-wheel")], [EIGHT_CHAIN, A("veer-left"), A("veer-right")],
+    [EIGHT_CHAIN, A("veer-right"), A("couples-trade")], [EIGHT_CHAIN, A("pass-thru"), A("trade-by")], [EIGHT_CHAIN, A("pass-to-the-center")], [EIGHT_CHAIN, A("slide-thru"), A("pass-the-ocean")],
+    [EIGHT_CHAIN, A("left-swing-thru"), A("u-turn-back")], [EIGHT_CHAIN, W("all", "left-square-thru", 3)], [W("heads", "lead-right")], [W("heads", "lead-left")], [W("sides", "lead-right")],
+    [W("heads", "slide-thru")], [W("heads", "pass-the-ocean"), A("extend")], [A("half-sashay")], [EIGHT_CHAIN, A("rollaway")], [W("heads", "u-turn-back")],
+  ];
+  it("has room for everybody in every call from couples, with nobody running and no hand jumping", () => {
+    const wrong: string[] = [];
+    for (const s of lots.slice(0, 8)) for (const calls of COUPLES) for (const { c, d, name } of run(s, ...calls)) {
+      if (c.short > 0.01) wrong.push(`${name}: ${c.short.toFixed(2)} short`);
+      expect(c.beats % 1 === 0 || d.steps.some(({ figure }) => figure === "star-thru"), name).toBe(true);
+      for (let i = 0; i < 8; i++) for (let beat = 0; beat < c.beats; beat += 0.1) { const [p, q] = [c.spot(i, beat), c.spot(i, beat + 0.1)]; if (Math.hypot(p.x - q.x, p.z - q.z) > 0.35) wrong.push(`${name}: dancer ${String(i)} runs at ${beat.toFixed(1)}`); }
+      c.uses.forEach((uses, i) => { for (const side of [0, 1] as const) {
+        const body = bodyOf(need(s.shapes[i]));
+        const arm = (b: number) => armPoints(body, side, fromDials(Object.assign({}, ...uses.filter((u) => b > u.from && b < u.to).map((u) => u.dials(b, 0))) as Record<string, number>, 0, body).arms[side]).h;
+        let p = arm(0);
+        for (let beat = 0; beat < c.beats; beat += 0.05) { const q = arm(beat + 0.05); const by = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (!(by < 0.2)) wrong.push(`${name}, dancer ${String(i)}'s hand at ${beat.toFixed(2)}: ${by.toFixed(2)}`); p = q; }
+      } });
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("does two things at once: in a Trade By the ones facing out turn round while the others go straight by", () => {
+    for (const s of lots) {
+      const { c, d } = need(run(s, EIGHT_CHAIN, A("pass-thru"), A("trade-by"))[2]);
+      expect(d.formation).toBe("eight-chain-thru");
+      const out = need(d.steps[0]?.also).flatMap(({ pairs }) => pairs.flat()).map((k) => DANCERS.indexOf(k));
+      for (let i = 0; i < 8; i++) expect(Math.abs(turnedBy(c, i)), String(i)).toBe(out.includes(i) ? 180 : 0);
+    }
+  });
+
+  it("zooms whoever's in front all the way round to the back, by the outside, and rolls her across and not him", () => {
+    for (const s of lots) {
+      const zoom = need(run(s, STAR_IN, A("zoom"))[1]);
+      for (const pair of need(zoom.d.steps[0]).pairs) {
+        const [front, behind] = pair.map((k) => DANCERS.indexOf(k)) as [number, number];
+        expect(Math.abs(turnedBy(zoom.c, front))).toBe(360);
+        expect(turnedBy(zoom.c, behind)).toBe(0);
+        const [p, m] = [zoom.c.spot(front, 0), zoom.c.spot(front, 2)];
+        // Couples stand across x: further from the middle of the set is outside.
+        const across = (v: typeof p) => Math.abs(v.x * Math.cos(p.yaw) - v.z * Math.sin(p.yaw));
+        expect(across(m)).toBeGreaterThan(across(p) + 0.4);
+      }
+      for (const [call, her] of [["rollaway", 360], ["half-sashay", 0]] as const) {
+        const { c } = need(run(s, A(call))[0]);
+        for (const b of [0, 2, 4, 6]) {
+          expect([Math.abs(turnedBy(c, b)), Math.abs(turnedBy(c, b + 1))]).toEqual([0, her]);
+          const [p, him, girl] = [c.spot(b, 0), c.spot(b, 2), c.spot(b + 1, 2)];
+          expect((girl.x - him.x) * Math.sin(p.yaw) + (girl.z - him.z) * Math.cos(p.yaw)).toBeGreaterThan(0.4);
+        }
+      }
+    }
+  });
+
+  it("takes couples as one wherever they go, side by side with inside hands joined", () => {
+    for (const s of lots) for (const calls of [[EIGHT_CHAIN, A("veer-left")], [EIGHT_CHAIN, A("veer-left"), A("couples-trade")], [EIGHT_CHAIN, A("veer-left"), A("ferris-wheel")], [W("heads", "lead-right")]]) {
+      const { c, d, name } = need(run(s, ...calls).at(-1));
+      const step = need(d.steps[0]);
+      for (const pair of [...step.pairs, ...(step.also ?? []).flatMap(({ pairs }) => pairs)]) {
+        const [a, b] = pair.map((k) => DANCERS.indexOf(k)) as [number, number];
+        for (let beat = 0; beat <= c.beats; beat += 0.25) {
+          const [p, q] = [c.spot(a, beat), c.spot(b, beat)];
+          expect(Math.cos(p.yaw - q.yaw), name).toBeCloseTo(1, 6);
+          expect(Math.abs((q.x - p.x) * Math.sin(p.yaw) + (q.z - p.z) * Math.cos(p.yaw)), `${name} at ${String(beat)}`).toBeLessThan(0.01);
+        }
+        for (const [who, side] of [[a, 1], [b, 0]] as const) expect(need(c.uses[who]).some((u) => u.side === side && u.from < c.beats / 2 && u.to > c.beats / 2), name).toBe(true);
+      }
+    }
+  });
+
   it("passes everybody by the right shoulder in a Double Pass Thru, once each and nobody else", () => {
     for (const s of lots) {
       const { c } = need(run(s, STAR_IN, A("double-pass-thru"))[1]);

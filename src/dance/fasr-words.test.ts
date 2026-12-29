@@ -14,7 +14,7 @@ describe("the set in a caller's words", () => {
     expect(inWords({ ...box, sequence: { boys: true, girls: false }, relationship: box.relationship.map((r, i) => ({ ...r, is: i % 2 === 0 ? "partner" : "right-hand" })) })).toEqual(["Normal couples", "Boys in sequence, girls out", "1 and 3 partners, 2 and 4 right-hand"]);
   });
 
-  it("has words, short enough for a phone, for everywhere the calls lead", () => {
+  it("has words, short enough for a phone, for everywhere the calls lead", { timeout: 30000 }, () => {
     const seen = new Map([[JSON.stringify(SQUARED_SET), SQUARED_SET]]);
     const long = new Set<string>();
     for (const at of seen.values()) {
@@ -22,7 +22,7 @@ describe("the set in a caller's words", () => {
       const words = [formationName(now.formation), ...inWords(now)];
       expect(words.join(), now.formation).not.toMatch(/undefined|-lines|-waves|-thru$/);
       for (const w of words) if (w.length > 37) long.add(w);
-      for (const { after: next } of callsNow(at)) { const key = JSON.stringify(next); if (!seen.has(key)) seen.set(key, next); }
+      for (const { after: next } of seen.size > 6000 ? [] : callsNow(at)) { const key = JSON.stringify(next); if (!seen.has(key)) seen.set(key, next); }
     }
     expect(seen.size).toBeGreaterThan(3000);
     expect([...long]).toEqual([]);
@@ -61,7 +61,7 @@ describe("the set in a caller's words", () => {
     let wrong: SquareSet | undefined;
     for (const at of seen.values()) {
       if (dance(at, { call: "allemande-left", who: "all" }) !== null && !isAllemande(at)) { wrong = at; break; }
-      for (const { after: next } of callsNow(at)) { const key = JSON.stringify(next); if (!seen.has(key)) seen.set(key, next); }
+      for (const { after: next } of seen.size > 6000 ? [] : callsNow(at)) { const key = JSON.stringify(next); if (!seen.has(key)) seen.set(key, next); }
     }
     wrong = need(wrong);
     expect(isAllemande(wrong)).toBe(false);

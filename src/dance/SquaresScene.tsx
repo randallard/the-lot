@@ -61,8 +61,8 @@ type Whose = keyof typeof WHO;
 const offered = ({ call }: Danced): boolean => drawn(call) && call.count !== 1;
 const offers = (at: Placements): readonly Danced[] => {
   const all = callsNow(at).filter(offered);
-  // Square Thrus first: the three of them fill a row on a phone.
-  const square = (d: Danced) => (d.call.call === "square-thru" ? 0 : 1);
+  // Square Thrus first: the three of them fill a row on a phone. A U-Turn Back fits nearly everywhere, so it's last.
+  const square = (d: Danced) => (d.call.call === "square-thru" ? 0 : d.call.call === "u-turn-back" ? 2 : 1);
   return [...all].sort((a, b) => square(a) - square(b));
 };
 /** The shortest way home by calls there are paths for. */
@@ -371,6 +371,8 @@ function CameraCrew({ half, at, cue }: { half: { x: number; z: number }; at: { x
     return () => { controls?.removeEventListener("start", hold); };
   }, [controls]);
   useEffect(() => { heldRef.current = false; }, [cue]);
+  // The way home takes a while to work out the first time it's asked for, and this isn't when somebody's waiting for it.
+  useEffect(() => { const t = setTimeout(() => { homeward(callsNow(SQUARED_SET)[0]?.after ?? SQUARED_SET); }, 1500); return () => { clearTimeout(t); }; }, []);
   useEffect(() => {
     if (controls === null) return;
     const seen = seenRef.current;
@@ -657,7 +659,7 @@ export function SquaresScene() {
         )}
         {calling && (
           <>
-            {/* Room for three rows of calls, so that the picture stays the size it is. Settings go in their place. */}
+            {/* Room for three rows of calls and the top of a fourth, which says there are more, so that the picture stays the size it is. Settings go in their place. */}
             {!settings && learning && <TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); if (trouble !== undefined) voice.fail(trouble); }}
               onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); mic(true); voice.start(); }} />}
             {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} session={voice.session} beats={beats} gone={beatNow} beat={60 / bpm} waiting={line.length} saying={saying}
@@ -667,7 +669,7 @@ export function SquaresScene() {
                 {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 4px", fontSize: whos.length > 4 ? 13 : undefined }} onClick={() => { setWho(w); }}>{nameWho(w)}</button>)}
               </div>
             )}
-            {!settings && !listening && !learning && <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, minHeight: 144 }}>
+            {!settings && !listening && !learning && <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, height: 172, overflowY: "auto" }}>
               {fits.filter((d) => d.call.who === to).map((d) => <button key={saying(d.call)} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 7px", fontSize: 13, whiteSpace: "nowrap" }} onClick={() => { add([d]); }}>{callName(d.call)}</button>)}
             </div>}
             <div className="calling-row" style={{ display: "flex", gap: 6 }}>

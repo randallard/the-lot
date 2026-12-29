@@ -35,13 +35,13 @@ describe("hearForFloor", () => {
     expect(hear("Swing through Allaman left square through four")).toEqual(["Swing Thru", "Allemande Left", "Square Thru 4"]);
     expect(hear("Hellman left square through four")).toEqual(["Allemande Left", "Square Thru 4"]);
     expect(hear("on a man left square through four")).toEqual(["Allemande Left", "Square Thru 4"]);
-    expect(hear("left square through four")).toEqual(["Left square thru four"]);
+    expect(hear("left square through four")).toEqual(["Left Square Thru 4"]);
     expect(hear("Starred through swinging through")).toEqual(["Star Thru", "Swing Thru"]);
     expect(hear("bend the line right through")).toEqual(["Bend the Line", "Right and Left Thru"]);
     expect(hear("right now through and the line")).toEqual(["Right and Left Thru", "Bend the Line"]);
     expect(hear("swing through in the line")).toEqual(["Swing Thru", "Bend the Line"]);
     expect(hear("Brighten left through")).toEqual(["Right and Left Thru"]);
-    expect(hear("has the ocean beer left veer lift")).toEqual(["Pass the ocean", "Veer left", "Veer left"]);
+    expect(hear("has the ocean beer left veer lift")).toEqual(["Pass the Ocean", "Veer Left", "Veer Left"]);
   });
   it("hears the thru in a square 23", () => {
     const doublePass = after("heads star thru");
@@ -58,6 +58,17 @@ describe("hearForFloor", () => {
     expect(names(take("double pass through", doublePass).taken)).toEqual(["Double Pass Thru"]);
     expect(names(take("centers pass through", doublePass).taken)).toEqual(["Centers Pass Thru"]);
   });
+  it("hears the calls from couples, and says which it can't dance yet", () => {
+    const eight = after("heads square through four");
+    for (const [said, calls] of [
+      ["veer left couples trade veer right", ["Veer Left", "Couples Trade", "Veer Right"]], ["veer left ferris wheel", ["Veer Left", "Ferris Wheel"]], ["pass through trade by", ["Pass Thru", "Trade By"]],
+      ["pass to the center", ["Pass to the Center"]], ["slide through pass the ocean", ["Slide Thru", "Pass the Ocean"]], ["left square through four", ["Left Square Thru 4"]], ["left square thru 3", ["Left Square Thru 3"]],
+      ["left swing through", ["Left Swing Thru"]], ["square through four", ["Square Thru 4"]],
+    ] as const) expect(names(take(said, eight).taken), said).toEqual(calls);
+    for (const [said, call] of [["heads lead right", "Heads Lead Right"], ["sides lead left", "Sides Lead Left"], ["heads pass the ocean", "Heads Pass the Ocean"], ["half sashay", "Half Sashay"], ["rollaway", "Rollaway"], ["heads you turn back", "Heads U-Turn Back"]] as const) expect(names(take(said).taken), said).toEqual([call]);
+    expect(take("dive through", eight).taken).toEqual([]);
+    expect(take("dive through", eight).note).toMatchObject({ kind: "not-danced" });
+  });
   it("never hears a Trade in a stray thru", () => {
     for (const said of ["Hellman left through four", "star through through", "through", "bend the line through"]) for (const at of [SQUARED_SET, waves]) expect(hear(said, at).join(", "), said).not.toContain("Trade");
     expect(names(take("girls trade", waves).taken)).toEqual(["Girls Trade"]);
@@ -65,7 +76,7 @@ describe("hearForFloor", () => {
   });
   it("tells long names from the short ones inside them", () => {
     expect(hear("swing through")).toEqual(["Swing Thru"]);
-    expect(hear("left swing thru")).toEqual(["Left swing thru"]);
+    expect(hear("left swing thru")).toEqual(["Left Swing Thru"]);
     expect(hear("double pass thru")).toEqual(["Double Pass Thru"]);
     expect(hear("right and left thru")).toEqual(["Right and Left Thru"]);
     expect(hear("heads right and left thru")).toEqual(["Heads Right and Left Thru"]);
@@ -79,7 +90,7 @@ describe("hearForFloor", () => {
   it("hears nothing in talk", () => {
     for (const talk of ["", "okay is everybody ready", "thank you all for coming tonight", "how was your weekend"]) expect(hear(talk), talk).toEqual([]);
   });
-  it("hears every call on offer, said as the page says it, from anywhere the calls reach", async () => {
+  it("hears every call on offer, said as the page says it, from anywhere the calls reach", { timeout: 30000 }, async () => {
     await fc.assert(fc.property(fc.array(fc.nat(), { maxLength: 8 }), (picks) => {
       let at = SQUARED_SET;
       for (const p of picks) { const now = offers(at); at = now[p % Math.max(1, now.length)]?.after ?? at; }

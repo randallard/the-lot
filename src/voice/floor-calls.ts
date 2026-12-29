@@ -39,6 +39,8 @@ const FILLER = new Set(["a", "an", "the", "to", "and", "of", "your", "you", "wit
 const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "pass-thru", "star-thru", "square-thru", "right-and-left-thru", "dosado", "california-twirl", "partner-trade", "allemande-left", "right-and-left-grand",
   "promenade", "ocean-wave", "touch-a-quarter", "swing-thru", "run", "trade", "bend-the-line", "wheel-and-deal", "circulate", "extend", "double-pass-thru",
+  "trade-by", "zoom", "pass-the-ocean", "slide-thru", "pass-to-the-center", "left-square-thru", "left-swing-thru", "ferris-wheel", "couples-trade",
+  "lead-right", "lead-left", "veer-left", "veer-right", "half-sashay", "rollaway", "u-turn-back",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -93,7 +95,8 @@ interface Best { readonly taught?: true; readonly s: Spelling; readonly n: numbe
 function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, learned: readonly Learned[]): Best | null {
   let best: Best | null = null;
   for (const s of SPELLINGS) {
-    const on = here.has(s.id);
+    // A U-Turn Back fits nearly everywhere, so that it does says nothing: "then boys" isn't one.
+    const on = here.has(s.id) && s.id !== "u-turn-back";
     // A one-word call is heard in two words only if it's long: "flutter wheel", but never "so run".
     const most = s.words.length === 1 && s.key.length < 6 ? 1 : s.words.length + 1;
     for (let n = Math.max(1, s.words.length - 1); n <= most && i + n <= said.length; n++) {
@@ -116,7 +119,7 @@ function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, l
 /** The call on offer that was meant, or null. Nobody named means everyone, or whoever it is when there's only one choice. */
 export function onOffer(heard: Heard, offers: readonly Danced[]): Danced | null {
   const count = heard.count ?? 4;
-  const same = offers.filter(({ call }) => call.call === heard.id && (call.call !== "square-thru" || (call.count ?? 4) === count));
+  const same = offers.filter(({ call }) => call.call === heard.id && (!call.call.endsWith("square-thru") || (call.count ?? 4) === count));
   if (heard.who !== null) return same.find(({ call }) => call.who === heard.who) ?? null;
   return same.find(({ call }) => call.who === "all") ?? (same.length === 1 ? same[0] ?? null : null);
 }
@@ -174,7 +177,7 @@ export function nearest(words: readonly string[], among: (id: string) => boolean
 
 /** The call as said, for `saying`; null when the floor doesn't dance it. */
 export const asCall = ({ id, who, count }: Heard): SquareCall | null =>
-  !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id === "square-thru" ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}) };
+  !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id.endsWith("square-thru") ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}) };
 /** What a call the floor doesn't dance is called. */
 export const nameOf = (id: string): string => {
   const say = VOICE_CALLS.find((c) => c.id === id)?.say ?? id;
