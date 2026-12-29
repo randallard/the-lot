@@ -14,6 +14,7 @@ import { REVIEW2_SIZING, type PathSample } from "./baked-tracks";
 import { figurePaths } from "./engine-paths";
 import { armDials, hanging } from "./greeting";
 import { holding, inTwos, loneWalk, UP, twoWalk, type Middle } from "./in-twos";
+import { courtesyHold } from "./courtesy";
 import { closeOf, joinedIn, standingHands, type Joined } from "./joined";
 import { passingClearance } from "./passing";
 import { pullArm, pullBy, type PullBy } from "./pull-by";
@@ -21,7 +22,7 @@ import { allStanding, halfOf, nth, onGrid, ringAngle, standing, type Spot, type 
 import { bodyOf, type Vec } from "./whole-move";
 
 /** The calls there are paths and hands for. */
-export const drawn = ({ call }: SquareCall): boolean => call !== "right-and-left-thru" && call !== "california-twirl";
+export const drawn = ({ call }: SquareCall): boolean => call !== "california-twirl";
 
 /** One use of an arm: which, from when to when, and its dials, in beats of the call. */
 export interface Use { readonly side: 0 | 1; readonly from: number; readonly to: number; readonly dials: (beat: number, d: number) => Record<string, number> }
@@ -120,6 +121,26 @@ function straight(s: SquareSet, from: Placements, { steps }: Danced, { start, en
     const pace = (t: number) => { const u = Math.min(1, Math.max(0, t)); const go = (v: number) => (3 * v * v - v ** 3) / 2; return i === 0 && last ? ease(u) : i === 0 ? go(u) : last ? 1 - go(1 - u) : mix(u, ease(u), 0.25); };
     if (other === undefined) { legs.push((x) => { const u = pace((x - a) / (b - a)); return { x: mix(p.x, q.x, u), z: mix(p.z, q.z, u), bow: NONE }; }); return; }
     const o = i === 0 ? nth(start, other) : onGrid(s, here, other);
+    if (step.figure === "courtesy-turn") {
+      // Round their own middle to the left, him backing up and her going forward.
+      const r1 = last ? nth(end, other) : onGrid(s, step.after, other);
+      const [m0, m1] = [{ x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }, { x: (q.x + r1.x) / 2, z: (q.z + r1.z) / 2 }];
+      const angle = Math.atan2(p.x - o.x, p.z - o.z);
+      const [far0, far1] = [Math.hypot(p.x - o.x, p.z - o.z), Math.hypot(q.x - r1.x, q.z - r1.z)];
+      // As near as their bodies go: with his arm round her, it isn't arms that keep them apart.
+      const close = Math.min(far0, far1, nth(nth(s.need, d), other) + 0.05);
+      legs.push((x) => {
+        const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+        const g = ease(u);
+        const half = mix(mix(far0, far1, g), close, ease(3 * u) * ease(3 * (1 - u))) / 2;
+        const [dx, dz] = [half * Math.sin(angle + Math.PI * g), half * Math.cos(angle + Math.PI * g)];
+        // Opening out moves the couple, and not the two of them apart: that comes on as they close in.
+        const w = 1 - ease(3 * u);
+        return { x: mix(m0.x, m1.x, g) + dx * w, z: mix(m0.z, m1.z, g) + dz * w, bow: { x: dx * (1 - w), z: dz * (1 - w) } };
+      });
+      turnTo(q.yaw, a, b);
+      return;
+    }
     const trade = step.figure === "trade";
     // On the ring, facing somebody is along the ring, and they turn to each other from there.
     const ring = i === 0 && formationOf(from) === "rlg-circle";
@@ -155,6 +176,11 @@ function straight(s: SquareSet, from: Placements, { steps }: Danced, { start, en
       });
       return;
     }
+    if (i === 0 && Math.abs(along(p) - along(o)) < 0.1) {
+      // Side by side already, as in a wave: they just step past each other, and in behind.
+      legs.push((x) => { const u = pace((x - a) / (b - a)); return { ...put(mix(along(p), along(q), u), mix(left(p), left(q), ease((u - 0.3) / 0.7))), bow: NONE }; });
+      return;
+    }
     const w = Math.max(0.2, Math.min(Math.abs(along(p) - level), Math.abs(along(q) - level)));
     legs.push((x) => {
       const u = pace((x - a) / (b - a));
@@ -167,12 +193,15 @@ function straight(s: SquareSet, from: Placements, { steps }: Danced, { start, en
   });
   turnTo(nth(end, d).yaw, beats - 1, beats);
   const dances = steps.some((step) => partnerIn(step, d) !== undefined);
+  // A courtesy turn is what needs the room, so they open out all the way to it.
+  const turnsAt = steps.findIndex(({ figure }) => figure === "courtesy-turn");
+  const opens = turnsAt < 0 ? opened : (beat: number, _: number, by: number) => 1 + by * ease(beat / (0.8 * nth(at, turnsAt))) * ease((nth(at, turnsAt + 1) - beat) / 2);
   return {
     walk: (beat, open, aside) => {
       const b = Math.min(beats, Math.max(0, beat));
       const i = at.slice(1, -1).filter((t) => t <= b).length;
       const p = nth(legs, i)(b);
-      const k = opened(b, beats, dances ? open : aside);
+      const k = opens(b, beats, dances ? open : aside);
       return { x: p.x * k + p.bow.x, z: p.z * k + p.bow.z, yaw: first + turns.reduce((y, t) => y + t.by * ease((b - t.from) / (t.to - t.from)), 0) };
     },
   };
@@ -454,7 +483,19 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   for (const { pair: [a, b], sides, up, grip } of before) hold(a, b, sides, up, -Infinity, 0, grip, EASY);
   for (const { pair: [a, b], sides, up, grip } of after) hold(a, b, sides, up, beats, Infinity, grip, EASY);
   steps.forEach((now, i) => {
-    if (now.figure !== "pull-by" || now.hand === "none") return;
+    if (now.figure === "courtesy-turn") {
+      const [a0, b0] = [nth(at, i), nth(at, i + 1)];
+      for (const pair of now.pairs) {
+        const [a, b] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => (x % 2) - (y % 2)) as [number, number];
+        const free = Math.max(a0, ...nth(uses, a).filter((u) => u.side === 1).map((u) => u.to));
+const arms = courtesyHold([nth(s.shapes, a), nth(s.shapes, b)], (beat) => [spot(a, beat), spot(b, beat)], a0 + 1, b0 - 0.8, free);
+        if (arms === null) hold(a, b, [1, 0], false, Math.max(a0 + 1, free + UP), b0 - 0.8);
+        else give(a, b, arms);
+      }
+      return;
+    }
+    // From a wave they have that hand already, and let go of it as they step by.
+    if (now.figure !== "pull-by" || now.hand === "none" || (i === 0 && before.size > 0)) return;
     for (const pair of now.pairs) {
       const [a, b] = [DANCERS.indexOf(pair[0]), DANCERS.indexOf(pair[1])];
       const where = (beat: number): readonly [Spot, Spot] => [spot(a, beat), spot(b, beat)];

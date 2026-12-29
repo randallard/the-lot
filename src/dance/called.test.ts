@@ -1,6 +1,7 @@
-import { callsNow, dance, formationOf, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+import { callsNow, dance, DANCERS, formationOf, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 import { describe, expect, it } from "vitest";
 import { lateralClearance, rigidParts } from "../services/body-shapes";
+import { armMetrics } from "./arm-pose";
 import { samplePair } from "./body-sample";
 import { beatsOf, called, drawn, saying, STAR, type Called } from "./called";
 import { joinedIn, standingHands } from "./joined";
@@ -230,6 +231,32 @@ describe("any call after any other", () => {
         for (let beat = 0; beat < 6; beat += 0.05) for (const part of ["e", "h"] as const) expect(far(arm(need(mine[0]).dials(beat, 0))[part], arm(need(mine[0]).dials(beat + 0.05, 0))[part]), `dancer ${String(i)}'s ${part} at ${beat.toFixed(2)}`).toBeLessThan(0.1);
       }
     }
+  });
+
+  it("turns a couple with their left hands together, or side by side when their arms won't go round him", () => {
+    const starts: readonly (readonly SquareCall[])[] = [[], [{ call: "square-thru", who: "heads" }], [{ call: "square-thru", who: "heads" }, { call: "ocean-wave", who: "all" }]];
+    let left = 0;
+    for (const before of starts) for (const s of lots) {
+      const { c, d } = need(run(s, ...before, { call: "right-and-left-thru", who: before.length === 0 ? "heads" : "all" }).at(-1));
+      const turn = need(d.steps.find(({ figure }) => figure === "courtesy-turn"));
+      const beat = c.beats - (d.steps.at(-1)?.figure === "back-out" ? 2 : 0) - 2;
+      expect(c.short).toBeLessThan(0.01);
+      for (const pair of turn.pairs) {
+        const [him, her] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => (x % 2) - (y % 2)) as [number, number];
+        /** Where this hand is, on the floor's own measure. */
+        const hand = (i: number, side: 0 | 1) => {
+          const [shape, at] = [need(s.shapes[i]), c.spot(i, beat)];
+          const use = need(need(c.uses[i]).find((u) => u.side === side && u.from < beat && u.to > beat));
+          const { h } = armPoints(bodyOf(shape), side, fromDials(use.dials(beat, 0), 0, bodyOf(shape)).arms[side]);
+          return [at.x + h[0] * Math.cos(at.yaw) + h[2] * Math.sin(at.yaw), h[1] + armMetrics(shape).rigOriginY, at.z + h[2] * Math.cos(at.yaw) - h[0] * Math.sin(at.yaw)] as const;
+        };
+        const lefts = need(c.uses[him]).some((u) => u.side === 0 && u.from < beat && u.to > beat);
+        if (lefts) left++;
+        const [p, q] = [hand(him, lefts ? 0 : 1), hand(her, 0)];
+        expect(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), `${String(him)} and ${String(her)}`).toBeLessThan(0.15);
+      }
+    }
+    expect(left).toBeGreaterThan(0);
   });
 
   it("stands a wave with every neighbour's hand, and nobody holding on anywhere else", () => {

@@ -6,16 +6,23 @@ _Last updated: 2026-12-28_
 
 **Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-28 (18) — the checkers: FASR, and calls to an Allemande Left
+> ### ▶ PICK UP HERE — 2026-12-29 (1) — Right and Left Thru
 >
-> [`journal/2026-12-28-18-the-checkers.md`](journal/2026-12-28-18-the-checkers.md). Branch `fasr`, on top of `circulate` and `hands-up`, work in progress, not on GitHub. It needs square-one's branch `fasr`, which isn't released.
+> [`journal/2026-12-29-1-right-and-left-thru.md`](journal/2026-12-29-1-right-and-left-thru.md). Branch `last-arms`, on top of `fasr`, work in progress, not on GitHub. square-one `0.14.0` is released and has everything both branches need.
 >
 > ⏳ **Next:**
 >
-> 1. Ryan looks at all three: hands up while they wait, Circulate, and the checkers.
-> 2. On his yes: square-one's PR and release `0.14.0`, re-pin here (`package.json`, the release's merge commit in `allowBuilds` in `pnpm-workspace.yaml`, the lockfile), then one PR from `fasr` for all three.
-> 3. Right and Left Thru's and California Twirl's arms for eight. square-one has Right and Left Thru from a wave too.
-> 4. The voice driving the line of calls, which the buttons do now.
+> 1. Ryan tries `fasr` on his phone. On his yes: re-pin to `v0.14.0` (`allowBuilds` commit `bb3fcbba2e69b0b10868c901474ade80601ea126`), then one PR from `fasr`.
+> 2. Ryan decides California Twirl's arch: stretch the arms, or let go.
+> 3. Draw Right and Left Grand from its four new starts (square-one's branch `grand`, not released), and show when it can be called straight away (`isGrand`). Until they're drawn, keep them off the page, and out of `wayHome`, by where they're called from.
+> 4. Something to tap on the checkers that explains each part, with a link to all8.
+> 5. The voice driving the line of calls.
+>
+> ---
+>
+> ### 2026-12-28 (18) — the checkers: FASR, and calls to an Allemande Left
+>
+> [`journal/2026-12-28-18-the-checkers.md`](journal/2026-12-28-18-the-checkers.md). Branch `fasr`, on top of `circulate` and `hands-up`, work in progress, not on GitHub. It needs square-one `0.14.0`.
 >
 > ---
 >
