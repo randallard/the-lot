@@ -13,7 +13,7 @@ _Last updated: 2026-12-28_
 > ⏳ **Next:**
 >
 > 1. Ryan looks at all three: hands up while they wait, Circulate, and the checkers.
-> 2. On his yes: square-one's PR and release, re-pin here (`package.json`, the `allowBuilds` commit in `pnpm-workspace.yaml`, the lockfile), then a PR for all three.
+> 2. On his yes: square-one's PR and release `0.14.0`, re-pin here (`package.json`, the release's merge commit in `allowBuilds` in `pnpm-workspace.yaml`, the lockfile), then one PR from `fasr` for all three.
 > 3. Right and Left Thru's and California Twirl's arms for eight. square-one has Right and Left Thru from a wave too.
 > 4. The voice driving the line of calls, which the buttons do now.
 >
