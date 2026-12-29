@@ -22,16 +22,13 @@ export function TeachPanel({ name, onDone, onStop }: { /** Who was calling last,
     openMicrophone().then((stream) => { if (goneRef.current) letGo(stream); else setOpen(stream); }, () => { if (!goneRef.current) onStop("blocked"); });
   };
   useEffect(() => {
-    if (open === null) return;
-    return () => { letGo(open); };
-  }, [open]);
-  useEffect(() => {
     if (over || open === null) return;
     const ends = [
       hearQuiet(open, (at) => { dispatch({ type: "quiet", at }); }),
       listen({ onText: (text, final) => { dispatch({ type: "wrote", text, final, at: performance.now() }); }, onEnd: (trouble) => { stop(trouble); } }),
     ];
-    return () => { ends.forEach((end) => { end(); }); };
+    // Let go of as soon as the last call's done, not when the panel closes.
+    return () => { ends.forEach((end) => { end(); }); letGo(open); };
   }, [over, open]);
   const text = s.results.at(-1)?.text;
   const heard = text !== undefined && heardNow(s);
