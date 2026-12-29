@@ -1,0 +1,84 @@
+/**
+ * 🧪 **Hands joined while they stand** (2026-12-28, exploratory): Hands Up all along a wave and across a column, and a couple's
+ * inside hands in a two-faced line. Every call from there starts with these and every call to there ends with them (`called.ts`),
+ * so a hand that's still wanted is never let go. Worked out once for each square in each place.
+ */
+import { DANCERS, formationOf, type FormationId, type SquareSet as Placements } from "square-one";
+import { gripOf, holding, type Grip } from "./in-twos";
+import { allStanding, halfOf, nth, type Spot, type SquareSet } from "./square-set";
+
+/** A hand between two of them, the lower number first, by each one's arm: 0 is their left. */
+export interface Joined { readonly pair: readonly [number, number]; readonly sides: readonly [0 | 1, 0 | 1]; readonly up: boolean; readonly grip: Grip }
+
+const JOINED: ReadonlySet<FormationId> = new Set<FormationId>(["rh-parallel-waves", "lh-parallel-waves", "rh-two-faced-lines", "lh-two-faced-lines", "rh-columns", "lh-columns"]);
+
+/** How near these two are when they turn or walk hand in hand. */
+export const closeOf = (s: SquareSet, a: number, b: number): number => Math.max(2 * halfOf(s, Math.min(a, b), Math.max(a, b)), nth(nth(s.need, a), b) + 0.05);
+
+const grips = new WeakMap<SquareSet, Map<string, Grip>>();
+/** The same grip for the same two hands wherever they are: it has to do for standing, for turning close, and for meeting face to face. */
+function gripFor(s: SquareSet, a: number, b: number, sides: readonly [0 | 1, 0 | 1], up: boolean, at: readonly [Spot, Spot]): Grip {
+  const mine = grips.get(s) ?? new Map<string, Grip>();
+  grips.set(s, mine);
+  const key = [a, b, ...sides].join(" ");
+  const known = mine.get(key);
+  if (known !== undefined) return known;
+  const [p, q] = at;
+  const [x, z] = [(p.x + q.x) / 2, (p.z + q.z) / 2];
+  const k = closeOf(s, a, b) / Math.hypot(p.x - q.x, p.z - q.z);
+  const near = (o: Spot): Spot => ({ x: x + (o.x - x) * k, z: z + (o.z - z) * k, yaw: o.yaw });
+  // Hands Up are often taken face to face, and held while they turn to stand beside each other.
+  const facing = (o: Spot, to: Spot, u: number): Spot => {
+    const by = Math.atan2(to.x - o.x, to.z - o.z) - o.yaw;
+    return { ...near(o), yaw: o.yaw + u * Math.atan2(Math.sin(by), Math.cos(by)) };
+  };
+  const turned = (up ? [0, 0.25, 0.5, 0.75, 1] : [0]).map((u) => [facing(p, q, u), facing(q, p, u)] as const);
+  const grip = gripOf([nth(s.shapes, a), nth(s.shapes, b)], sides, up, [at, ...turned]);
+  mine.set(key, grip);
+  return grip;
+}
+
+const known = new WeakMap<SquareSet, WeakMap<Placements, readonly Joined[]>>();
+/** Every hand joined between two of them, standing here. None in a formation that doesn't. */
+export function joinedIn(s: SquareSet, at: Placements): readonly Joined[] {
+  const mine = known.get(s) ?? new WeakMap<Placements, readonly Joined[]>();
+  known.set(s, mine);
+  const list = mine.get(at) ?? work(s, at);
+  mine.set(at, list);
+  return list;
+}
+function work(s: SquareSet, at: Placements): readonly Joined[] {
+  const formation = formationOf(at);
+  if (formation === null || !JOINED.has(formation)) return [];
+  const spots = allStanding(s, at);
+  return DANCERS.flatMap((me, a) => DANCERS.flatMap((you, b): Joined[] => {
+    const [p, q] = [at[me], at[you]];
+    // Next to each other, across the way they both face.
+    const [dx, dy] = [q.x - p.x, q.y - p.y];
+    const rad = (p.facing * Math.PI) / 180;
+    if (b <= a || Math.abs(dx) + Math.abs(dy) !== 2 || Math.abs(dx * Math.cos(rad) + dy * Math.sin(rad)) > 0.1) return [];
+    const [u, v] = [nth(spots, a), nth(spots, b)];
+    const side = (o: Spot, to: Spot): 0 | 1 => ((to.x - o.x) * Math.cos(o.yaw) - (to.z - o.z) * Math.sin(o.yaw) > 0 ? 0 : 1);
+    const sides = [side(u, v), side(v, u)] as const;
+    const up = sides[0] === sides[1];
+    return [{ pair: [a, b], sides, up, grip: gripFor(s, a, b, sides, up, [u, v]) }];
+  }));
+}
+
+const poses = new WeakMap<SquareSet, WeakMap<Placements, readonly Record<string, number>[]>>();
+/** Each dancer's arms, standing here, in dials for dancer 0. */
+export function standingHands(s: SquareSet, at: Placements): readonly Readonly<Record<string, number>>[] {
+  const mine = poses.get(s) ?? new WeakMap<Placements, readonly Record<string, number>[]>();
+  poses.set(s, mine);
+  const known8 = mine.get(at);
+  if (known8 !== undefined) return known8;
+  const spots = allStanding(s, at);
+  const hands: Record<string, number>[] = DANCERS.map(() => ({}));
+  for (const { pair: [a, b], sides, up, grip } of joinedIn(s, at)) {
+    const dials = holding([nth(s.shapes, a), nth(s.shapes, b)], sides, up, () => [nth(spots, a), nth(spots, b)], -Infinity, Infinity, grip);
+    Object.assign(nth(hands, a), dials[0](0, 0));
+    Object.assign(nth(hands, b), dials[1](0, 0));
+  }
+  mine.set(at, hands);
+  return hands;
+}

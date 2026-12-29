@@ -132,12 +132,13 @@ export function bent(body: Body, side: Side, to: Vec, pole: Vec): { e: Vec; h: V
   return { e: [at(0), at(1), at(2)], h: to, u };
 }
 
-/** The arm that puts its hand at `to`, in dials. */
-export function armTo(body: Body, to: Vec, side: Side = 1, pole: Vec = ELBOW): { raise: number; toward: number; ulen: number; pitch: number; heading: number; flen: number } {
+interface ArmAngles { raise: number; toward: number; ulen: number; pitch: number; heading: number; flen: number }
+/** An arm with its elbow at `e` and hand at `h`, in dials. */
+function angles(body: Body, side: Side, at: Vec, to: Vec): ArmAngles {
   const s = body.shoulder[side];
-  const { e: at, u } = bent(body, side, to, pole);
   const e: Vec = [at[0] - s[0], at[1] - s[1], at[2] - s[2]];
   const w: Vec = [to[0] - at[0], to[1] - at[1], to[2] - at[2]];
+  const u = Math.max(1e-6, Math.hypot(...e));
   const fl = Math.max(1e-6, Math.hypot(...w));
   const g = side === 0 ? 1 : -1;
   return {
@@ -149,9 +150,13 @@ export function armTo(body: Body, to: Vec, side: Side = 1, pole: Vec = ELBOW): {
     flen: fl * 100,
   };
 }
+/** The arm that puts its hand at `to`, in dials. */
+export const armTo = (body: Body, to: Vec, side: Side = 1, pole: Vec = ELBOW): ArmAngles => angles(body, side, bent(body, side, to, pole).e, to);
 
-export function armDials(body: Body, side: Side, to: Vec, pole: Vec, d: number): Record<string, number> {
-  const arm = armTo(body, to, side, pole);
+export const armDials = (body: Body, side: Side, to: Vec, pole: Vec, d: number): Record<string, number> => placedArm(body, side, bent(body, side, to, pole).e, to, d);
+/** The same for an elbow and hand already worked out. */
+export function placedArm(body: Body, side: Side, e: Vec, h: Vec, d: number): Record<string, number> {
+  const arm = angles(body, side, e, h);
   const k = String(d);
   const s = SIDES[side];
   return {

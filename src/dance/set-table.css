@@ -1,0 +1,34 @@
+/* Between the picture and the buttons, always the same height, so nothing moves when a call changes what it says. */
+.set-table {
+  --ready: #ffc247;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 116px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.set-table p { margin: 0; }
+.set-table-checkers { flex: none; width: 116px; height: 116px; margin-left: -4px; }
+.set-table-checker { transition: transform 420ms cubic-bezier(0.3, 0, 0.2, 1); }
+.set-table-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.set-table .set-table-formation { font-size: 15px; font-weight: 650; line-height: 19px; white-space: nowrap; }
+.set-table .set-table-long { font-size: 13px; line-height: 19px; }
+.set-table .set-table-away { display: flex; align-items: center; gap: 5px; min-height: 40px; white-space: nowrap; font-weight: 600; }
+.set-table-dots { display: inline-flex; align-items: center; gap: 3px; }
+.set-table-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+.set-table-dots b { width: 13px; height: 13px; border-radius: 50%; background: var(--ready); box-shadow: 0 0 0 1.5px var(--ink); }
+.set-table .set-table-finish {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--ready);
+  color: #1c2530;
+  font-size: 15px;
+  font-weight: 650;
+}
+.set-table-finish:active { filter: brightness(0.92); }
+.set-table-finish:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .set-table-checker { transition: none; } }
