@@ -43,6 +43,18 @@ describe("the set in a caller's words", () => {
     expect(finishing(only.after, only, 2)?.say).toBe("Right and Left Grand");
   });
 
+  it("goes straight to the Grand from a wave with their own partners by the right, and only then", () => {
+    const all = (call: SquareCall["call"]): SquareCall => ({ call, who: "all" });
+    let at = SQUARED_SET;
+    const say = () => finishing(at, null, toAllemande(at)?.length ?? null)?.say;
+    for (const call of [{ call: "square-thru", who: "heads", count: 4 }, all("swing-thru"), { call: "trade", who: "centers" }] as const) at = need(dance(at, call)).after;
+    expect(say()).toBeUndefined();
+    at = need(dance(at, { call: "circulate", who: "centers" })).after;
+    expect(say()).toBe("Right and Left Grand");
+    // From home it's still the Allemande.
+    expect(finishing(SQUARED_SET, null, 0)?.say).toBe("Allemande Left");
+  });
+
   it("doesn't offer an Allemande with somebody else's corner", () => {
     // The first place the calls lead where there's one to dance and it isn't right.
     const seen = new Map([[JSON.stringify(SQUARED_SET), SQUARED_SET]]);
