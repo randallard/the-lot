@@ -42,8 +42,8 @@ export interface Song {
 const SCALE = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] } as const;
 const mod = (a: number, n: number): number => ((a % n) + n) % n;
 
-/** What the pads play: five notes that go with nearly anything, or the whole scale. */
-export const padsOf = (minor: boolean, easy: boolean): readonly number[] => (!easy ? [0, 1, 2, 3, 4, 5, 6, 7] : minor ? [0, 2, 3, 4, 6, 7, 9, 10] : [0, 1, 2, 4, 5, 7, 8, 9]);
+/** Which strings there are to play: five notes that go with nearly anything, or the whole scale. */
+export const padsOf = (minor: boolean, easy: boolean): readonly number[] => (!easy ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : minor ? [0, 2, 3, 4, 6, 7, 9, 10] : [0, 1, 2, 4, 5, 7, 8, 9]);
 export const TOP = 10;
 
 export const NEW_SONG: Song = {
@@ -139,10 +139,12 @@ export function looseness(melody: readonly Played[]): { readonly off: number; re
   return { off: mean(by.map(Math.abs)), lean: mean(by) };
 }
 
+/** The chords of one phrase: the one that comes home ends there. */
+export const chordsFor = (song: Pick<Song, "chords">, slot: Slot): readonly number[] => song.chords.map((c, i) => (slot === "home" && i === BARS - 1 ? 0 : c));
 /** The last bar home: the chord, and the last note played in it (or one put there if there's none). */
 function comingHome(song: Song, melody: readonly Played[]): { readonly chords: readonly number[]; readonly melody: readonly Played[] } {
   const last = PHRASE - BAR;
-  const chords = song.chords.map((c, i) => (i === BARS - 1 ? 0 : c));
+  const chords = chordsFor(song, "home");
   if (melody.length === 0) return { chords, melody };
   const inLast = melody.filter((n) => n.beat >= last);
   const end = inLast.at(-1);

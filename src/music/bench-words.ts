@@ -12,7 +12,7 @@ export function coach({ step, song, recording, picked }: Bench): string {
   switch (step) {
     case "Key": {
       const easy = EASY[song.minor ? "minor" : "major"].includes(song.key);
-      return `The key is the note your tune calls home. Tap a few and hum along: pick one that's easy to sing. You're in ${name}, ${song.minor ? "which sounds darker" : "which sounds bright"}.${easy ? " Fiddles and guitars love this one." : ""}`;
+      return `This note is home for your tune. Hum along, and pick one that's easy to sing: neighbours on the ring sound alike. ${name} sounds ${song.minor ? "darker" : "bright"}${easy ? ", and fiddles and guitars love it" : ""}.`;
     }
     case "Chords": {
       const last = song.chords.at(-1) ?? 0;
@@ -25,17 +25,16 @@ export function coach({ step, song, recording, picked }: Bench): string {
     }
     case "Melody":
       if (recording) return "Play! It stops by itself at the end of the phrase.";
-      if (picked !== null) return `That's ${noteName(song, song.melody[picked]?.step ?? 0)}. Move it up or down, or take it out.`;
       return song.melody.length === 0
-        ? "Tap the pads with the band until something sticks. The lit ones belong to the chord that's playing, so they're safe to land on. Then record: you get four beats to get ready."
-        : "Leave some gaps: the caller has to be heard too. Tap a note in the picture to change it, or record again.";
+        ? "Pluck the strings along with the band, or slide across them. The coloured ones fit the chord. Record gives you four beats to get ready."
+        : "Leave some gaps: the caller has to be heard too. You can change single notes in the next step.";
     case "Clean up": {
-      if (song.melody.length === 0) return "There's no melody to clean up yet. Go back a step and play one, or ask for an idea.";
-      if (picked !== null) return "Move it to another beat, or take it out.";
+      if (song.melody.length === 0) return "There's no melody to clean up yet. Go back a step and play one, or have one suggested.";
+      if (picked !== null) return `That's ${noteName(song, song.melody[picked]?.step ?? 0)}. Move it, or take it out. Tap away from it when you're done.`;
       const { off, lean } = looseness(song.melody);
       const how = off < 0.03 ? "You were right on the beat" : `You were ${off < 0.09 ? "a little" : "quite a bit"} off the beat${Math.abs(lean) > off * 0.6 ? `, mostly ${lean > 0 ? "late" : "early"}` : ""}`;
-      return `${how}. Pick what to snap to: half beats suit most tunes. The outlines show where you played, and nothing's lost, so try them all.`;
+      return `${how}. Pick what to snap to: half beats suit most tunes. The thin lines show what you played, and it's kept. Tap a note to change it.`;
     }
-    case "Loop": return "Four phrases make 64 beats, as long as one figure of a singing call. Saying it twice and coming home at the end is what makes it stick.";
+    case "Loop": return "Once round is 64 beats, as long as one figure of a singing call. Each quarter is a phrase. Coming home at the end is what makes it feel finished.";
   }
 }
