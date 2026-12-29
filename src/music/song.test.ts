@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { BARS, chordName, chordsIn, cleaned, idea, inChord, inMode, keyName, NEW_SONG, noteName, padsOf, PHRASE, phraseNotes, PROGRESSIONS, strumOf, TOP, WHOLE, wholeNotes, bassOf, type Song } from "./song";
+import { BARS, chimeOf, chordName, chordsIn, cleaned, idea, inChord, inMode, keyName, NEW_SONG, noteName, padsOf, PHRASE, phraseNotes, PROGRESSIONS, strumOf, TOP, WHOLE, wholeNotes, bassOf, type Song } from "./song";
 
 const key = fc.integer({ min: 0, max: 11 });
 const melody = fc.array(fc.record({ beat: fc.double({ min: 0, max: 15.99, noNaN: true }), long: fc.double({ min: 0.05, max: 6, noNaN: true }), step: fc.integer({ min: 0, max: TOP }) }), { maxLength: 24 });
@@ -37,6 +37,19 @@ describe("keys and chords", () => {
       expect(new Set(strum).size).toBe(3);
       for (const p of strum) expect(p >= 53 && p < 65).toBe(true);
       for (const p of bassOf({ key: k, minor }, c)) expect(p >= 36 && p < 52).toBe(true);
+    }
+  });
+});
+
+describe("a tap on a key", () => {
+  it("is heard going up its home chord to home again, and then all at once", () => {
+    for (const minor of [false, true]) for (let k = 0; k < 12; k++) {
+      const notes = chimeOf({ key: k, minor });
+      const up = notes.slice(0, 4).map((n) => n.pitch ?? 0);
+      expect((up[3] ?? 0) - (up[0] ?? 0)).toBe(12);
+      const home = new Set(up.map((n) => n % 12));
+      expect(home.size).toBe(3);
+      for (const n of notes) expect(home).toContain((n.pitch ?? 0) % 12);
     }
   });
 });

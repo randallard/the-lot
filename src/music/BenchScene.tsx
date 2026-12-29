@@ -10,7 +10,7 @@ import { TEMPO } from "./beat-clock";
 import { byHand, share, strikeUp, type Band } from "./player";
 import { deleteSong, saveSong, savedSongs } from "./saved-songs";
 import { Bars, Disc, Feet, KeyRing, Strings } from "./bench-pictures";
-import { BAR, chordName, chordsIn, inMode, keyName, padsOf, PHRASE, phraseNotes, pitchOf, PROGRESSIONS, pullOf, strumOf, TOP, WHOLE, wholeNotes, type Song } from "./song";
+import { BAR, chimeOf, chordName, chordsIn, inMode, keyName, padsOf, PHRASE, phraseNotes, pitchOf, PROGRESSIONS, pullOf, tapOf, TOP, WHOLE, wholeNotes, type Song } from "./song";
 import { goingRound, type Note } from "./tune";
 import "./bench.css";
 
@@ -106,13 +106,9 @@ export function BenchScene() {
   }, []);
 
   /** Home, up its chord and back, for hearing what a key's like. */
-  const chime = (s: Song) => {
-    if (playing) return;
-    const { hand } = sound();
-    [0, 2, 4, 7].forEach((n, i) => { hand({ part: "melody", pitch: pitchOf(s, n), long: 0.3, loud: 0.9 }, i * 0.17); });
-    for (const pitch of strumOf(s, 0)) hand({ part: "strum", pitch, long: 1.2, loud: 1.6 }, 0.72);
-  };
-  const strum = (chord: number) => { if (!playing) for (const pitch of strumOf(song, chord)) sound().hand({ part: "strum", pitch, long: 0.9, loud: 1.6 }); };
+  const ring = (notes: readonly Note[]) => { if (!playing) for (const n of notes) sound().hand(n, n.beat); };
+  const chime = (s: Song) => { ring(chimeOf(s)); };
+  const strum = (chord: number) => { ring(tapOf(song, chord)); };
   const record = (fresh: boolean) => { heldRef.current.clear(); dispatch({ type: "record", fresh }); start(LEAD); };
 
   const phrase = Math.max(0, beat) % PHRASE;
