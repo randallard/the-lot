@@ -5,8 +5,7 @@
  *
  * Turning back sharply on the spot isn't here. It was tried on 250 made-up chains of the calls there are, and never once came up.
  */
-import { DANCERS, partsIn, SQUARED_SET, type Danced, type Part, type SquareCall, type SquareDancer } from "square-one";
-import type { Note } from "./review";
+import { DANCERS, partsIn, SQUARED_SET, type Danced, type Part, type SquareDancer } from "square-one";
 
 /** A hand just used is busy this long, and somebody who's stood this long isn't flowing on from anything (beats). Rich Reel's rule. */
 const BUSY = 2;
@@ -53,23 +52,24 @@ export function snagsIn(danced: readonly Danced[]): readonly Snag[] {
   });
 }
 
-export interface Spin { readonly dancer: SquareDancer; readonly by: number; readonly from: number; readonly to: number }
-/** The furthest each dancer turns one way without turning back or having a rest from it: more than nothing to the left. */
-export function spinsIn(danced: readonly Danced[]): readonly Spin[] {
-  return DANCERS.map((dancer) => {
-    let [best, run]: [Spin, Spin] = [{ dancer, by: 0, from: 0, to: 0 }, { dancer, by: 0, from: 0, to: 0 }];
-    let turned = 0;
+export interface Dizzy { readonly dancer: SquareDancer; /** How far, by the end of this call: more than nothing to the left (degrees). */ readonly by: number; readonly call: number }
+/** Who has just turned {@link TOO_FAR} one way, and in which call, without turning back or having a rest from it. */
+export function dizzyIn(danced: readonly Danced[]): readonly Dizzy[] {
+  return DANCERS.flatMap((dancer) => {
+    const out: Dizzy[] = [];
+    let [run, turned] = [0, 0];
     for (const { call, from, to, part } of momentsOf(danced, dancer)) {
-      if (!settled(part, "turns")) { run = { dancer, by: 0, from: call, to: call }; continue; }
+      if (!settled(part, "turns")) { run = 0; continue; }
       if (part.turns.length === 0) continue;
-      if (from - turned >= STEADY) run = { dancer, by: 0, from: call, to: call };
+      if (from - turned >= STEADY) run = 0;
       turned = to;
       for (const { by } of part.turns) {
-        run = run.by * by > 0 ? { ...run, by: run.by + by, to: call } : { dancer, by, from: call, to: call };
-        if (Math.abs(run.by) > Math.abs(best.by)) best = run;
+        const before = Math.abs(run);
+        run = run * by > 0 ? run + by : by;
+        if (Math.abs(run) >= TOO_FAR && (before < TOO_FAR || run === by)) out.push({ dancer, by: run, call });
       }
     }
-    return best;
+    return out;
   });
 }
 
@@ -104,36 +104,33 @@ const around = (degrees: number): string => {
   return whole === 0 ? `${part} of a turn` : `${String(whole)}${part} ${quarters === 4 ? "turn" : "turns"}`;
 };
 
-export function flowNotes(danced: readonly Danced[], saying: (call: SquareCall) => string): readonly Note[] {
-  const notes: Note[] = [];
-  const snags = snagsIn(danced);
-  danced.forEach((next, i) => {
-    const before = danced[i - 1];
-    if (before === undefined) return;
-    for (const hand of ["left", "right"] as const) {
-      const who = snags.filter((s) => s.call === i && s.hand === hand).map((s) => s.dancer);
-      if (who.length > 0) notes.push({ about: "free", look: true, says: `${does(who, "need")} the ${hand} hand for ${saying(next.call)}, just after using it in ${saying(before.call)}.`, at: [i - 1, i] });
-    }
-  });
-  if (notes.length === 0) notes.push({ about: "free", look: false, says: "Going from call to call, the hand they need is free.", at: [] });
+/** "Still busy: the girls’ left hand and the boys’ right." */
+function busyHands(snags: readonly Snag[]): readonly string[] {
+  const [left, right] = (["left", "right"] as const).map((hand) => snags.filter((s) => s.hand === hand).map((s) => s.dancer));
+  const whose = (some: readonly SquareDancer[]) => { const who = whoAre(some); return who.endsWith("s") ? `${who}’` : `${who}’s`; };
+  const parts = [left ?? [], right ?? []].flatMap((some, k) => (some.length === 0 ? [] : [`${whose(some)} ${k === 0 ? "left" : "right"}`]));
+  const [first, second] = parts;
+  return first === undefined ? [] : [`Still busy: ${first} hand${second === undefined ? "" : ` and ${second}`}.`];
+}
 
-  const spins = spinsIn(danced);
-  const one = spins.reduce((a, b) => (Math.abs(b.by) > Math.abs(a.by) ? b : a));
-  const far = Math.abs(one.by);
-  if (far > 0) {
-    const same = spins.filter((s) => s.from === one.from && s.to === one.to && s.by === one.by).map((s) => s.dancer);
-    const says = far >= TOO_FAR ? `${does(same, "make")} ${around(far)} to the ${one.by > 0 ? "left" : "right"} with no rest from it.` : `The most anybody turns one way without a rest is ${around(far)}.`;
-    notes.push({ about: "turning", look: far >= TOO_FAR, says, at: Array.from({ length: one.to - one.from + 1 }, (_, k) => one.from + k) });
-  }
-  const turned = turnedIn(danced);
-  const lopsided = turned.filter(({ left, right }) => left + right >= MUCH && Math.max(left, right) >= MOSTLY * (left + right));
-  for (const way of ["left", "right"] as const) {
-    const who = lopsided.filter((t) => (t.left > t.right) === (way === "left")).map((t) => t.dancer);
-    if (who.length > 0) notes.push({ about: "balance", look: true, says: `${capital(whoAre(who))} nearly always ${who.length === 1 ? "turns" : "turn"} to the ${way}.`, at: [] });
-  }
-  if (lopsided.length === 0) {
-    const [left, right] = [turned.reduce((a, t) => a + t.left / 8, 0), turned.reduce((a, t) => a + t.right / 8, 0)];
-    notes.push({ about: "balance", look: false, says: `On average, ${around(left)} to the left and ${around(right)} to the right.`, at: [] });
-  }
-  return notes;
+/** What's rough about each call, coming after the ones before it; nothing for most of them. */
+export function roughIn(danced: readonly Danced[]): readonly (readonly string[])[] {
+  const [snags, dizzy] = [snagsIn(danced), dizzyIn(danced)];
+  return danced.map((_, i) => [
+    ...busyHands(snags.filter((s) => s.call === i)),
+    ...([1, -1] as const).flatMap((way) => {
+      const them = dizzy.filter((d) => d.call === i && d.by * way > 0);
+      const far = Math.max(...them.map((d) => Math.abs(d.by)));
+      return them.length === 0 ? [] : [`${does(them.map((d) => d.dancer), "make")} it ${around(far)} to the ${way > 0 ? "left" : "right"} without a rest.`];
+    }),
+  ]);
+}
+
+/** Who nearly always turns the same way, over the whole chain. */
+export function lopsided(danced: readonly Danced[]): readonly string[] {
+  const all = turnedIn(danced).filter(({ left, right }) => left + right >= MUCH && Math.max(left, right) >= MOSTLY * (left + right));
+  return (["left", "right"] as const).flatMap((way) => {
+    const who = all.filter((t) => (t.left > t.right) === (way === "left")).map((t) => t.dancer);
+    return who.length === 0 ? [] : [`${capital(whoAre(who))} nearly always ${who.length === 1 ? "turns" : "turn"} to the ${way}.`];
+  });
 }

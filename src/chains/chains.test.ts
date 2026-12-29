@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { isHome, SQUARED_SET, wayHome, type SquareCall } from "square-one";
-import { beatsOf, callName, saying } from "../dance/called";
 import { formationName } from "../dance/fasr-words";
 import { offered } from "../dance/offers";
-import { endingOf, review, runsAgain, workOf, type Note } from "./review";
+import { FOR_FUN, inShort, relations, runsAgain } from "./relation";
+import { endingOf, wholeChain, workOf } from "./review";
 import { danceChain, MOST, savedChains, storeChains, withDanced, type Chain } from "./saved-chains";
 
 const c = (call: SquareCall["call"], who: SquareCall["who"] = "all", rest: Partial<SquareCall> = {}): SquareCall => ({ call, who, ...rest });
@@ -14,12 +14,6 @@ function home(...calls: readonly SquareCall[]): readonly SquareCall[] {
   const rest = wayHome(danced.at(-1)?.after ?? SQUARED_SET, 12, offered);
   if (rest === null) throw new Error("no way home");
   return [...calls, ...rest.map((d) => d.call)];
-}
-function notesOf(calls: readonly SquareCall[], others: readonly (readonly SquareCall[])[] = []): readonly Note[] {
-  const danced = danceChain(SQUARED_SET, calls);
-  if (danced === null) throw new Error("can't be danced");
-  const beats = danced.reduce((sum, d, i) => sum + beatsOf(danced[i - 1]?.after ?? SQUARED_SET, d), 0);
-  return review(danced, beats, 120, others, { call: callName, saying, formation: formationName });
 }
 const SQUARE_THRU = home(c("square-thru", "heads", { count: 4 }), c("swing-thru"), c("run", "boys"), c("wheel-and-deal"));
 
@@ -52,44 +46,62 @@ describe("keeping chains", () => {
   });
 });
 
-describe("reviewing a chain", () => {
+const dancedOf = (calls: readonly SquareCall[]) => { const all = danceChain(SQUARED_SET, calls); if (all === null) throw new Error("can't be danced"); return all; };
+const related = (...calls: readonly SquareCall[]) => relations(dancedOf(calls), formationName);
+const HEADS_4 = c("square-thru", "heads", { count: 4 });
+
+describe("how each call follows", () => {
+  it("starts from home, and says nothing more about a call that follows smoothly", () => {
+    expect(related(HEADS_4, c("swing-thru"))).toEqual([{ join: "start", tone: "plain", why: [] }, { join: "smooth", tone: "plain", why: [] }]);
+  });
+  it("lets a call come twice, and marks it the third time", () => {
+    const all = related(HEADS_4, c("swing-thru"), c("circulate"), c("swing-thru"), c("circulate"), c("swing-thru"));
+    expect(all[3]).toMatchObject({ join: "again", tone: "plain" });
+    expect(all[5]).toMatchObject({ join: "again", tone: "change" });
+    expect(all[5]?.why).toContain("Third time in this chain.");
+  });
+  it("marks a longer run over again where it starts, and all along it", () => {
+    const run = [c("swing-thru"), c("run", "boys"), c("circulate", "couples"), c("wheel-and-deal")];
+    const all = related(HEADS_4, ...run, c("pass-thru"), c("trade-by"), ...run);
+    expect(all[7]?.why).toContain("Calls 2 to 5 over again.");
+    expect(all.slice(7).map((r) => r.tone)).toEqual(["change", "change", "change", "change"]);
+    expect(all.slice(0, 5).every((r) => r.tone === "plain")).toBe(true);
+  });
+  it("marks the fourth call in a row to end in one formation", () => {
+    const all = related(HEADS_4, c("swing-thru"), c("circulate"), c("swing-thru"), c("circulate"));
+    expect(all[3]?.tone).toBe("plain");
+    expect(all[4]?.why).toContain("Fourth in a row to end in right-hand waves.");
+  });
+  it("lets two rough spots go as fun, and marks the ones after them", () => {
+    const twice = [c("right-and-left-thru"), c("star-thru")];
+    const all = related(HEADS_4, ...twice, ...twice, ...twice);
+    const rough = all.filter((r) => r.join === "rough");
+    expect(rough.length).toBeGreaterThan(FOR_FUN);
+    expect(rough[0]?.tone).toBe("fun");
+    expect(rough.slice(FOR_FUN).every((r) => r.tone === "change")).toBe(true);
+    expect(inShort(all)).toMatch(/^\d+ rough spots, and only 2 are for fun\. \d+ calls worth changing\.$/);
+  });
+  it("finds runs that come again, the longest first, without overlapping", () => {
+    const runs = (s: string) => runsAgain(s.split(" ")).map((r) => [r.from, r.first, r.long]);
+    expect(runs("a b c d x a b c d")).toEqual([[5, 0, 4]]);
+    expect(runs("a b x a b c y a b c")).toEqual([[3, 0, 2], [7, 3, 3]]);
+    expect(runs("a a a")).toEqual([]);
+  });
+});
+
+describe("the whole chain", () => {
   it("knows the three ways of getting home", () => {
     expect(endingOf([c("allemande-left"), c("right-and-left-grand"), c("promenade")])).toBe("allemande");
     expect(endingOf([c("pass-thru"), c("right-and-left-grand"), c("promenade")])).toBe("grand");
     expect(endingOf([c("star-thru", "heads"), c("california-twirl")])).toBe("straight");
   });
-  it("finds a run that comes again once, at its longest", () => {
-    expect(runsAgain("a b c d x a b c d".split(" "))).toEqual([{ long: 4, at: [0, 5] }]);
-    expect(runsAgain("a b x a b c y a b c".split(" "))).toEqual([{ long: 3, at: [3, 7] }, { long: 2, at: [0, 3, 7] }]);
-    expect(runsAgain("a a a".split(" "))).toEqual([]);
-    expect(runsAgain("a b c d e f".split(" "))).toEqual([]);
-  });
-  it("points at a call that comes three times", () => {
-    const calls = home(c("square-thru", "heads", { count: 4 }), c("swing-thru"), c("swing-thru"), c("swing-thru"));
-    const looks = notesOf(calls).filter((n) => n.look && n.about === "calls");
-    expect(looks.find((n) => n.says === "Swing Thru comes 3 times.")?.at).toEqual([1, 2, 3]);
-  });
-  it("says how long they stay in one shape", () => {
-    const calls = home(c("square-thru", "heads", { count: 4 }), c("swing-thru"), c("swing-thru"), c("circulate"), c("swing-thru"));
-    expect(notesOf(calls).find((n) => n.look && n.about === "shapes")).toMatchObject({ says: "4 calls in a row end in right-hand waves.", at: [1, 2, 3, 4] });
-  });
   it("sees the sides standing while the heads square thru", () => {
-    const danced = danceChain(SQUARED_SET, [c("square-thru", "heads", { count: 4 })]) ?? [];
-    const work = workOf(danced);
-    expect(work["1b"].busy).toBe(danced[0]?.beats);
-    expect(work["2b"]).toMatchObject({ busy: 0, stood: danced[0]?.beats });
+    const danced = dancedOf([HEADS_4]);
+    expect(workOf(danced)["1b"].busy).toBe(danced[0]?.beats);
+    expect(workOf(danced)["2b"]).toMatchObject({ busy: 0, stood: danced[0]?.beats });
   });
   it("notices the same start and the same ending as the chains before", () => {
-    const same = [SQUARE_THRU, SQUARE_THRU, SQUARE_THRU];
-    const looks = (others: readonly (readonly SquareCall[])[]) => notesOf(SQUARE_THRU, others).filter((n) => n.look).map((n) => n.about);
-    expect(looks([])).not.toContain("opening");
-    expect(looks(same)).toEqual(expect.arrayContaining(["opening", "ending"]));
-  });
-  it("only points at calls that are there, and says each thing once, for any chain", () => {
-    for (const calls of [SQUARE_THRU, home(c("star-thru", "heads")), home(c("lead-right", "heads"), c("veer-left"), c("circulate", "couples"), c("wheel-and-deal"))]) {
-      const notes = notesOf(calls);
-      expect(notes.every((n) => n.at.every((i) => i >= 0 && i < calls.length))).toBe(true);
-      expect(new Set(notes.map((n) => n.says)).size).toBe(notes.length);
-    }
+    const says = (n: number) => wholeChain(dancedOf(SQUARE_THRU), Array.from({ length: n }, () => SQUARE_THRU)).filter((s) => /^It (opens|ends)/.test(s)).length;
+    expect([says(0), says(1), says(3)]).toEqual([0, 1, 2]);
   });
 });
