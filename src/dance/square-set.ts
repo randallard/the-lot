@@ -40,9 +40,16 @@ export const nth = <T>(a: readonly T[], i: number): T => {
   return x;
 };
 
-/** Half the room two of them stand apart, side by side with hands joined. */
-export const halfOf = (s: Pick<SquareSet, "shapes">, beau: number, belle: number): number =>
-  touchHold(armMetrics(nth(s.shapes, beau)), armMetrics(nth(s.shapes, belle))).width / 2;
+const halves = new WeakMap<readonly CharacterBodyShape[], Map<number, number>>();
+/** Half the room two of them stand apart, side by side with hands joined. Worked out once for each two: everyone standing asks. */
+export function halfOf({ shapes }: Pick<SquareSet, "shapes">, beau: number, belle: number): number {
+  const mine = halves.get(shapes) ?? new Map<number, number>();
+  halves.set(shapes, mine);
+  const pair = beau * shapes.length + belle;
+  const known = mine.get(pair) ?? touchHold(armMetrics(nth(shapes, beau)), armMetrics(nth(shapes, belle))).width / 2;
+  mine.set(pair, known);
+  return known;
+}
 
 /** Sizes a square to its eight dancers. */
 export function squareOf(shapes: readonly CharacterBodyShape[]): SquareSet {
