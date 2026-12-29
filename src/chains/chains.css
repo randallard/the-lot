@@ -1,0 +1,39 @@
+/* Over everything, as the list of calls is. The strip's six colours each stand for a shape the set can be in, and the calls below say it in words. */
+.chains { --square: light-dark(#8a94a1, #7d8794); --couples: light-dark(#4f86c6, #6ba1de); --lines: light-dark(#d08a2e, #e0a04a); --waves: light-dark(#2f9484, #4db3a2); --columns: light-dark(#8c63b4, #ab86d0); --tags: light-dark(#c4553f, #e07a64); position: fixed; z-index: 3; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); background: light-dark(#fff, #161b21); }
+.chains header { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+.chains h2 { margin: 0; font-size: 19px; }
+.chains h3 { margin: 16px 0 2px; font-size: 15px; }
+.chains p { margin: 0; }
+.chain-scroll { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.chain-strip { display: flex; gap: 2px; height: 22px; }
+.chain-strip > span { flex: 0 1 0; min-width: 2px; }
+.chain-strip .is-dim { opacity: 0.22; }
+.chains .is-square { background: var(--square); }
+.chains .is-couples { background: var(--couples); }
+.chains .is-lines { background: var(--lines); }
+.chains .is-waves { background: var(--waves); }
+.chains .is-columns { background: var(--columns); }
+.chains .is-tags { background: var(--tags); }
+.chain-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+.chain-key i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; }
+.chain-notes, .chain-calls { margin: 0; padding: 0; list-style: none; }
+.r2p .chains li { display: block; min-height: 0; padding: 0; border-top: 1px solid var(--rail); line-height: 1.35; }
+.chain-notes p, .r2p.squares .chain-notes button, .chain-calls li > b { display: block; }
+.chain-notes p, .r2p.squares .chain-notes button { width: 100%; padding: 9px 0; border-radius: 0; background: none; color: inherit; font-size: 15px; font-weight: 400; line-height: 1.35; text-align: left; }
+.r2p.squares .chain-notes button { min-height: 44px; text-decoration: underline; text-decoration-color: var(--rail); text-underline-offset: 4px; }
+.r2p.squares .chain-notes button[aria-pressed="true"] { box-shadow: inset 4px 0 var(--ink); padding-left: 12px; }
+.chain-notes b { display: block; font-size: 13px; font-weight: 650; text-decoration: none; }
+.r2p .chains .chain-calls { counter-reset: call; }
+.r2p .chains .chain-calls li { position: relative; padding: 7px 0 7px 34px; counter-increment: call; }
+.chain-calls li::before { position: absolute; left: 6px; content: counter(call); font-variant-numeric: tabular-nums; }
+.chain-calls .is-lit { background: light-dark(#ffeab8, #4b3b14); }
+.r2p .chains small { display: block; font-size: 13px; }
+.r2p.squares .chain-list button { display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 10px 0; border-radius: 0; background: none; color: inherit; text-align: left; }
+.chain-list button > span:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.chain-list b { font-weight: 600; }
+.r2p .chain-list span small { flex: none; }
+.chain-list .chain-strip { height: 12px; }
+.chains footer { display: flex; gap: 6px; }
+.chains footer button { flex: 1; min-height: 44px; padding: 0 6px; }
+.r2p.squares .chain-again { min-height: 48px; background: var(--ink); color: light-dark(#fff, #161b21); font-weight: 650; }
+.r2p.squares .chain-again:disabled { background: var(--rail); color: inherit; }
