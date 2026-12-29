@@ -5,9 +5,12 @@ import { calling, NOT_CALLING, patience, pending, type Calling, type CallingActi
 import type { Offers } from "./floor-calls";
 import { LANG, recognitionHere, type Recognition } from "./web-speech";
 
-const TROUBLE: Readonly<Record<string, Trouble>> = { "not-allowed": "blocked", "service-not-allowed": "blocked", "audio-capture": "blocked", network: "offline", "language-not-supported": "none-here" };
+const TROUBLE: Readonly<Record<string, Trouble>> = { "not-allowed": "speech-off", "service-not-allowed": "speech-off", "audio-capture": "blocked", network: "offline", "language-not-supported": "none-here" };
 /** Ending this soon after starting, this many times running, means it isn't going to work (ms). */
 const [TOO_SOON, TOO_MANY] = [400, 5];
+
+/** Only a page on https has `mediaDevices`; without it this is refused like any other. */
+const openMicrophone = async (): Promise<MediaStream> => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
 
 export function useCalling({ offers, standing, onCalls }: { offers: Offers; /** Where the set will be after everything in the line. */ standing: () => SquareSet; onCalls: (more: readonly Danced[]) => void }): { session: Calling; start: () => void; stop: () => void } {
   const [session, setSession] = useState(NOT_CALLING);
@@ -22,7 +25,10 @@ export function useCalling({ offers, standing, onCalls }: { offers: Offers; /** 
   });
   const hear = useEffectEvent((text: string, final: boolean) => { send({ type: "heard", text, final, at: performance.now(), stand: standing() }); });
   const settle = useEffectEvent(() => { send({ type: "still", stand: standing() }); });
-  const [wanted, setWanted] = useState(false);
+  /** The microphone, held open for as long as it's listening. */
+  const [open, setOpen] = useState<MediaStream | null>(null);
+  /** Which tap's answer is still wanted: whatever's allowed after a stop is given straight back. */
+  const askRef = useRef(0);
 
   // The words have stood still. The recogniser sending the same ones again doesn't count as a change.
   const waiting = pending(session);
@@ -35,10 +41,11 @@ export function useCalling({ offers, standing, onCalls }: { offers: Offers; /** 
   }, [wait, text]);
 
   useEffect(() => {
-    if (!wanted) return;
+    if (open === null) return;
+    const letGo = () => { open.getTracks().forEach((t) => { t.stop(); }); };
     const Mic = recognitionHere();
-    const end = (trouble?: Trouble) => { send(trouble === undefined ? { type: "stop" } : { type: "stop", trouble }); setWanted(false); };
-    if (Mic === undefined) { end("none-here"); return; }
+    const end = (trouble?: Trouble) => { send(trouble === undefined ? { type: "stop" } : { type: "stop", trouble }); setOpen(null); };
+    if (Mic === undefined) { end("none-here"); return letGo; }
     let [began, soon] = [0, 0];
     const mic = new Mic();
     Object.assign(mic, { lang: LANG, continuous: true, interimResults: true, maxAlternatives: 1 });
@@ -66,12 +73,23 @@ export function useCalling({ offers, standing, onCalls }: { offers: Offers; /** 
       micRef.current = null;
       document.removeEventListener("visibilitychange", hidden);
       mic.abort();
+      letGo();
     };
-  }, [wanted]);
+  }, [open]);
 
+  const trouble = useCallback((why: Trouble) => { const next = calling(() => [])(NOT_CALLING, { type: "stop", trouble: why }); nowRef.current = next; setSession(next); }, []);
+  // Asked for in the tap itself. Started without this, a recogniser can be refused on a phone with nobody being asked (12-29 (9)).
+  const start = useCallback(() => {
+    if (recognitionHere() === undefined) { trouble("none-here"); return; }
+    const ask = ++askRef.current;
+    openMicrophone().then(
+      (stream) => { if (ask === askRef.current) setOpen(stream); else stream.getTracks().forEach((t) => { t.stop(); }); },
+      () => { if (ask === askRef.current) trouble("blocked"); },
+    );
+  }, [trouble]);
   return {
     session,
-    start: useCallback(() => { setWanted(true); }, []),
-    stop: useCallback(() => { nowRef.current = NOT_CALLING; setSession(NOT_CALLING); setWanted(false); }, []),
+    start,
+    stop: useCallback(() => { nowRef.current = NOT_CALLING; setSession(NOT_CALLING); askRef.current++; setOpen(null); }, []),
   };
 }

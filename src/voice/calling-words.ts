@@ -5,7 +5,8 @@ import type { Heard } from "./floor-calls";
 
 const TROUBLE: Readonly<Record<Trouble, string>> = {
   "none-here": "This browser can't listen for calls. Safari and Chrome can.",
-  blocked: "The microphone is blocked. Allow it for this page in your browser's settings, then tap the microphone.",
+  blocked: "The microphone is blocked. Reload the page, tap the microphone and choose Allow. If nothing asks, allow the microphone for this browser in your phone's settings.",
+  "speech-off": "The microphone works, but turning speech into words is off. On an iPhone, turn on Dictation (Settings, General, Keyboard) and Speech Recognition for this browser, then tap the microphone.",
   offline: "Listening needs the internet. Check your connection, then tap the microphone.",
   stopped: "Listening stopped. Tap the microphone to start again.",
 };

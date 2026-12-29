@@ -22,7 +22,7 @@ export const patience = (last: Heard | undefined): number => (last?.id === "squa
 export const ECHO = 800;
 
 /** Why the microphone stopped, or won't start. */
-export type Trouble = "none-here" | "blocked" | "offline" | "stopped";
+export type Trouble = "none-here" | "blocked" | "speech-off" | "offline" | "stopped";
 export type Note =
   | { readonly kind: "not-here"; readonly heard: Heard }
   | { readonly kind: "not-danced"; readonly name: string }
