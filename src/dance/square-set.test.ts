@@ -29,16 +29,21 @@ describe("a square of eight", () => {
     const seen = new Map<string, Placements>([[JSON.stringify(SQUARED_SET), SQUARED_SET]]);
     for (const at of seen.values()) for (const { after } of callsNow(at)) { const k = JSON.stringify(after); if (!seen.has(k)) seen.set(k, after); }
     expect(seen.size).toBeGreaterThan(200);
-    for (const at of seen.values()) for (const s of sets) {
+    // Every pair in every position is a lot to `expect` one at a time (6.7 s on CI), so what's wrong is gathered and expected once.
+    const wrong: string[] = [];
+    for (const at of seen.values()) {
       const formation = need(formationOf(at));
-      const spots = s.shapes.map((_, d) => standing(s, at, formation, d));
-      spots.forEach((p, i) => { spots.forEach((q, j) => {
-        const apart = Math.hypot(p.x - q.x, p.z - q.z);
-        // Couples at home stand as close as holding hands has them.
-        if (j > i && apart < need(s.need[i]?.[j])) expect(formation.includes("squar"), `${String(i)} and ${String(j)} in ${formation}`).toBe(true);
-        if (j > i) expect(apart).toBeGreaterThan(0.3);
-      }); });
+      for (const s of sets) {
+        const spots = s.shapes.map((_, d) => standing(s, at, formation, d));
+        spots.forEach((p, i) => { spots.slice(i + 1).forEach((q, k) => {
+          const j = i + 1 + k;
+          const apart = Math.hypot(p.x - q.x, p.z - q.z);
+          // Couples at home stand as close as holding hands has them.
+          if (!(apart > 0.3) || (apart < need(s.need[i]?.[j]) && !formation.includes("squar"))) wrong.push(`${String(i)} and ${String(j)} in ${formation}: ${apart.toFixed(2)} m`);
+        }); });
+      }
     }
+    expect(wrong).toEqual([]);
   });
 
   it("places one to five squares, none on another", () => {
