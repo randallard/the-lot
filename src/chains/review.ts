@@ -1,11 +1,11 @@
 /**
  * 🧪 **What there is to say about a chain of calls** (2026-12-29): how long it is, and how much it varies. These are notes for the
  * caller, never a mark out of ten, and never a reason a chain can't be danced. The lengths are Rich Reel's ("Points for Better
- * Calling"); the other limits are ours, to be tuned. Flow and turning aren't here: square-one doesn't say which way anyone turns.
+ * Calling"); the other limits are ours, to be tuned. How it flows is `flow.ts`.
  */
 import { DANCERS, fasr, type CallPart, type Danced, type FormationId, type SquareCall, type SquareDancer } from "square-one";
 
-export type About = "length" | "calls" | "shapes" | "order" | "work" | "people" | "opening" | "ending";
+export type About = "length" | "free" | "turning" | "balance" | "calls" | "shapes" | "order" | "work" | "people" | "opening" | "ending";
 export interface Note {
   readonly about: About;
   /** Something to think about changing, or how it is. */

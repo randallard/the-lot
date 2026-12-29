@@ -6,11 +6,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SQUARED_SET, type Danced, type FormationId } from "square-one";
 import { beatsOf, callName, saying } from "../dance/called";
 import { formationName } from "../dance/fasr-words";
+import { flowNotes } from "./flow";
 import { endingOf, review, type About, type Note } from "./review";
 import { danceChain, type Chain } from "./saved-chains";
 import "./chains.css";
 
-const HEADING: Readonly<Record<About, string>> = { length: "Length", calls: "Calls", shapes: "Formations", order: "Boys and girls", work: "Who's dancing", people: "Hands", opening: "Opening", ending: "Ending" };
+const HEADING: Readonly<Record<About, string>> = { length: "Length", free: "Free hands", turning: "Turning", balance: "Left and right", calls: "Calls", shapes: "Formations", order: "Boys and girls", work: "Who's dancing", people: "Who they meet", opening: "Opening", ending: "Ending" };
 const ENDS = { allemande: "by an Allemande Left", grand: "by a Right and Left Grand", straight: "straight home" } as const;
 const family = (id: FormationId): string => id.includes("wave") ? "waves" : id.includes("tag") ? "tags" : id.includes("column") ? "columns" : id.includes("line") ? "lines"
   : id.includes("square") || id.includes("circle") ? "square" : "couples";
@@ -37,7 +38,7 @@ const when = (chain: Chain) => new Date(chain.at).toLocaleString(undefined, { mo
 
 function OneChain({ chain, others, onDance }: { chain: Chain; others: readonly Chain[]; onDance: ((chain: Chain) => void) | null }) {
   const looked = useMemo(() => lookAt(chain), [chain]);
-  const notes = useMemo(() => looked === null ? [] : review(looked.danced, looked.beats, chain.bpm, others.map((c) => c.calls), { call: callName, saying, formation: formationName }), [looked, chain.bpm, others]);
+  const notes = useMemo(() => looked === null ? [] : [...flowNotes(looked.danced, saying), ...review(looked.danced, looked.beats, chain.bpm, others.map((c) => c.calls), { call: callName, saying, formation: formationName })], [looked, chain.bpm, others]);
   const [picked, setPicked] = useState<Note | null>(null);
   if (looked === null) return <p>These calls can’t be danced any more: one of them has been corrected since.</p>;
   const lit = picked?.at ?? [];

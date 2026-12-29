@@ -14,7 +14,7 @@ _Last updated: 2026-12-29_
 >
 > 1. **Every Mainstream call,** in batches, on branches called `mainstream` in both repos. The engine first (square-one), then drawn here. The first batch is waves in the center: Centers Swing Thru, Centers Square Thru 4, Extend, Double Pass Thru.
 >    All 51 of the engine's are drawn.
->    **Chains, branch `chains`** ([journal (25)](journal/2026-12-29-25-home-to-home.md)): each run of calls from home to home is kept, reviewed for length and variety, and can be danced again. Waiting for Ryan to try it. Next there: flow and turning, which need a table by figure of which way each dancer turns and which hand is busy.
+>    **Chains, branch `chains`** ([journal (25)](journal/2026-12-29-25-home-to-home.md)): each run of calls from home to home is kept, reviewed for length, variety, flow and turning ([journal (29)](journal/2026-12-29-29-how-a-chain-flows.md)), and can be danced again. Needs square-one `mainstream` with `turning.ts`, built. Waiting for Ryan to try it. Next there: a call or two to swap in for a weak spot.
 > 2. **"Center Square 23" was heard for Centers Square Thru 3,** and turned down. The matching should forgive "center" and "23".
 > 3. **For Ryan to look at later** (he asked to hold these): does the band keep playing, loud enough, when the microphone opens on a phone; how do the four ready tunes sound; is the key it finds comfortable, and the same twice; does a wide square dash when it opens out (a Star Thru, or Heads Square Thru).
 > 4. Once he's tried `#key`: the bench offers that key to start from.
