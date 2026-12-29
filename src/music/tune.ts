@@ -5,8 +5,8 @@
  * A beat is a dancer's step. Eight are a phrase, and sixteen fours are the tune: G, C and D, the first half and then the second.
  */
 export const TUNE_BEATS = 64;
-export type Part = "boom" | "chuck" | "bass" | "melody";
-export interface Note { readonly beat: number; readonly part: Part; /** Which note, as MIDI numbers it; a drum has none. */ readonly pitch?: number; /** How long, in beats. */ readonly long: number; /** 0 to 1. */ readonly loud: number }
+export type Part = "boom" | "chuck" | "bass" | "strum" | "melody";
+export interface Note { readonly beat: number; readonly part: Part; /** Which note, as MIDI numbers it; a drum has none. */ readonly pitch?: number; /** How long, in beats. */ readonly long: number; /** 0 to 1. */ readonly loud: number; /** What a boom sounds like, if it isn't the plain one. */ readonly sound?: "boom" | "stomp" | "clap" | "block" }
 
 const CHORDS = "G G C G G G D D C C G G D D G G".split(" ");
 /** Root and fifth, low. */
@@ -41,12 +41,13 @@ const drums = Array.from({ length: TUNE_BEATS }, (_, b): Note[] => [
 /** Once round, in order. */
 export const TUNE: readonly Note[] = [...drums, ...bass, ...melody].sort((a, b) => a.beat - b.beat);
 
-/** Every note that starts from `from` up to, and not at, `to`, however many times round that is. */
-export function notesBetween(from: number, to: number): readonly Note[] {
+/** Every note that starts from `from` up to, and not at, `to`, however many times round that is, of a tune `beats` long. */
+export function goingRound(tune: readonly Note[], beats: number, from: number, to: number): readonly Note[] {
   const out: Note[] = [];
-  for (let round = Math.floor(from / TUNE_BEATS); round * TUNE_BEATS < to; round++) for (const n of TUNE) {
-    const beat = round * TUNE_BEATS + n.beat;
+  for (let round = Math.floor(from / beats); round * beats < to; round++) for (const n of tune) {
+    const beat = round * beats + n.beat;
     if (beat >= from && beat < to) out.push({ ...n, beat });
   }
   return out;
 }
+export const notesBetween = (from: number, to: number): readonly Note[] => goingRound(TUNE, TUNE_BEATS, from, to);

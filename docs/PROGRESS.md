@@ -12,6 +12,7 @@ _Last updated: 2026-12-29_
 >
 > ⏳ **Next:**
 >
+> - **The newest work is on two branches:** `music-bench` (`#music`, make a tune; journal [`(10)`](journal/2026-12-29-10-a-music-bench.md)) and `voice-calling`. Ryan asked to hold calling by voice and do the music, 12-29.
 > 0. Ryan did `#beat-test`: a phone still hears calls over the band ([`(8)`](journal/2026-12-29-8-calling-over-the-band.md)). Next, the band and its clock on `#squares`. The matching loses an Allemande Left before a Square Thru; that's for `voice-calling` to fix.
 > 1. Ryan tries Right and Left Thru, the Grand, and calling while they square up. (Tapping the checkers: "the explanations are good".) On his yes: square-one releases `grand`, re-pin here, one PR.
 > 2. California Twirl: ADR-0028 has couples who can't make the arch reshape or let go, at even odds. Ryan, 12-29: when they keep hold, their arms stretch too, so the hands stay together. Build it, with an ADR for the stretch.

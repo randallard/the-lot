@@ -1,0 +1,87 @@
+/* #music. Colours say what a chord does: gold is home, blue is away, red wants to go home. The same three as the squares' own. */
+.bench { color-scheme: light dark; --ink: light-dark(#1c2530, #e6eaef); --quiet: light-dark(#5c6773, #a3adb8); --paper: light-dark(#fff, #161b21); --rail: light-dark(#e4e8ed, #2c343e); --gold: #ffc247; --home: light-dark(#ffe7b0, #57431a); --away: light-dark(#d3e1fa, #26395c); --back: light-dark(#f9d5cd, #5b2c22); max-width: 560px; min-height: 100dvh; margin: 0 auto; padding: 0 12px; box-sizing: border-box; background: var(--paper); color: var(--ink); font: 16px/1.4 system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+.bench h2 { margin: 18px 0 6px; font-size: 15px; font-weight: 600; }
+.bench p { margin: 0; }
+.bench small { font-weight: 400; font-size: 12px; }
+.bench button { min-height: 46px; min-width: 0; padding: 0 10px; border: 0; border-radius: 8px; background: var(--rail); color: inherit; font: inherit; font-size: 15px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.bench button:disabled { opacity: 0.45; }
+.bench button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.bench .is-main { background: var(--gold); color: #1c2530; font-weight: 650; }
+.bench :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.bench header { position: sticky; top: 0; z-index: 1; margin: 0 -12px; padding: max(6px, env(safe-area-inset-top)) 12px 10px; background: var(--paper); }
+.bench nav { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.bench nav button { min-height: 44px; padding: 0 4px; border-radius: 0; background: none; color: var(--quiet); font-size: 14px; }
+.bench nav button[aria-current] { color: var(--ink); font-weight: 700; box-shadow: inset 0 -3px var(--gold); }
+.bench-notes { position: relative; display: flex; gap: 2px; height: 128px; overflow: hidden; }
+.is-picking .bench-notes { cursor: pointer; }
+.bench-bar { flex: 1; background: var(--rail); }
+.bench-bar.is-home { background: var(--home); }
+.bench-bar.is-away { background: var(--away); }
+.bench-bar.is-back { background: var(--back); }
+.bench-notes b { position: absolute; height: 10px; min-width: 6px; box-sizing: border-box; border-right: 2px solid transparent; border-radius: 3px; background: var(--ink) padding-box; }
+.bench-notes .was { background: none; border: 1.5px dashed var(--quiet); }
+.bench-notes .is-now { height: 14px; margin-bottom: -2px; }
+.bench-notes .is-picked { background: var(--gold); outline: 2.5px solid var(--ink); z-index: 1; }
+.bench-notes strong { position: absolute; inset: 0; display: grid; place-content: center; grid-auto-flow: column; align-items: baseline; gap: 10px; font-size: 64px; line-height: 1; }
+.bench-notes strong small { font-size: 22px; }
+.bench-head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+.bench-names { display: flex; gap: 2px; padding: 3px 0; font-weight: 650; }
+.bench-names span { flex: 1; padding-left: 6px; }
+.bench-feet { display: flex; align-items: flex-end; height: 16px; margin-top: 3px; }
+.bench-feet i { flex: 1; height: 6px; margin-right: 3px; border-radius: 2px; background: var(--quiet); }
+.bench-feet .is-strong { height: 14px; background: var(--ink); }
+.bench-feet .is-off { height: 2px; background: var(--rail); }
+.bench-feet .is-now { background: var(--gold); box-shadow: 0 0 0 1.5px var(--ink); }
+.bench .bench-coach { min-height: 63px; margin-top: 8px; font-size: 15px; }
+
+.bench-row { display: flex; gap: 6px; }
+.bench-row button { flex: 1 1 auto; line-height: 1.2; }
+.bench-grid { display: grid; gap: 6px; margin-top: 8px; }
+.bench-grid.is-keys { grid-template-columns: repeat(4, 1fr); }
+.bench-grid.is-keys button { min-height: 58px; font-size: 21px; font-weight: 600; }
+.bench-grid.is-bars { grid-template-columns: repeat(4, 1fr); }
+.bench-grid.is-chords { grid-template-columns: repeat(3, 1fr); }
+.bench-grid small { display: block; }
+.bench-grid.is-bars button, .bench-grid.is-chords button { min-height: 56px; font-size: 18px; font-weight: 650; }
+.bench-grid.is-chords button:not([aria-pressed="true"]).is-home { background: var(--home); }
+.bench-grid.is-chords button:not([aria-pressed="true"]).is-away { background: var(--away); }
+.bench-grid.is-chords button:not([aria-pressed="true"]).is-back { background: var(--back); }
+.bench-trips { display: grid; gap: 6px; }
+.bench-trips button { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 12px; text-align: left; }
+.bench-trips span { font-weight: 600; white-space: pre; }
+.bench-trips small { grid-column: 1 / -1; font-size: 13px; }
+
+.bench-steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.bench .bench-steps button { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 92px; padding: 6px 0 4px; font-size: 13px; }
+.bench-steps i { width: 62%; border-radius: 4px; background: var(--quiet); }
+.bench-steps .is-strong i { height: 56px; background: var(--ink); }
+.bench-steps .is-soft i { height: 24px; }
+.bench-steps .is-off i { height: 3px; }
+.bench-steps .is-now i { background: var(--gold); box-shadow: 0 0 0 1.5px var(--ink); }
+.bench-tick { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 8px; }
+.bench-tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+.bench-tempo { display: block; margin-top: 14px; }
+.bench-tempo output { font-weight: 700; }
+.bench-tempo input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--ink); }
+
+.bench-pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.bench .bench-pads button { height: 76px; font-size: 22px; font-weight: 650; touch-action: none; }
+.bench-pads small { display: block; min-height: 16px; }
+.bench .bench-pads .is-safe { background: var(--gold); color: #1c2530; }
+.bench .bench-pads button:active { transform: scale(0.95); }
+
+.bench-slots { display: grid; gap: 6px; margin-top: 4px; }
+.bench-slots label { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; padding: 4px 4px 4px 12px; border-left: 5px solid var(--rail); }
+.bench-slots .is-now { border-color: var(--gold); font-weight: 650; }
+.bench select, .bench input:not([type]) { width: 100%; height: 46px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--quiet); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+.bench-save { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 8px; margin-top: 10px; }
+.bench-save p { grid-column: 1 / -1; min-height: 22px; font-size: 14px; }
+.bench ul { margin: 0; padding: 0; list-style: none; }
+.bench li { display: flex; align-items: center; gap: 6px; padding: 5px 0; }
+.bench li span { flex: 1; min-width: 0; }
+.bench li small { display: block; color: var(--quiet); }
+
+.bench footer { position: sticky; bottom: 0; display: flex; gap: 6px; margin: 16px -12px 0; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); background: var(--paper); }
+.bench footer .bench-play { flex: 0 0 84px; background: var(--ink); color: var(--paper); font-weight: 650; }
+.bench footer .is-main { flex: 1; }

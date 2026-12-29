@@ -13,6 +13,7 @@ import { JudgeScene } from "./dance/JudgeScene.tsx";
 import { LiveScene } from "./dance/LiveScene.tsx";
 import { SquaresScene } from "./dance/SquaresScene.tsx";
 import { TimeScene } from "./dance/TimeScene.tsx";
+import { BenchScene } from "./music/BenchScene.tsx";
 import { BeatTestScene } from "./music/BeatTestScene.tsx";
 import { VoiceTestScene } from "./voice/VoiceTestScene.tsx";
 
@@ -34,6 +35,8 @@ const live = window.location.hash === "#live";
 // `#squares` (12-28): one to five squares of eight.
 const squares = window.location.hash === "#squares";
 // `#beat-test` (12-29): is a call still heard over music?
+// `#music` (12-29): make a tune for the squares.
+const music = window.location.hash === "#music";
 const beatTest = window.location.hash === "#beat-test";
 const voiceTest = window.location.hash === "#voice-test";
 const solveFour = solveFourCast(window.location.hash);
@@ -54,6 +57,8 @@ createRoot(root).render(
       <SquaresScene />
     ) : live ? (
       <LiveScene />
+    ) : music ? (
+      <BenchScene />
     ) : beatTest ? (
       <BeatTestScene />
     ) : voiceTest ? (
