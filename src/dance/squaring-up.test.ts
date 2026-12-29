@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { lateralClearance, rigidParts } from "../services/body-shapes";
 import { rng, samplePair } from "./body-sample";
+import { seenAt } from "./floor-camera";
 import { HUG_SKEW } from "./greeting";
 import { fade, fidget, idleDials, STILL, stride, wave, WAVE } from "./idle";
-import { spotAt, squareOf, squarePlaces } from "./square-set";
-import { squaringUp, STEP, walkAt, watcherGroups, wavesOf } from "./squaring-up";
+import { floorOf, setOut } from "./floor-plan";
+import { spotAt, squareOf } from "./square-set";
+import { halfFloor, squaringUp, watcherGroups, wavesOf } from "./squaring-up";
+import { STEP, walkAt } from "./walking";
 
 const evening = (count: number, first: number, watching = first + 500) => {
   const sets = Array.from({ length: count }, (_, s) => squareOf([0, 1, 2, 3].flatMap((c) => samplePair(first + 4 * s + c).shapes)));
-  const apart = 2 * Math.max(...sets.map((s) => s.home + Math.max(...s.shapes.map((b) => b.body.radius)))) + 0.8;
-  const places = squarePlaces(count, apart);
+  const floor = floorOf(sets, setOut(count), 0.8);
   const watchers = Array.from({ length: 2 + count }, (_, i) => samplePair(watching + i).shapes[0]);
-  return { sets, places, up: squaringUp({ sets, places, apart }, watchers, first) };
+  return { sets, floor, places: floor.places, up: squaringUp(floor, watchers, first) };
 };
 
 describe("squaring up", () => {
@@ -107,6 +109,37 @@ describe("saying hello", () => {
         expect(Math.cos(p.yaw + skew - line)).toBeCloseTo(1, 3);
         expect(Math.cos(q.yaw + skew - line)).toBeCloseTo(-1, 3);
       }
+    }
+  });
+});
+
+describe("the groups by the wall", () => {
+  it("are mostly along the right-hand one, and never by the stage", () => {
+    let right = 0;
+    let all = 0;
+    for (const [n, first] of [[1, 9000], [2, 9200], [3, 9300], [4, 9400], [5, 9500]] as const) {
+      const { floor, up } = evening(n, first);
+      const half = halfFloor(floor);
+      for (const w of up.walks) {
+        const p = walkAt(w, 0);
+        expect(p.z).toBeLessThan(half.z);
+        all += 1;
+        if (p.x > 0) right += 1;
+      }
+    }
+    expect(right / all).toBeGreaterThan(0.65);
+  });
+
+  it("stand where an upright phone sees them from the stage, clear of each other", () => {
+    for (const [n, first] of [[1, 9000], [1, 9100], [2, 9200], [3, 9300], [4, 9400]] as const) {
+      const { floor, up } = evening(n, first);
+      const half = halfFloor(floor);
+      const at = up.walks.map((w) => walkAt(w, 0));
+      at.forEach((p, i) => {
+        // The far side of a big group may be half out of it.
+        expect(Math.abs(p.x)).toBeLessThan(seenAt(half, p.z) + 0.3);
+        for (let j = 0; j < i; j++) { const o = at[j]; if (o !== undefined) expect(Math.hypot(p.x - o.x, p.z - o.z)).toBeGreaterThan(up.room[i]?.[j] ?? 0); }
+      });
     }
   });
 });
