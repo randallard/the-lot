@@ -13,7 +13,7 @@ _Last updated: 2026-12-28_
 > ⏳ **Next:**
 >
 > 1. Ryan tries `fasr` on his phone. On his yes: re-pin to `v0.14.0` (`allowBuilds` commit `bb3fcbba2e69b0b10868c901474ade80601ea126`), then one PR from `fasr`.
-> 2. Ryan decides California Twirl's arch: stretch the arms, or let go.
+> 2. California Twirl: ADR-0028 has couples who can't make the arch reshape or let go, at even odds. Only 8% of made-up belles get a hand over their own head, which reshaping can't fix. Ryan decides whether arms stretch as well when they keep hold.
 > 3. Draw Right and Left Grand from its four new starts (square-one's branch `grand`, not released), and show when it can be called straight away (`isGrand`). Until they're drawn, keep them off the page, and out of `wayHome`, by where they're called from.
 > 4. Something to tap on the checkers that explains each part, with a link to all8.
 > 5. The voice driving the line of calls.
