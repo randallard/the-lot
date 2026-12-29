@@ -4,7 +4,7 @@ import { DOOR } from "./floor-plan";
 import { changing, gathered, joined, newParty, readyFor, squared, whereIs, type Clock, type Party, type Who } from "./party";
 import { STEP } from "./walking";
 
-const clock = (more: Partial<Clock> = {}): Clock => ({ clock: 100, arriving: null, since: null, beat: 0, ease: 1, joined: new Set(), ...more });
+const clock = (more: Partial<Clock> = {}): Clock => ({ clock: 100, arriving: null, since: null, beat: 0, call: "star-thru", ease: 1, joined: new Set(), ...more });
 const people = (p: Party): Who[] => [...Array.from({ length: 8 * p.sets.length }, (_, dancer) => ({ dancer })), ...p.watchers.map((_, watcher) => ({ watcher }))];
 const at = (p: Party, now: Clock, who: Who) => {
   const here = whereIs(p, now, who);
