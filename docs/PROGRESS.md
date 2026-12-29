@@ -12,7 +12,7 @@ _Last updated: 2026-12-29_
 >
 > ⏳ **Next:**
 >
-> 0. Ryan calls the ten calls on `#beat-test` three times (no music, speaker, headphones) and sends the results. Then the band and its clock go on `#squares`.
+> 0. Ryan did `#beat-test`: a phone still hears calls over the band ([`(8)`](journal/2026-12-29-8-calling-over-the-band.md)). Next, the band and its clock on `#squares`. The matching loses an Allemande Left before a Square Thru; that's for `voice-calling` to fix.
 > 1. Ryan tries Right and Left Thru, the Grand, and calling while they square up. (Tapping the checkers: "the explanations are good".) On his yes: square-one releases `grand`, re-pin here, one PR.
 > 2. California Twirl: ADR-0028 has couples who can't make the arch reshape or let go, at even odds. Ryan, 12-29: when they keep hold, their arms stretch too, so the hands stay together. Build it, with an ADR for the stretch.
 > 3. The voice driving the line of calls: the other chat has this, on its own branch `voice-calling`, built and waiting for Ryan to try it; its journal is 12-29 (3).
