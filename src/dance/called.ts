@@ -6,7 +6,7 @@
  * Everyone keeps to their own left to pass right shoulders, and their right to pass left. When a formation is too tight for the
  * people in it, everybody dancing opens out from the middle for the length of the call, just as far as they need to.
  */
-import { DANCERS, formationOf, slotOf, startOf, type CallPart, type CallStep, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+import { dance, DANCERS, formationOf, slotOf, startOf, type CallPart, type CallStep, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 import type { CharacterBodyShape } from "../services/body-shapes";
 import { armMetrics, gripHeight } from "./arm-pose";
 import { armTurn, slidingUp, turnArm } from "./arm-turn";
@@ -25,7 +25,7 @@ import { inStar, starOut } from "./in-star";
 import { closeOf, joinedIn, standingHands, type Joined } from "./joined";
 import { passingClearance } from "./passing";
 import { pullArm, pullBy, type PullBy } from "./pull-by";
-import { allStanding, halfOf, nth, onGrid, ringAngle, standing, type Spot, type SquareSet } from "./square-set";
+import { allStanding, halfOf, isThar, nth, onGrid, ringAngle, standing, tharOf, type Spot, type SquareSet } from "./square-set";
 import { bodyOf, type Vec } from "./whole-move";
 
 /** The calls there are paths and hands for: all of them, now. */
@@ -93,6 +93,8 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
     // The first hand's from a standstill; the rest go at the chart's pace.
     if (call.call === "eight-chain-thru") return i === 0 ? 3 : Math.max(b - a, 2.5);
     if (call.call === "dixie-style") return i === 0 ? 5 : 3;
+    // An Allemande into it's a little quicker than one by itself, and then by one hand after another. Out of a thar they've further to go than it's charted for.
+    if (inThar(from, call.call)) return figure === "slip" ? 4 : steps.length > 1 ? (figure === "pull-by" ? 3 : call.call === "wrong-way-thar" && i === steps.length - 1 ? 6 : i === 0 ? 6.5 : 3.5) : b - a + 1;
     if (call.call === "do-paso") return i === 0 ? 5 : 4.5;
     switch (figure) {
       case "pull-by": return call.call === "ladies-chain" ? (home ? 5 : 4) : i > 0 ? (GRANDS.has(call.call) && i === 3 ? 3 : 2) : GRANDS.has(call.call) ? 3 + outOf(from) : home ? 4 : 3;
@@ -119,7 +121,7 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       case "hinge": case "cast": case "orbit": case "couples-hinge": case "cast-couple": case "scoot": case "flip": case "fold": case "cross-run": case "recycle": case "face-in": return b - a;
       // A beat more than it's charted at, or they run: one end of the line goes to the far side of the other. From lines they go by each other out there, which takes one more.
       case "cross-fold": return b - a + (formationOf(from) === "lines-facing-out" ? 2 : 1);
-      case "dodge": case "walk-around": return b - a;
+      case "dodge": case "walk-around": case "slip": return b - a;
       case "step-in": return 3;
       case "circle": return b - a + (home ? 2 : 0);
       case "split": return 3;
@@ -848,23 +850,113 @@ function paso(s: SquareSet, from: Placements, { steps }: Danced, { start, end, a
   });
   const mate = partnerIn(nth(steps, 2), d) ?? d;
   const two = <T>(list: readonly T[]): readonly [T, T] => (him ? [nth(list, d), nth(list, mate)] : [nth(list, mate), nth(list, d)]);
-  const [t1, t2] = [nth(at, 1), nth(at, 2)];
+  const t2 = nth(at, 2);
   const last = courtesyTurn(two(met), two(end), him, beats - t2, nth(nth(s.need, d), mate) + 0.05);
+  return { walk: chained([{ at: 0, walk: () => nth(start, d) }, { at: CHANGES, walk: nth(turns, 0) }, { at: nth(at, 1), walk: nth(turns, 1) }, { at: t2, walk: (b, open, aside) => last(b - t2, open, aside) }], beats) };
+}
+/** When a couple turning into a thar starts in to the star, and by when they're out of it going the other way, as parts of the turn. */
+const [IN_LATE, OUT_BY] = [0.5, 0.6];
+/** Calls that go to a thar, or from one. */
+const THARRED: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["allemande-thar", "wrong-way-thar", "slip-the-clutch", "shoot-the-star", "shoot-the-star-full-around"]);
+const inThar = (from: Placements, call: SquareCall["call"]): boolean => THARRED.has(call) || isThar(formationOf(from));
+/** The Allemande Left some of them start with, danced as it is by itself, and how many times as fast. */
+function allemandeIn(s: SquareSet, from: Placements, { steps }: Danced, at: readonly number[]): { readonly by: Called; readonly times: number } | null {
+  const danced = steps.length > 1 && !(steps.length === 2 && steps[0]?.figure === "pull-by") ? dance(from, { call: "allemande-left", who: "all" }) : null;
+  if (danced === null) return null;
+  const by = called(s, from, danced);
+  return { by, times: by.beats / nth(at, 1) };
+}
+/**
+ * To a thar and out of one: along the ring from hand to hand, and round whoever they have by the arm, with the two of them coming in to the star or
+ * going out to the ring as they turn. A Slip the Clutch is two circles going opposite ways.
+ */
+function thars(s: SquareSet, from: Placements, danced: Danced, { start, end, at, beats }: Stops, d: number): Way {
+  const { steps, call: { call }, after } = danced;
+  const boy = d % 2 === 0;
+  /** Where the middle of a thar's arm is, from the middle of the set. */
+  const armAt = (set: Placements) => { const { inner, across } = tharOf(s, set, d); return inner + across / 2; };
+  const angleOf = (p: { x: number; z: number }) => Math.atan2(p.x, p.z);
+  const spread = (b: number, open: number) => 1 + open * ease(b / 1.2) * ease((beats - b) / 1.2);
+  const n = steps.length - 1;
+  const step = nth(steps, n);
+  const [a, b1] = [nth(at, n), nth(at, n + 1)];
+  if (step.figure === "slip") {
+    const [r0, r1, a0] = [Math.hypot(nth(start, d).x, nth(start, d).z), Math.hypot(nth(end, d).x, nth(end, d).z), angleOf(nth(start, d))];
+    const by = turn(a0, angleOf(nth(end, d)));
+    const mates = DANCERS.map((_, k) => k).filter((k) => k % 2 !== d % 2);
+    // As much further out as it takes to go by the others.
+    const wide = boy ? 0 : Math.max(0, ...mates.map((k) => nth(nth(s.need, d), k) + 0.05 - tharOf(s, from, d).across));
+    return { walk: (beat, open) => {
+      const u = ease(beat / beats);
+      const angle = a0 + by * u;
+      const r = (mix(r0, r1, u) + wide * ease(beat) * ease(beats - beat)) * (boy ? 1 : spread(beat, open));
+      return { x: r * Math.sin(angle), z: r * Math.cos(angle), yaw: nth(start, d).yaw + by * u };
+    } };
+  }
+  const mate = partnerIn(step, d) ?? d;
+  const way = step.hand === "left" ? 1 : -1;
+  const into = isThar(danced.formation);
+  const half = closeOf(s, d, mate) / 2;
+  const mean = (spots: readonly Spot[]) => angleOf({ x: nth(spots, d).x + nth(spots, mate).x, z: nth(spots, d).z + nth(spots, mate).z });
+  // Into an Allemande Thar it's from hand to hand, and half round. Otherwise they come together or part along the ring, and that's a quarter of the way round on the same curve, facing one way.
+  const passing = call === "allemande-thar";
+  const quarter = passing ? 0 : Math.PI / 2;
+  const round = passing || (!into && call !== "shoot-the-star-full-around") ? Math.PI : 2 * Math.PI;
+  const whole = quarter + round;
+  const [hub, moves] = into ? [mean(end), 0] : [mean(start), turn(mean(start), mean(end))];
+  // He's in the star at the end of it, or the beginning; and passing, he comes to it from outside.
+  const begins = (boy ? Math.PI : 0) - (into ? way * whole : 0);
+  const [near0, far0] = [half, s.ring * Math.sin(Math.PI / 8)];
+  const [onRing, onArm] = [passing ? s.ring : s.ring * Math.cos(Math.PI / 8), armAt(into ? after : from)];
+  const around = (beat: number, open: number): Spot => {
+    const t = Math.min(1, Math.max(0, (beat - a) / (b1 - a)));
+    const went = whole * (passing ? (3 * t - t ** 3) / 2 : mix(t, ease(t), 0.7));
+    // How much of the coming together is done, or of the parting.
+    const joined = quarter === 0 ? 1 : ease(into ? went / quarter : (whole - went) / quarter);
+    // In to the star only once he's the one nearest it, and out of it before she is.
+    const r = mix(onRing, onArm, into ? ease((t - IN_LATE) / (1 - IN_LATE)) : 1 - ease(t / OUT_BY)) * spread(beat, open);
+    const at = hub + moves * (into ? 0 : 1 - joined);
+    const angle = at + begins + way * went;
+    const faced = into ? Math.max(quarter, went) : Math.min(round, went);
+    const off = mix(far0, near0, joined);
+    // Along the ring where they are, and not where the middle of the two of them is.
+    const along = quarter === 0 ? 0 : (1 - joined) * turn(into ? hub : hub + moves, angleOf(nth(into ? start : end, d)));
+    return { x: r * Math.sin(at) + off * Math.sin(angle), z: r * Math.cos(at) + off * Math.cos(angle), yaw: at + begins + way * faced + (way * Math.PI) / 2 + along };
+  };
+  const parts: Part[] = [{ at: 0, walk: () => nth(start, d) }];
+  const allemande = allemandeIn(s, from, danced, at);
+  if (allemande !== null) parts[0] = { at: 0, walk: (beat) => allemande.by.spot(d, Math.min(allemande.by.beats, beat * allemande.times)) };
+  const pull = steps.findIndex(({ figure }) => figure === "pull-by");
+  if (pull >= 0) {
+    // On round the ring, past their partners on that side of it, to be on the other for the next.
+    const slot = slotOf((pull === 0 ? from : nth(steps, pull - 1).after)[nth(DANCERS, d)]) ?? 0;
+    const p0 = nth(at, pull);
+    const by = partnerIn(nth(steps, pull), d) ?? d;
+    const side = Math.max(passingClearance(nth(s.shapes, d), nth(s.shapes, by)), nth(nth(s.need, d), by) + 0.05) / 2;
+    parts.push({ at: p0 + 0.5, walk: (beat, open) => {
+      const x = 1.5 * Math.max(0, (beat - p0) / (a - p0 + 0.4));
+      const angle = ringAngle(slot + (boy ? x : -x));
+      const r = s.ring * spread(beat, open) - (boy ? 1 : -1) * side * Math.sin(Math.PI * x);
+      return { x: r * Math.sin(angle), z: r * Math.cos(angle), yaw: angle + ((boy ? 1 : -1) * Math.PI) / 2 };
+    } });
+  }
+  parts.push({ at: a + (pull >= 0 ? 0.3 : 0), walk: around });
+  return { walk: chained(allemande === null && pull < 0 ? parts.slice(1) : parts, beats) };
+}
+interface Part { readonly at: number; readonly walk: Walk }
+/** One thing after another, going from being in the one to being in the next over {@link CHANGES} either side of when it begins. */
+function chained(parts: readonly Part[], beats: number): Walk {
   // Each is a whole number of turns off the one before it, and which number is settled halfway through the change, so that nobody spins round to it.
-  const wholes = (p: Spot, q: Spot) => near(q.yaw, p.yaw) - q.yaw;
-  const [one, other, courtesy] = [(b: number, open: number) => nth(turns, 0)(b, open), (b: number, open: number) => nth(turns, 1)(b, open), (b: number, open: number, aside: number) => last(b - t2, open, aside)];
-  const by0 = wholes(one(0.8, 0), nth(start, d));
-  const by1 = wholes(one(t1, 0), other(t1, 0));
-  const by2 = by1 + wholes(other(t2, 0), courtesy(t2, 0, 0));
-  const plus = (p: Spot, by: number): Spot => ({ ...p, yaw: p.yaw + by });
-  return {
-    walk: (beat, open, aside) => {
-      const b = Math.min(beats, Math.max(0, beat));
-      const first = between(plus(nth(start, d), by0), one(b, open), ease(b / 1.6));
-      if (b < t1 - CHANGES) return first;
-      const then = between(first, plus(other(b, open), by1), ease((b - t1 + CHANGES) / (2 * CHANGES)));
-      return b < t2 - CHANGES ? then : between(then, plus(courtesy(b, open, aside), by2), ease((b - t2 + CHANGES) / (2 * CHANGES)));
-    },
+  const turns = [0];
+  for (let i = 1; i < parts.length; i++) { const { at, walk } = nth(parts, i); const [p, q] = [nth(parts, i - 1).walk(at, 0, 0).yaw + nth(turns, i - 1), walk(at, 0, 0).yaw]; turns.push(near(q, p) - q); }
+  return (beat, open, aside) => {
+    const b = Math.min(beats, Math.max(0, beat));
+    return parts.reduce<Spot>((now, { at, walk }, i) => {
+      if (i > 0 && b < at - CHANGES) return now;
+      const mine = walk(b, open, aside);
+      const next = { ...mine, yaw: mine.yaw + nth(turns, i) };
+      return i === 0 ? next : between(now, next, ease((b - at + CHANGES) / (2 * CHANGES)));
+    }, nth(parts, 0).walk(b, open, aside));
   };
 }
 /** A Dixie Style's times and distances: found by trying them on dancers of all sizes. */
@@ -1122,7 +1214,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   const uses: Use[][] = all.map(() => []);
   const stars: Star[] = [];
   const pulls: { who: readonly [number, number]; pull: PullBy }[] = [];
-  const ways: Way[] = step.figure === "promenade-out" || step.figure === "star-promenade" || step.figure === "file" ? [...roundTogether(s, from, danced, stops)] : step.figure === "up-and-back" ? [...upAndBack(s, from, danced, stops)] : all.map((d) => (TAG_CALLS.has(danced.call.call) ? tagged(s, danced, stops, d) : step.figure === "grand-square" ? grandSquare(s, danced, stops, d) : step.figure === "sashay" ? sashayed(s, danced, stops, d) : step.figure === "ring" ? ringed(s, danced, stops, d) : danced.call.call === "do-paso" ? paso(s, from, danced, stops, d) : danced.call.call === "dixie-style" ? dixie(s, danced, stops, d) : step.figure === "balance" ? rocked(nth(start, d), beats) : byTwos(danced) ? twos(s, danced, stops, d, from) : danced.call.call === "double-pass-thru" ? files(s, stops, d) : (GRANDS.has(danced.call.call) ? grand : straight)(s, from, danced, stops, d)));
+  const ways: Way[] = step.figure === "promenade-out" || step.figure === "star-promenade" || step.figure === "file" ? [...roundTogether(s, from, danced, stops)] : step.figure === "up-and-back" ? [...upAndBack(s, from, danced, stops)] : all.map((d) => (inThar(from, danced.call.call) ? thars(s, from, danced, stops, d) : TAG_CALLS.has(danced.call.call) ? tagged(s, danced, stops, d) : step.figure === "grand-square" ? grandSquare(s, danced, stops, d) : step.figure === "sashay" ? sashayed(s, danced, stops, d) : step.figure === "ring" ? ringed(s, danced, stops, d) : danced.call.call === "do-paso" ? paso(s, from, danced, stops, d) : danced.call.call === "dixie-style" ? dixie(s, danced, stops, d) : step.figure === "balance" ? rocked(nth(start, d), beats) : byTwos(danced) ? twos(s, danced, stops, d, from) : danced.call.call === "double-pass-thru" ? files(s, stops, d) : (GRANDS.has(danced.call.call) ? grand : straight)(s, from, danced, stops, d)));
   const give = (a: number, b: number, [ua, ub]: readonly [readonly Use[], readonly Use[]]) => { uses[a]?.push(...ua); uses[b]?.push(...ub); };
   const pathOf = (a: number, b: number, of: (beau: boolean) => Walk) => { ways[a] = { walk: of(true) }; ways[b] = { walk: of(false) }; };
   /** The hands they have before it, and the ones they have after: the call's own carry on from the one and into the other. */
@@ -1131,6 +1223,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   for (const [a, b] of couples) {
     const [sa, sb] = [nth(s.shapes, a), nth(s.shapes, b)];
     const [from0, to0] = [[nth(start, a), nth(start, b)], [nth(end, a), nth(end, b)]] as const;
+    if (inThar(from, danced.call.call)) continue;
     if (danced.call.call === "alamo-style") {
       const lefts = ({ pair, sides }: Joined) => pair[0] === Math.min(a, b) && pair[1] === Math.max(a, b) && sides[0] === 0 && sides[1] === 0;
       const had = [...before].some(lefts);
@@ -1323,6 +1416,30 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   // A star's hands are dealt with where the star is, below.
   const [held, kept] = [new Set(before), new Set(after)];
   if (step.figure === "hand-star") for (const j of [...before, ...after]) if (j.sides[0] === 0 && j.sides[1] === 0) { if (step.hand === "left") before.delete(j); after.delete(j); }
+  if (inThar(from, danced.call.call)) {
+    const allemande = allemandeIn(s, from, danced, at);
+    if (allemande !== null) {
+      const { by, times } = allemande;
+      by.uses.forEach((mine, d) => { uses[d]?.push(...mine.filter((u) => u.from < by.beats).map((u) => ({ side: u.side, from: u.from / times, to: u.to / times, dials: (b: number, k: number) => u.dials(b * times, k) }))); });
+      before.clear();
+    }
+    const find = (set: Set<Joined>, a: number, b: number) => { const j = [...set].find(({ pair }) => pair[0] === Math.min(a, b) && pair[1] === Math.max(a, b)); if (j) set.delete(j); return j; };
+    const last = nth(steps, steps.length - 1);
+    const side = last.hand === "left" ? 0 : 1;
+    if (last.figure === "arm-turn") for (const [k, l] of last.pairs) {
+      const [a, b] = [DANCERS.indexOf(k), DANCERS.indexOf(l)].sort((x, y) => x - y) as [number, number] /* cast: a pair has two (ADR-0071) */;
+      const [had, keep] = [allemande === null ? find(before, a, b) : undefined, find(after, a, b)];
+      hold(a, b, [side, side], true, had ? -Infinity : nth(at, steps.length - 1) + 0.7, keep ? Infinity : beats - 1.8, had?.grip ?? keep?.grip);
+    }
+    // The star's hands stay in it for a Slip the Clutch.
+    if (last.figure === "slip") for (const j of [...before]) {
+      const kept = [...after].find(({ pair }) => pair[0] === j.pair[0] && pair[1] === j.pair[1]);
+      if (kept === undefined) continue;
+      before.delete(j);
+      after.delete(kept);
+      hold(j.pair[0], j.pair[1], j.sides, true, -Infinity, Infinity, j.grip);
+    }
+  }
   // The rest they let go of as it starts, or take as it ends.
   // A Grand's first hand from a wave is the one they have, until they're round and stepping by.
   for (const { pair: [a, b], sides, up, grip } of before) {
@@ -1460,6 +1577,7 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   "arm-turn": "Arm Turn", "ladies-in-men-sashay": "Ladies In, Men Sashay", "dosado-to-a-wave": "Dosado to a Wave",
   "walk-and-dodge": "Walk and Dodge", "turn-thru": "Turn Thru", "left-turn-thru": "Left Turn Thru", "eight-chain-thru": "Eight Chain Thru", "spin-chain-thru": "Spin Chain Thru", "dixie-style": "Dixie Style to a Wave",
   "do-paso": "Do Paso", "walk-around-the-corner": "Walk Around the Corner", "see-saw": "See Saw",
+  "allemande-thar": "Allemande Thar", "wrong-way-thar": "Wrong Way Thar", "slip-the-clutch": "Slip the Clutch", "shoot-the-star": "Shoot the Star", "shoot-the-star-full-around": "Shoot the Star, Full Around",
 };
 /** What there's a left-handed one of, with "Left" in front. */
 export const LEFTS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["ocean-wave", "touch-a-quarter", "dosado"]);

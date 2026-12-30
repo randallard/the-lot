@@ -52,7 +52,7 @@ describe("the log", () => {
   });
   it("keeps what became of everything said", () => {
     let s = say(first, "star through through", dancing(1, 0), 1000);
-    s = say(s, "slip the clutch", dancing(1, 0), 3000);
+    s = say(s, "backtrack", dancing(1, 0), 3000);
     s = say(s, "good evening", dancing(1, 0), 5000);
     s = say(s, "touch order", dancing(1, 0), 7000);
     expect(kinds(s)[0]).toBe("taken");

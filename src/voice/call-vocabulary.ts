@@ -118,11 +118,11 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("scoot-back", "scoot back", "mainstream", ["scootback"]),
   c("recycle", "recycle", "mainstream"),
   // Mainstream family members said in their own words (2026-10-30)
-  c("allemande-thar", "allemande thar", "mainstream", ["allemande tar"]),
-  c("wrong-way-thar", "wrong way thar", "mainstream"),
-  c("slip-the-clutch", "slip the clutch", "mainstream"),
-  c("shoot-the-star", "shoot the star", "mainstream"),
-  c("shoot-the-star-full-around", "shoot the star full around", "mainstream"),
+  c("allemande-thar", "allemande thar", "mainstream", ["allemande tar", "allemande thar star", "allemande star", "allemande left to an allemande thar", "allemande left to a thar", "allemande left in an allemande thar", "go forward two to a thar", "alaman thar"]),
+  c("wrong-way-thar", "wrong way thar", "mainstream", ["wrong way tar", "allemande left to a wrong way thar", "wrong way thar star"]),
+  c("slip-the-clutch", "slip the clutch", "mainstream", ["slip that clutch"]),
+  c("shoot-the-star", "shoot the star", "mainstream", ["shoot that star"]),
+  c("shoot-the-star-full-around", "shoot the star full around", "mainstream", ["shoot that star full around", "shoot the star go full around", "shoot the star all the way around"]),
   c("quarter-tag", "quarter tag", "mainstream", ["1/4 tag"]),
   c("three-quarter-tag", "three quarter tag", "mainstream", ["3/4 tag"]),
   // In CALLERLAB's 2026 Mainstream, and on none of the older charts (2026-12-29)

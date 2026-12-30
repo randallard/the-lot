@@ -26,6 +26,14 @@ describe("the checkers, explained", () => {
     expect(explained(SQUARED_SET, 0)[3]?.means.some((x) => x.startsWith("All8"))).toBe(false);
   });
 
+  it("has words for a thar, and who each boy has by the arm in it", () => {
+    for (const [call, name] of [["allemande-thar", "Allemande thar"], ["wrong-way-thar", "Wrong way thar"]] as const) {
+      const [formation, arrangement, , who] = explained(need(dance(SQUARED_SET, { call, who: "all" })).after, 1);
+      expect([formation?.now, arrangement?.now]).toEqual([name, "Girls outside, boys inside"]);
+      expect(who?.means.join(" ")).toContain("the girl he has by the arm");
+    }
+  });
+
   it("counts in words", () => {
     expect([null, 0, 1, 3].map((n) => explained(SQUARED_SET, n)[4]?.now)).toEqual(["A long way", "Call it now", "1 call", "3 calls"]);
   });
