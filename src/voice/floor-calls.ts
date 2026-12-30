@@ -49,7 +49,7 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "courtesy-turn", "ladies-chain", "chain-down-the-line", "flutterwheel", "reverse-flutterwheel", "sweep-a-quarter", "wheel-around", "reverse-wheel-around", "first-couple-go-left",
   "circle-to-a-line", "cloverleaf", "separate", "split-two",
   "single-hinge", "couples-hinge", "scoot-back", "recycle", "spin-the-top", "cast-off-three-quarters", "fold", "cross-fold", "cross-run", "centers-in",
-  "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave", "circle-left", "circle-right", "alamo-style", "balance", "right-hand-star", "left-hand-star", "forward-and-back", "wrong-way-promenade", "star-promenade", "single-file-promenade",
+  "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave", "circle-left", "circle-right", "alamo-style", "balance", "right-hand-star", "left-hand-star", "forward-and-back", "wrong-way-promenade", "star-promenade", "single-file-promenade", "grand-square", "weave-the-ring", "wrong-way-grand", "swing",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -135,6 +135,8 @@ export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | nul
   const same = offers.filter(({ call }) => call.call === heard.id && (!(call.call.endsWith("square-thru") || call.call === "separate" || byQuarters(call.call)) || (call.count ?? 4) === count)
     && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")) && (call.call !== "tag-the-line" || call.face === heard.face));
   if (heard.who !== null) return same.find(({ call }) => call.who === heard.who) ?? null;
+  // It's the sides who face, if nobody says.
+  if (heard.id === "grand-square") return same.find(({ call }) => call.who === "sides") ?? null;
   return same.find(({ call }) => call.who === "all") ?? same.find(({ call }) => call.who === turn) ?? (same.length === 1 ? same[0] ?? null : null);
 }
 

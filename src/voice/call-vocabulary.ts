@@ -53,7 +53,7 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("bend-the-line", "bend the line", "basic", ["in the line"]),
   c("circulate", "circulate", "basic", ["all eight circulate", "couples circulate", "boys circulate", "girls circulate"]),
   c("right-and-left-thru", "right and left thru", "basic", ["right and left true", "right thru", "right now thru"], true),
-  c("grand-square", "grand square", "basic"),
+  c("grand-square", "grand square", "basic", ["face grand square"]),
   c("star-thru", "star thru", "basic", ["star true", "start through", "start thru"], true),
   c("double-pass-thru", "double pass thru", "basic"),
   c("first-couple-go-left", "first couple go left", "basic", ["first couple left", "first couple go right", "first couple right"]),
