@@ -5769,3 +5769,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   [`journal/2026-12-29-39-circles-in-the-review.md`](journal/2026-12-29-39-circles-in-the-review.md).
 - **2026-12-29** — `#squares`: one circle button each way, which asks how far. See
   [`journal/2026-12-29-41-one-button-each-way.md`](journal/2026-12-29-41-one-button-each-way.md).
+- **2026-12-29** — `#squares`: facing lines fall back three steps while they wait, and come up for a call. See
+  [`journal/2026-12-29-43-up-to-the-middle.md`](journal/2026-12-29-43-up-to-the-middle.md).
