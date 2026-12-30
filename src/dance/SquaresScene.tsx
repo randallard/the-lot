@@ -478,8 +478,8 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
       Object.assign(night, { stand: call.after, last: call, call: null, beat: 0, rest: 0, apart: neededFor(night.stand, call), in: drawn.left, chain: [...night.chain, call.call] });
       if (isHome(call.after) && drawn.left === null) homeAgain();
       join();
-      // Out of a Right and Left Grand they promenade home without being told.
-      if (call.call.call === "right-and-left-grand" && night.line.length === 0) {
+      // Out of a Right and Left Grand, or one with no hands, they promenade home without being told.
+      if ((call.call.call === "right-and-left-grand" || call.call.call === "weave-the-ring") && night.line.length === 0) {
         const promenade = dance(call.after, { call: "promenade", who: "all" });
         if (promenade !== null && isHome(promenade.after)) night.line = [promenade];
       }

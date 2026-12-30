@@ -18,7 +18,7 @@ const partsOf = (step: Danced["steps"][number]): readonly CallPart[] => [step, .
 export function endingOf(calls: readonly SquareCall[]): Ending {
   const last = calls.slice(-3).map((c) => c.call);
   if (last.includes("allemande-left")) return "allemande";
-  return last.includes("right-and-left-grand") ? "grand" : "straight";
+  return last.includes("right-and-left-grand") || last.includes("weave-the-ring") ? "grand" : "straight";
 }
 const ENDING: Readonly<Record<Ending, string>> = { allemande: "with an Allemande Left", grand: "with a Right and Left Grand and no Allemande", straight: "straight home, with no Allemande or Grand" };
 
