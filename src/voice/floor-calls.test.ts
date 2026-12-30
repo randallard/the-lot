@@ -152,6 +152,14 @@ describe("hearForFloor", () => {
       ["allemande left weave the ring", ["Allemande Left", "Weave the Ring"]], ["allemande left allemande right wrong way grand", ["Allemande Left", "Allemande Right", "Wrong Way Grand"]], ["heads square thru four swing thru", ["Heads Square Thru 4", "Swing Thru"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
+  it("hears a turn by the arm, by which hand and how far, and who's in for a sashay", () => {
+    for (const [said, calls] of [
+      ["heads square thru four step to a wave turn by the right halfway", ["Heads Square Thru 4", "Step to a Wave", "Turn by the Right Halfway"]], ["heads square thru four step to a wave arm turn three quarters", ["Heads Square Thru 4", "Step to a Wave", "Turn by the Right Three Quarters"]],
+      ["heads square thru four step to a wave centers turn by the left", ["Heads Square Thru 4", "Step to a Wave", "Centers Turn by the Left"]], // Only the centers have left hands there.
+      ["heads square thru four step to a wave turn by the left", ["Heads Square Thru 4", "Step to a Wave", "Centers Turn by the Left"]],
+      ["circle left ladies in men sashay", ["Circle Left", "Ladies In, Men Sashay"]], ["circle right men in ladies sashay", ["Circle Right", "Men In, Ladies Sashay"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("tells an Allemande Right from an Allemande Left, and hears a Single Circle to a Wave", () => {
     const circle = after("heads square thru four allemande left");
     expect(names(take("allemande right allemande left", circle).taken)).toEqual(["Allemande Right", "Allemande Left"]);
