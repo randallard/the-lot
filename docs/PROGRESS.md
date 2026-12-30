@@ -5791,3 +5791,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-71-six-older-calls.md`](journal/2026-12-30-71-six-older-calls.md).
 - **2026-12-30** — `#squares`, on branch `lessons`: one button for an Eight Chain Thru, which asks how many hands.
   See [`journal/2026-12-30-73-how-many-hands.md`](journal/2026-12-30-73-how-many-hands.md).
+- **2026-12-30** — the debug console is off `#music` too, where its gear covered the Next button.
+  See [`journal/2026-12-30-72-no-gear-on-the-music-page.md`](journal/2026-12-30-72-no-gear-on-the-music-page.md).
