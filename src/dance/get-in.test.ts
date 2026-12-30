@@ -51,6 +51,29 @@ it("stays in after a call that would have them back out, and takes the two beats
   const star = drawnFrom(box.after, then("star-thru"), one.left);
   expect(beatsOf(star.from, star.danced)).toBeLessThan(beatsOf(box.after, then("star-thru")));
 });
+it("keeps the boys in their star, and goes straight on to a Star Promenade with their hands in", () => {
+  const star = offersFrom(SQUARED_SET).find((d) => d.call.call === "left-hand-star" && d.call.who === "boys" && d.call.count === 4);
+  const on = star && offersFrom(star.after).find((d) => d.call.call === "star-promenade");
+  if (star === undefined || on === undefined) throw new Error("no star");
+  const one = drawnFrom(SQUARED_SET, star, null);
+  expect([one.left, beatsOf(one.from, one.danced)]).toEqual(["boys", beatsOf(SQUARED_SET, star) - 1]);
+  expect(goesOn("boys", on)).toBe(true);
+  // Anything else, and they back out first.
+  expect(offersFrom(star.after).filter((d) => goesOn("boys", d)).map((d) => d.call.call).filter((c) => c !== "left-hand-star")).toEqual(["star-promenade"]);
+  const two = drawnFrom(star.after, on, "boys");
+  expect([two.from, two.left]).toEqual([one.danced.after, null]);
+  for (const s of lots) {
+    const [a, b] = [called(s, one.from, one.danced), called(s, two.from, two.danced)];
+    for (const i of [0, 2, 4, 6]) {
+      const [p, q] = [a.spot(i, a.beats), b.spot(i, 0)];
+      expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeLessThan(0.01);
+      // Near the middle from when they've got there till they turn in at home, with a hand in all the while.
+      for (let beat = 0; beat < b.beats - 3; beat += 0.25) { const at = b.spot(i, beat); expect(Math.hypot(at.x, at.z)).toBeLessThan(1.6); }
+      expect(a.uses[i]?.some((u) => u.side === 0 && u.to === Infinity)).toBe(true);
+      expect(b.uses[i]?.some((u) => u.side === 0 && u.from === -Infinity)).toBe(true);
+    }
+  }
+});
 it("backs out to their own spots", () => {
   const { from, danced } = outTo(SQUARED_SET, "heads");
   expect(from).toBe(movedIn(SQUARED_SET, "heads"));
@@ -58,6 +81,9 @@ it("backs out to their own spots", () => {
   expect(w.starts).toBeLessThan(0.01);
   expect(w.ends).toBeLessThan(0.01);
   expect(w.step).toBeLessThan(0.3);
+  const out = outTo(SQUARED_SET, "boys");
+  const boys = worst(out.from, out.danced, 1);
+  expect([boys.starts < 0.01, boys.ends < 0.01, boys.step < 0.3, boys.short < 0.06]).toEqual([true, true, true, true]);
 });
 it("stays in from a circle too, as from the square it would make", () => {
   expect(circles).toHaveLength(8);

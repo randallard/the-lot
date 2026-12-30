@@ -6,8 +6,10 @@
  */
 import { DANCERS, formationOf, type CallStep, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 import { beatsOf, callName, saying } from "./called";
+import { starIn } from "./in-star";
 
-export type In = "heads" | "sides";
+/** The boys only in a star of theirs, by the left (`in-star.ts`). */
+export type In = "heads" | "sides" | "boys";
 const SQUARES: ReadonlySet<string> = new Set(["squared-set", "inverted-square", "out-facing-square"]);
 /** Calls that start from their own spots: round the outside, and a Lead, which two big couples nose to nose haven't the room to turn in. */
 const FROM_OUT: ReadonlySet<string> = new Set(["separate", "cloverleaf", "promenade", "wrong-way-promenade", "lead-right", "lead-left", "forward-and-back"]);
@@ -17,10 +19,12 @@ const inner = new WeakMap<Placements, Partial<Record<In, Placements>>>();
 export function movedIn(at: Placements, who: In): Placements {
   const mine = inner.get(at) ?? {};
   inner.set(at, mine);
+  if (who === "boys") return mine[who] ??= starIn(at);
   const up = (v: number) => (Math.abs(v) === 3 ? Math.sign(v) : v);
   return mine[who] ??= Object.fromEntries(DANCERS.map((k) => [k, who === "heads" ? { ...at[k], y: up(at[k].y) } : { ...at[k], x: up(at[k].x) }])) as unknown as Placements /* cast: every dancer's there (ADR-0071) */;
 }
-const byWhom = ({ call: { who } }: Danced): In | null => (who === "heads" || who === "sides" ? who : null);
+const isStar = ({ call: { call, who } }: Danced): boolean => call === "left-hand-star" && who === "boys";
+const byWhom = (d: Danced): In | null => (d.call.who === "heads" || d.call.who === "sides" ? d.call.who : isStar(d) || d.call.call === "star-promenade" ? "boys" : null);
 const backsOut = ({ steps }: Danced): boolean => steps.length > 1 && steps.at(-1)?.figure === "back-out";
 /** Whether they can go straight on into this, from the middle. */
 export const goesOn = (now: In, next: Danced): boolean => byWhom(next) === now && !FROM_OUT.has(next.call.call);
@@ -35,10 +39,10 @@ export function drawnFrom(stand: Placements, danced: Danced, now: In | null): Dr
   const known = mine.get(now);
   if (known !== undefined) return known;
   const who = byWhom(danced);
-  const left = who !== null && SQUARES.has(danced.formation) && (now !== null || backsOut(danced)) ? who : null;
+  const left = who !== null && SQUARES.has(danced.formation) && (isStar(danced) || (who !== "boys" && (now !== null || backsOut(danced)))) ? who : null;
   const steps = backsOut(danced) ? danced.steps.slice(0, -1) : danced.steps;
   // From the middle, anything done on the spot is done there.
-  const there = (step: CallStep, i: number): CallStep => (now === null || (left === null && i === steps.length - 1) ? step : { ...step, after: movedIn(step.after, now) });
+  const there = (step: CallStep, i: number): CallStep => (isStar(danced) ? { ...step, after: movedIn(step.after, "boys") } : now === null || (left === null && i === steps.length - 1) ? step : { ...step, after: movedIn(step.after, now) });
   const made: Drawn = left === null && now === null ? { from: stand, danced, left }
     : { from: now === null ? stand : movedIn(stand, now), danced: { ...danced, steps: steps.map(there), after: left === null ? danced.after : movedIn(danced.after, left) }, left };
   mine.set(now, made);
