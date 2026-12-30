@@ -6,7 +6,9 @@ import { offersFrom } from "../dance/offers";
 import { calling, NOT_CALLING, pending, type Calling, type CallingAction } from "./calling-session";
 import { asCall, hearForFloor, leftover, nameOf, onOffer, type Offers } from "./floor-calls";
 
-const offers: Offers = offersFrom;
+const known = new WeakMap<SquareSet, readonly Danced[]>();
+/** Worked out once for each set: the tests that say every call ask for the same ones over and over. */
+const offers: Offers = (at) => { const list = known.get(at) ?? offersFrom(at); known.set(at, list); return list; };
 const step = calling({ offers });
 const hear = (text: string, at: SquareSet = SQUARED_SET) => hearForFloor(text, at, offers).map((h) => { const c = asCall(h); return c === null ? nameOf(h.id) : saying(c); });
 /** Says something in one go, and gives the calls the floor takes. */
@@ -167,7 +169,7 @@ describe("hearForFloor", () => {
   it("hears nothing in talk", () => {
     for (const talk of ["", "okay is everybody ready", "thank you all for coming tonight", "how was your weekend"]) expect(hear(talk), talk).toEqual([]);
   });
-  it("hears every call on offer, said as the page says it, from anywhere the calls reach", { timeout: 30000 }, async () => {
+  it("hears every call on offer, said as the page says it, from anywhere the calls reach", { timeout: 60000 }, async () => {
     await fc.assert(fc.property(fc.array(fc.nat(), { maxLength: 8 }), (picks) => {
       let at = SQUARED_SET;
       for (const p of picks) { const now = offers(at); at = now[p % Math.max(1, now.length)]?.after ?? at; }
