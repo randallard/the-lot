@@ -981,14 +981,15 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   }
 
   // Opened out just as far as it takes, and as near as it gets when nothing's quite enough.
-  const checks = Array.from({ length: Math.ceil(beats * 6) + 1 }, (_, i) => i / 6);
+  const often = (times: number) => Array.from({ length: Math.ceil(beats * times) + 1 }, (_, i) => i / times);
+  const [checks, closely] = [often(6), often(20)];
   const own = (i: number, j: number) => stars.some(({ pair }) => pair.includes(i) && pair.includes(j));
   const away = (p: Spot, q: Spot) => Math.hypot(p.x - q.x, p.z - q.z);
   // Nobody has to be further apart than they stand before the call and after it.
   const room = all.map((i) => all.map((j) => (own(i, j) ? 0 : Math.min(nth(nth(s.need, i), j) + 0.03, away(nth(start, i), nth(start, j)) - 1e-6, away(nth(end, i), nth(end, j)) - 1e-6))));
-  const shortBy = (open: number, aside: number, stop: number) => {
+  const shortBy = (open: number, aside: number, stop: number, when = checks) => {
     let worst = 0;
-    for (const beat of checks) {
+    for (const beat of when) {
       const now = ways.map((w) => w.walk(beat, open, aside));
       for (const i of all) for (let j = i + 1; j < 8; j++) worst = Math.max(worst, nth(nth(room, i), j) - away(nth(now, i), nth(now, j)));
       if (worst >= stop) break;
@@ -1000,6 +1001,11 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   // A Ladies Chain is as tight as any call there is: the last two centimeters would take half the floor.
   const enough = danced.call.call === "ladies-chain" ? 0.055 : 0;
   for (const all8 of [false, true]) for (let by = 0.05; short > enough && by <= 1.0001; by += 0.05) { const now = shortBy(by, all8 ? by : 0, short); if (now < short) [open, aside, short] = [by, all8 ? by : 0, now]; }
+  // Two going by each other quickly can be too near between one look and the next, so it's looked at closely before it's settled.
+  if (short <= enough) for (let by = open + 0.05; by <= 1.0001; by += 0.05) {
+    if (shortBy(open, aside, enough + 0.01, closely) <= enough + 0.01) break;
+    if (shortBy(by, aside === 0 ? 0 : by, enough + 1e-9) <= enough) [open, aside] = [by, aside === 0 ? 0 : by];
+  }
   const spot = (d: number, beat: number) => nth(ways, d).walk(beat, open, aside);
 
   const hold = (a: number, b: number, sides: readonly [0 | 1, 0 | 1], up: boolean, join: number, release: number, grip?: Joined["grip"], lift = UP) => {
@@ -1234,7 +1240,7 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
 };
 const QUARTERS = ["", " a Quarter", " Halfway", " Three Quarters", ""] as const;
 const FACE = { in: "Face In", out: "Face Out", left: "Face Left", right: "Face Right" } as const;
-export const callName = ({ call, who, count, way, into, face }: SquareCall): string => (call === "promenade" || call === "wrong-way-promenade") && who !== "all" ? `${call === "promenade" ? "Promenade" : NAMES[call]}${nth(QUARTERS, count ?? 4)}` : call === "tag-the-line" && face !== undefined ? `${NAMES[call]}, ${FACE[face]}` : call === "separate" ? `Separate, Around ${String(count ?? 1)} to ${into === undefined ? "a Line" : "the Middle"}`
+export const callName = ({ call, who, count, way, into, face, with: whom }: SquareCall): string => call === "swing" && whom !== undefined ? `Swing Your ${whom === "corner" ? "Corner" : "Partner"}` : (call === "promenade" || call === "wrong-way-promenade") && who !== "all" ? `${call === "promenade" ? "Promenade" : NAMES[call]}${nth(QUARTERS, count ?? 4)}` : call === "tag-the-line" && face !== undefined ? `${NAMES[call]}, ${FACE[face]}` : call === "separate" ? `Separate, Around ${String(count ?? 1)} to ${into === undefined ? "a Line" : "the Middle"}`
   : call === "first-couple-go-left" ? (way === "right" ? "First Couple Go Right, Next Go Left" : "First Couple Go Left, Next Go Right") : `${NAMES[call]}${call === "square-thru" || call === "left-square-thru" ? ` ${String(count ?? 4)}` : call === "circle-left" || call === "circle-right" || call === "right-hand-star" || call === "left-hand-star" ? nth(QUARTERS, count ?? 4) : ""}`;
 /** A call as the caller says it. */
 /** In a line the outsides are the ends. */

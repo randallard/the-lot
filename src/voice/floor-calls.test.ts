@@ -146,7 +146,9 @@ describe("hearForFloor", () => {
   });
   it("hears a Grand Square by who faces, a Swing from a Swing Thru, and the ways round the ring", () => {
     for (const [said, calls] of [
-      ["sides face grand square", ["Sides Face, Grand Square"]], ["heads face grand square", ["Heads Face, Grand Square"]], ["grand square", ["Sides Face, Grand Square"]], ["swing your partner", ["Swing"]], ["swing", ["Swing"]],
+      ["sides face grand square", ["Sides Face, Grand Square"]], ["heads face grand square", ["Heads Face, Grand Square"]], ["grand square", ["Sides Face, Grand Square"]], ["swing your partner", ["Swing"]], ["swing", ["Swing"]], ["swing your corner", ["Swing Your Corner"]], ["swing your corner and promenade", ["Swing Your Corner", "Promenade Home"]], ["circle left swing your corner", ["Circle Left", "Swing Your Corner"]],
+      // Facing her, it's her or nobody.
+      ["allemande left swing your corner", ["Allemande Left"]], ["allemande left swing your partner", ["Allemande Left", "Swing"]], ["allemande left allemande right swing your corner", ["Allemande Left", "Allemande Right", "Swing Your Corner"]], ["allemande left allemande right swing your partner", ["Allemande Left", "Allemande Right"]],
       ["allemande left weave the ring", ["Allemande Left", "Weave the Ring"]], ["allemande left allemande right wrong way grand", ["Allemande Left", "Allemande Right", "Wrong Way Grand"]], ["heads square thru four swing thru", ["Heads Square Thru 4", "Swing Thru"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
@@ -234,6 +236,10 @@ describe("calling", () => {
     expect(say(first, "sides star thru", true, 1300).taken).toHaveLength(known);
     const dosado = say(on, "heads dosado", true, 1000);
     expect(names(say(dosado, "heads dosado", true, 4000).taken)).toEqual(["Heads Dosado", "Heads Dosado"]);
+  });
+  it("says a Swing with the corner doesn't fit when he's facing his partner, and never takes it for one with her", () => {
+    const said = take("allemande left swing your corner");
+    expect(said.note).toMatchObject({ kind: "not-here", heard: { id: "swing", with: "corner" } });
   });
   it("says why it didn't take one", () => {
     expect(take("star thru", waves).note).toMatchObject({ kind: "not-here" });

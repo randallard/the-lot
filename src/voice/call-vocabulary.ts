@@ -31,7 +31,7 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("circle-right", "circle right", "basic"),
   c("forward-and-back", "forward and back", "basic", ["up to the middle and back", "go forward and back", "go up to the middle and back", "forward up and back"]),
   c("dosado", "dosado", "basic", ["do sa do", "do si do", "dosey doe", "dosie doe", "do-si-do", "dosi do", "doe see doe", "dosey do"], true),
-  c("swing", "swing", "basic", ["swing your partner"]),
+  c("swing", "swing", "basic"),
   c("promenade", "promenade", "basic", ["promenade home"]),
   c("allemande-left", "allemande left", "basic", ["alaman left", "allemand left", "aleman left", "allemande lift", "alamo left"], true),
   c("arm-turn", "turn by the right", "basic", ["turn by the left", "arm turn"]),
