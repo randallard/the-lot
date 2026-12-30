@@ -50,7 +50,7 @@ import { useCalling } from "../voice/use-calling";
 import { forget, inUse, keep, loadVoices, saveVoices, type Voice, type Voices } from "../voice/voice-profile";
 import { MusicSheet, Notes } from "./MusicSheet";
 import { startsAt, stepOn } from "./floor-music";
-import { fallsBack, UP, waitedOn } from "./fall-back";
+import { between, fallsBack, neededFor, waitedOn } from "./fall-back";
 import { drawnFrom, drawnNow, goesOn, lengthsIn, OUT, sayingAfter } from "./get-in";
 import { CallButtons } from "./CallButtons";
 import { byQuarters, offersFrom, remember, turnOf } from "./offers";
@@ -80,7 +80,7 @@ const after = (stand: Placements, line: readonly Danced[]): Placements => line.a
 /** How much the dancers still have to do. */
 function floorNow({ stand, call, beat, line, bpm, in: now = null, apart = 0 }: Night, voice: Voice | null): Floor {
   const all = lengthsIn(stand, now, call === null ? line : [call, ...line]);
-  const left = all.reduce((a, b) => a + b, call !== null ? -beat : line.length > 0 ? apart * UP : 0);
+  const left = all.reduce((a, b) => a + b, call === null ? between(stand, apart, line) : between(call.after, neededFor(stand, call), line) - beat);
   const idle = call === null && line.length === 0;
   return { left: Math.max(0, left), waiting: line.length, idle, home: idle && isHome(stand), beat: 60 / bpm, ...(call === null ? {} : { cue: (all[0] ?? 0) - callOn(all[0] ?? 0, voice, 60 / bpm) }) };
 }
@@ -438,6 +438,8 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
       if (next === undefined || !ready(next)) return;
       // Somebody else's turn: those in the middle get out of the way first.
       if (night.in != null && !goesOn(night.in, next)) { Object.assign(night, { out: true, beat }); return; }
+      // Lines come up, or fall back, before it.
+      if ((night.apart ?? 0) !== neededFor(night.stand, next)) return;
       Object.assign(night, { call: next, line: rest, beat });
       onLine();
     };
@@ -471,7 +473,7 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
       if (night.beat < beats) return;
       const over = night.beat - beats;
       if (night.starred.has(call)) night.onBeat = [...night.onBeat, night.chain.length];
-      Object.assign(night, { stand: call.after, last: call, call: null, beat: 0, rest: 0, apart: 0, in: drawn.left, chain: [...night.chain, call.call] });
+      Object.assign(night, { stand: call.after, last: call, call: null, beat: 0, rest: 0, apart: neededFor(night.stand, call), in: drawn.left, chain: [...night.chain, call.call] });
       if (isHome(call.after) && drawn.left === null) homeAgain();
       join();
       // Out of a Right and Left Grand they promenade home without being told.
@@ -489,11 +491,11 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
     night.rest += by;
     if (night.in != null && night.line.length === 0 && isHome(night.stand) && night.rest >= PATIENCE) { Object.assign(night, { out: true, beat: 0 }); return; }
     const [coming] = night.line;
-    const { apart, over } = waitedOn(night.apart ?? 0, by, { coming: coming !== undefined && ready(coming), lines: night.in == null && fallsBack(night.stand), rest: night.rest });
+    const { apart, over } = waitedOn(night.apart ?? 0, by, { coming: coming !== undefined && ready(coming) ? neededFor(night.stand, coming) : null, lines: night.in == null && fallsBack(night.stand), rest: night.rest });
     night.apart = apart;
-    // They've come up for it, or they're on the way.
+    // They've just got to where it starts from.
     if (over !== null) { const from = startsAt(heard, over, past); if (from !== null) start(from); return; }
-    if (past !== null && apart === 0) start(past);
+    if (past !== null) start(past);
     function join() {
       if (isHome(night.stand) && night.in == null) for (const late of party.late) for (const q of late.squares) {
         if (night.joined.has(q) || readyFor(party, q, night.clock) < CALM) continue;
