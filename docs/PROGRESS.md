@@ -5827,3 +5827,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   on `lessons`, waiting for Ryan to try it. See [`journal/2026-12-30-89-backtrack-released.md`](journal/2026-12-30-89-backtrack-released.md).
 - **2026-12-30 (90):** the turning stars are merged onto `lessons`, and the count to an Allemande Left no longer blinks as they go round. Not released, nor is NPC
   Ryan's first lesson (86). See [`journal/2026-12-30-90-the-count-stays-up.md`](journal/2026-12-30-90-the-count-stays-up.md).
+- **2026-12-30 (91):** NPC Ryan's hands are no longer cut off. On `lessons`, not released; Ryan is trying his first lesson. See
+  [`journal/2026-12-30-91-his-hands.md`](journal/2026-12-30-91-his-hands.md).

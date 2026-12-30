@@ -1,6 +1,8 @@
 /* NPC Ryan is over everything, and only he and his bubble can be touched. What he says has an edge of his own colour. */
 .guide { --his: #2b6571; --said: #fff; --ink: #1c2530; --rail: #e4e8ed; position: fixed; z-index: 4; inset: 0; overflow: hidden; pointer-events: none; color: var(--ink); font: 16px/1.35 system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
-.guide-him { position: absolute; left: 0; top: 0; width: 180px; height: 180px; padding: 0; border: 0; border-radius: 50%; background: none; clip-path: ellipse(34% 46%); pointer-events: auto; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
+.guide-him { position: absolute; left: 0; top: 0; width: 116px; height: 164px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: auto; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
+/* What he's drawn on is bigger than what can be touched, so that his hands are never cut off, whichever way his arms go. */
+.guide-him > * { position: absolute !important; left: 50%; top: 50%; width: 280px !important; height: 280px !important; transform: translate(-50%, -50%); }
 .guide-him:active { cursor: grabbing; }
 .guide-him:focus-visible { outline: 3px solid var(--his); }
 .guide-bubble { position: absolute; left: 0; top: 0; box-sizing: border-box; width: min(320px, calc(100vw - 24px)); padding: 12px 14px; border: 3px solid var(--his); border-radius: 18px; background: var(--said); opacity: 0; transition: opacity 0.15s; }
