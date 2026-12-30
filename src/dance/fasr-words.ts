@@ -7,7 +7,7 @@ const FORMATION: Readonly<Partial<Record<FormationId, string>>> = {
   "facing-lines": "Facing lines", "lines-facing-out": "Lines facing out", "rh-parallel-waves": "Right-hand waves", "lh-parallel-waves": "Left-hand waves",
   "rh-two-faced-lines": "Right-hand two-faced lines", "lh-two-faced-lines": "Left-hand two-faced lines", "rh-columns": "Right-hand columns", "lh-columns": "Left-hand columns",
   "rh-tidal-wave": "Right-hand tidal wave", "lh-tidal-wave": "Left-hand tidal wave", "rh-tidal-two-faced-line": "Right-hand tidal line", "lh-tidal-two-faced-line": "Left-hand tidal line",
-  "rh-quarter-box": "Right-hand quarter box", "inverted-lines-ends-in": "Inverted lines, ends in", "inverted-lines-ends-out": "Inverted lines, ends out",
+  "rh-quarter-box": "Right-hand quarter box", "lh-quarter-box": "Left-hand quarter box", "inverted-lines-ends-in": "Inverted lines, ends in", "inverted-lines-ends-out": "Inverted lines, ends out",
   "rh-quarter-tag": "Right-hand quarter tag", "lh-quarter-tag": "Left-hand quarter tag", "rh-three-quarter-tag": "Right-hand three-quarter tag", "lh-three-quarter-tag": "Left-hand three-quarter tag",
 };
 const ARRANGEMENT: Readonly<Record<ArrangementId, string>> = {

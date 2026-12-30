@@ -174,6 +174,23 @@ describe("hearForFloor", () => {
       ["heads pass the ocean scoot back", ["Heads Pass the Ocean", "Scoot Back"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
+  it("puts a call to the center wave of a tag when nobody's named", () => {
+    for (const [said, calls] of [
+      ["sides pass the ocean recycle", ["Sides Pass the Ocean", "Centers Recycle"]],
+      ["heads pass the ocean left swing thru", ["Heads Pass the Ocean", "Centers Left Swing Thru"]],
+      ["heads pass the ocean swing thru recycle", ["Heads Pass the Ocean", "Centers Swing Thru", "Centers Recycle"]],
+      ["heads square thru four slide thru touch a quarter centers trade", ["Heads Square Thru 4", "Slide Thru", "Touch a Quarter", "Centers Trade"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
+  it("hears the left-handed ones, and a dosado to a wave", () => {
+    for (const [said, calls] of [
+      ["heads square thru four left step to a wave", ["Heads Square Thru 4", "Left Step to a Wave"]], ["heads square thru four step to a left hand wave", ["Heads Square Thru 4", "Left Step to a Wave"]],
+      ["heads square thru four left touch a quarter", ["Heads Square Thru 4", "Left Touch a Quarter"]], ["sides left touch a quarter boys run", ["Sides Left Touch a Quarter", "Boys Run"]],
+      ["heads square thru four left dosado dosado", ["Heads Square Thru 4", "Left Dosado", "Dosado"]], ["heads square thru four dosado to a wave", ["Heads Square Thru 4", "Dosado to a Wave"]],
+      // The left there is the Allemande's.
+      ["allemande left touch a quarter", ["Allemande Left", "Touch a Quarter"]], ["heads square thru four step to a wave", ["Heads Square Thru 4", "Step to a Wave"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("hears the ends trade, and the centers run in a tidal wave", () => {
     for (const [said, calls] of [
       ["heads square thru four step to a wave ends trade", ["Heads Square Thru 4", "Step to a Wave", "Ends Trade"]],

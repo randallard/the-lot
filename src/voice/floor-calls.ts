@@ -51,7 +51,7 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "courtesy-turn", "ladies-chain", "chain-down-the-line", "flutterwheel", "reverse-flutterwheel", "sweep-a-quarter", "wheel-around", "reverse-wheel-around", "first-couple-go-left",
   "circle-to-a-line", "cloverleaf", "separate", "split-two",
   "single-hinge", "couples-hinge", "scoot-back", "recycle", "spin-the-top", "cast-off-three-quarters", "fold", "cross-fold", "cross-run", "centers-in",
-  "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave", "circle-left", "circle-right", "alamo-style", "balance", "right-hand-star", "left-hand-star", "forward-and-back", "wrong-way-promenade", "star-promenade", "single-file-promenade", "grand-square", "weave-the-ring", "wrong-way-grand", "swing", "arm-turn", "ladies-in-men-sashay",
+  "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave", "circle-left", "circle-right", "alamo-style", "balance", "right-hand-star", "left-hand-star", "forward-and-back", "wrong-way-promenade", "star-promenade", "single-file-promenade", "grand-square", "weave-the-ring", "wrong-way-grand", "swing", "arm-turn", "ladies-in-men-sashay", "dosado-to-a-wave",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -70,6 +70,8 @@ const WHO: readonly (readonly [Who, readonly string[]])[] = [
 /** Numbers a recogniser writes as another word, where only a number makes sense. */
 export const COUNTS: Readonly<Record<string, number>> = { "1": 1, "2": 2, "3": 3, "4": 4, too: 2, tree: 3, free: 3, for: 4, fore: 4 };
 
+/** Said with "left" for the left-handed one, and by the right otherwise. */
+const isLeftToo = (id: string): boolean => id === "ocean-wave" || id === "touch-a-quarter" || id === "dosado";
 export const byQuarters = (id: string): boolean => id === "circle-left" || id === "circle-right" || id === "right-hand-star" || id === "left-hand-star" || id === "promenade" || id === "wrong-way-promenade" || id === "arm-turn";
 /** How far round to circle, to turn a star or to promenade, in quarters. */
 const AROUND = [[1, ["1/4"]], [2, ["1/2", "half", "halfway"]], [3, ["3/4"]], [4, ["full", "once"]]] as const;
@@ -135,7 +137,7 @@ function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, l
 export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | null = null): Danced | null {
   const count = heard.count ?? (heard.id === "separate" ? 1 : 4);
   const same = offers.filter(({ call }) => call.call === heard.id && (!(call.call.endsWith("square-thru") || call.call === "separate" || byQuarters(call.call)) || (call.count ?? 4) === count)
-    && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")) && (call.call !== "arm-turn" || call.way === heard.way) && (call.call !== "tag-the-line" || call.face === heard.face));
+    && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")) && ((call.call !== "arm-turn" && !isLeftToo(call.call)) || call.way === heard.way) && (call.call !== "tag-the-line" || call.face === heard.face));
   if (heard.who !== null) return same.find(({ call }) => call.who === heard.who) ?? null;
   if (heard.id === "swing") {
     const [plain, corner] = [same.find(({ call }) => call.with === undefined) ?? null, same.find(({ call }) => call.with === "corner") ?? null];
@@ -218,7 +220,7 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers, lea
     const more = rest(best.s.id, said, next, (j) => callAt(said, j, here, learned)?.exact === true);
     next = more.next;
     const four = best.s.id === "ladies-chain" && best.s.words[0] === "4";
-    const heard: Heard = { id: best.s.id, who: best.s.id === "ladies-in-men-sashay" ? (["men", "boys"].includes(best.s.words[0] ?? "") ? "boys" : "girls") : four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(more.face === undefined ? {} : { face: more.face }), ...(more.with === undefined ? {} : { with: more.with }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ...(best.s.id === "arm-turn" ? { way: best.s.words.includes("left") ? "left" as const : "right" as const } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
+    const heard: Heard = { id: best.s.id, who: best.s.id === "ladies-in-men-sashay" ? (["men", "boys"].includes(best.s.words[0] ?? "") ? "boys" : "girls") : four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(more.face === undefined ? {} : { face: more.face }), ...(more.with === undefined ? {} : { with: more.with }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ...(isLeftToo(best.s.id) && best.s.words.includes("left") ? { way: "left" as const } : {}), ...(best.s.id === "arm-turn" ? { way: best.s.words.includes("left") ? "left" as const : "right" as const } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
     out.push(heard);
     i = next;
     const danced = onOffer(heard, now, turn(at));
@@ -248,7 +250,7 @@ export function nearest(words: readonly string[], among: (id: string) => boolean
 /** The call as said, for `saying`; null when the floor doesn't dance it. */
 export const asCall = ({ id, who, count, into, way, face, with: whom }: Heard): SquareCall | null =>
   !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id.endsWith("square-thru") || (byQuarters(id) && (!id.endsWith("promenade") || who === "heads" || who === "sides")) ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}),
-    ...(id === "separate" ? { count: (count ?? 1) as 1 | 2 | 3 | 4 /* cast: as above (ADR-0071) */, ...(into === undefined ? {} : { into }) } : {}), ...(id === "first-couple-go-left" ? { way: way ?? "left" } : {}), ...(id === "arm-turn" ? { way: way ?? "right" } : {}), ...(face === undefined ? {} : { face }), ...(whom === undefined ? {} : { with: whom }) };
+    ...(id === "separate" ? { count: (count ?? 1) as 1 | 2 | 3 | 4 /* cast: as above (ADR-0071) */, ...(into === undefined ? {} : { into }) } : {}), ...(id === "first-couple-go-left" ? { way: way ?? "left" } : {}), ...(id === "arm-turn" ? { way: way ?? "right" } : {}), ...(isLeftToo(id) && way === "left" ? { way } : {}), ...(face === undefined ? {} : { face }), ...(whom === undefined ? {} : { with: whom }) };
 /** What a call the floor doesn't dance is called. */
 export const nameOf = (id: string): string => {
   const say = VOICE_CALLS.find((c) => c.id === id)?.say ?? id;

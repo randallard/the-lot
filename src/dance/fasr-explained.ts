@@ -10,9 +10,10 @@ export interface Explained { readonly term: string; /** What it says now. */ rea
 /** Who a boy is counted as being with. */
 const BESIDE = "the girl beside him in his couple";
 const IN_TAG = "the girl beside him in his couple, or the one he has by the hand in his half of the wave";
+const IN_BOX = "the girl beside him in his couple, or the one he has by the hand in the box";
 const WITH: Readonly<Partial<Record<FormationId, string>>> = {
   "rh-quarter-tag": IN_TAG, "lh-quarter-tag": IN_TAG, "rh-three-quarter-tag": IN_TAG, "lh-three-quarter-tag": IN_TAG,
-  "rh-quarter-box": "the girl beside him in his couple, or the one he has by the hand in the box",
+  "rh-quarter-box": IN_BOX, "lh-quarter-box": IN_BOX,
   "inverted-lines-ends-in": "the girl beside him in his half of the line", "inverted-lines-ends-out": "the girl beside him in his half of the line",
   "eight-chain-thru": "the girl he's facing", "rlg-circle": "the girl he's facing",
   "rh-parallel-waves": "the girl he has by the hand in his half of the wave", "lh-parallel-waves": "the girl he has by the hand in his half of the wave",

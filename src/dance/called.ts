@@ -91,7 +91,8 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       // From a wave they're a beat on already, and those outside have as far to go as ever: they take it in the first pass.
       case "pass": return call.call === "tag-the-line" ? b - a : call.call === "double-pass-thru" ? b - a + (steps.length === 2 && i === 0 ? 1 : 0) : AS_CHARTED.has(call.call) ? b - a : home ? 4 : 3;
       case "star-thru": return (home ? 2.5 : 1.5) + STAR + STAR_OUT;
-      case "dosado": return home ? 8 : 6;
+      // Going on into a wave, there's no settling back from it.
+      case "dosado": return home ? 8 : call.call === "dosado-to-a-wave" ? 5 : 6;
       case "promenade": return b - a + PROMENADE.more;
       case "promenade-out": case "let-by": case "star-promenade": case "file": case "grand-square": case "swing": case "sashay": case "step-in-and-out": return b - a;
       case "back-out": return 2;
@@ -284,23 +285,26 @@ function straight(s: SquareSet, from: Placements, { call, steps }: Danced, { sta
     const put = (f: number, l: number) => ({ x: f * sin + l * cos, z: f * cos - l * sin });
     if (figure === "dosado") {
       // In to each other if they came from home, then right shoulders, back to back, and backing up past left.
-      const come = Math.max(0, b - a - 6);
+      const around = Math.min(6, b - a);
+      const come = b - a - around;
+      // Right shoulders first, unless it's a Left Dosado.
+      const [first, then] = call.way === "left" ? [-1, 1] as const : [1, -1] as const;
       const [f0, l0] = [along(onGrid(s, step.after, d)), left(onGrid(s, step.after, d))];
       legs.push((x) => {
         const u = come === 0 ? 1 : ease((x - a) / come);
-        const phase = 2 * Math.PI * mix((x - a - come) / 6, ease((x - a - come) / 6), 0.6);
+        const phase = 2 * Math.PI * mix((x - a - come) / around, ease((x - a - come) / around), 0.6);
         if (x - a < come) return { ...put(mix(along(p), f0, u), mix(left(p), l0, u)), bow: NONE };
         const settle = last ? ease((x - b + 1) / 1) : 0;
         if (waved) {
           // Right shoulders already, a quarter of the way through it, and backing up to where they'd have come from.
-          const round = (v: number): { x: number; z: number; bow: { x: number; z: number } } => ({ ...put(f0 + (level - f0) * (1 - Math.cos(v)), l0), bow: put(0, (v < Math.PI ? aside(1) : -aside(-1)) * Math.sin(v)) });
+          const round = (v: number): { x: number; z: number; bow: { x: number; z: number } } => ({ ...put(f0 + (level - f0) * (1 - Math.cos(v)), l0), bow: put(0, (v < Math.PI ? aside(first) : -aside(then)) * Math.sin(v)) });
           const t = (x - a) / (b - a);
           const [now, from0, fade] = [round(Math.PI * (0.5 + 1.5 * mix(t, ease(t), 0.6))), round(Math.PI / 2), 1 - ease((x - a) / 1.5)];
           return { x: mix(now.x, q.x, settle) + (p.x - from0.x - from0.bow.x) * fade, z: mix(now.z, q.z, settle) + (p.z - from0.z - from0.bow.z) * fade, bow: now.bow };
         }
         const base = come === 0 ? { f: along(p), l: left(p) } : { f: f0, l: l0 };
         const now = put(base.f + (level - base.f) * (1 - Math.cos(phase)), base.l);
-        return { x: mix(now.x, q.x, settle), z: mix(now.z, q.z, settle), bow: put(0, (phase < Math.PI ? aside(1) : -aside(-1)) * Math.sin(phase)) };
+        return { x: mix(now.x, q.x, settle), z: mix(now.z, q.z, settle), bow: put(0, (phase < Math.PI ? aside(first) : -aside(then)) * Math.sin(phase)) };
       });
       return;
     }
@@ -1277,11 +1281,13 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   "right-hand-star": "Right Hand Star", "left-hand-star": "Left Hand Star", "forward-and-back": "Forward and Back",
   "wrong-way-promenade": "Wrong Way Promenade", "star-promenade": "Star Promenade", "single-file-promenade": "Single File Promenade",
   "grand-square": "Grand Square", "weave-the-ring": "Weave the Ring", "wrong-way-grand": "Wrong Way Grand", swing: "Swing",
-  "arm-turn": "Arm Turn", "ladies-in-men-sashay": "Ladies In, Men Sashay",
+  "arm-turn": "Arm Turn", "ladies-in-men-sashay": "Ladies In, Men Sashay", "dosado-to-a-wave": "Dosado to a Wave",
 };
+/** What there's a left-handed one of, with "Left" in front. */
+export const LEFTS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["ocean-wave", "touch-a-quarter", "dosado"]);
 const QUARTERS = ["", " a Quarter", " Halfway", " Three Quarters", ""] as const;
 const FACE = { in: "Face In", out: "Face Out", left: "Face Left", right: "Face Right" } as const;
-export const callName = ({ call, who, count, way, into, face, with: whom }: SquareCall): string => call === "arm-turn" ? `Turn by the ${way === "left" ? "Left" : "Right"}${nth(QUARTERS, count ?? 4)}` : call === "swing" && whom !== undefined ? `Swing Your ${whom === "corner" ? "Corner" : "Partner"}` : (call === "promenade" || call === "wrong-way-promenade") && who !== "all" ? `${call === "promenade" ? "Promenade" : NAMES[call]}${nth(QUARTERS, count ?? 4)}` : call === "tag-the-line" && face !== undefined ? `${NAMES[call]}, ${FACE[face]}` : call === "separate" ? `Separate, Around ${String(count ?? 1)} to ${into === undefined ? "a Line" : "the Middle"}`
+export const callName = ({ call, who, count, way, into, face, with: whom }: SquareCall): string => way === "left" && LEFTS.has(call) ? `Left ${NAMES[call]}` : call === "arm-turn" ? `Turn by the ${way === "left" ? "Left" : "Right"}${nth(QUARTERS, count ?? 4)}` : call === "swing" && whom !== undefined ? `Swing Your ${whom === "corner" ? "Corner" : "Partner"}` : (call === "promenade" || call === "wrong-way-promenade") && who !== "all" ? `${call === "promenade" ? "Promenade" : NAMES[call]}${nth(QUARTERS, count ?? 4)}` : call === "tag-the-line" && face !== undefined ? `${NAMES[call]}, ${FACE[face]}` : call === "separate" ? `Separate, Around ${String(count ?? 1)} to ${into === undefined ? "a Line" : "the Middle"}`
   : call === "first-couple-go-left" ? (way === "right" ? "First Couple Go Right, Next Go Left" : "First Couple Go Left, Next Go Right") : `${NAMES[call]}${call === "square-thru" || call === "left-square-thru" ? ` ${String(count ?? 4)}` : call === "circle-left" || call === "circle-right" || call === "right-hand-star" || call === "left-hand-star" ? nth(QUARTERS, count ?? 4) : ""}`;
 /** A call as the caller says it. */
 /** In a line the outsides are the ends. */
