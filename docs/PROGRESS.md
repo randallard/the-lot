@@ -5815,3 +5815,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-82-hints-while-the-star-turns.md`](journal/2026-12-30-82-hints-while-the-star-turns.md).
 - **2026-12-30 (83):** the turning star, the girls' Star Promenade and two fixes released to townage.app, with square-one `v0.22.0`. **Next:** Backtrack;
   and a plan for leading a new caller through the page. See [`journal/2026-12-30-83-the-turning-star-released.md`](journal/2026-12-30-83-the-turning-star-released.md).
+- **2026-12-30 (85):** promenades that keep walking, and Backtrack by everybody, are merged onto `lessons`, and long call names fit when calling by voice.
+  Not released. **Next:** Backtrack by the boys or the girls. See [`journal/2026-12-30-85-long-names-fit.md`](journal/2026-12-30-85-long-names-fit.md).

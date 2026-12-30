@@ -1,7 +1,7 @@
 /* As tall as the who row and three rows of calls it stands in for, so the picture stays the size it is. */
-.calling { --soon: #ffc247; display: flex; flex-direction: column; height: 194px; }
-.calling .calling-words { flex: none; height: 34px; overflow: hidden; font-size: 27px; font-weight: 700; line-height: 34px; letter-spacing: -0.01em; white-space: nowrap; }
-.calling .calling-words.is-long { font-size: 19px; letter-spacing: 0; }
+.calling { --soon: #ffc247; display: flex; flex-direction: column; height: 194px; container-type: inline-size; }
+/* Its size is in CallingPanel, by how long the words are, so that a long name fits across a phone. */
+.calling .calling-words { flex: none; height: 34px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; line-height: 34px; letter-spacing: -0.01em; white-space: nowrap; }
 .calling .calling-words.is-forming { color: var(--quiet); font-weight: 500; }
 .calling-beats { flex: none; display: flex; align-items: center; gap: 3px; height: 26px; margin: 0 0 4px; }
 .calling-beats i { flex: 0 1 18px; height: 12px; border-radius: 3px; background: var(--ink); }
