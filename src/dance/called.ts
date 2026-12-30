@@ -246,17 +246,25 @@ function straight(s: SquareSet, from: Placements, { call, steps }: Danced, { sta
     const [sin, cos] = [Math.sin(way), Math.cos(way)];
     const along = (v: { x: number; z: number }) => v.x * sin + v.z * cos;
     const left = (v: { x: number; z: number }) => v.x * cos - v.z * sin;
+    // A Dosado from a wave is a quarter of the way through, from where they'd have stepped up.
+    const waved = figure === "dosado" && i === 0 && Math.abs(along(p) - along(o)) < 0.1;
     // Whoever's nearest beside them, on either side, gets a wide berth: they lean that way less, and the one they're passing leans more.
     const beside = DANCERS.flatMap((_, k) => {
       if (k === d || k === other) return [];
-      const v = i === 0 ? nth(start, k) : onGrid(s, here, k);
-      return Math.abs(along(v) - along(p)) < 0.4 ? [left(v) - left(p)] : [];
+      const v = waved ? onGrid(s, step.after, k) : i === 0 ? nth(start, k) : onGrid(s, here, k);
+      const me = waved ? onGrid(s, step.after, d) : p;
+      return Math.abs(along(v) - along(me)) < 0.4 ? [left(v) - left(me)] : [];
     }).sort((x, y) => Math.abs(x) - Math.abs(y))[0];
     const mate = beside === undefined ? 0 : Math.sign(beside);
     const room = Math.max(passingClearance(nth(s.shapes, d), nth(s.shapes, other)), nth(nth(s.need, d), other) + 0.05);
     const aside = (side: 1 | -1) => side * room * (mate === 0 ? 0.5 : mate === side ? 0.25 : 0.75);
     const hand = by === "left" ? -1 : 1;
-    const level = (along(p) + along(o)) / 2;
+    // Where they come level: halfway between them, unless one has further to go than the other.
+    const theirs = last ? nth(end, other) : onGrid(s, step.after, other);
+    const closing = along(q) - along(p) - (along(theirs) - along(o));
+    const middle = (along(p) + along(o)) / 2;
+    const level = waved ? (along(onGrid(s, step.after, d)) + along(onGrid(s, step.after, other))) / 2
+      : figure !== "pass" || Math.abs(closing) < 0.1 ? middle : along(p) + ((along(q) - along(p)) * (along(o) - along(p))) / closing;
     const put = (f: number, l: number) => ({ x: f * sin + l * cos, z: f * cos - l * sin });
     if (figure === "dosado") {
       // In to each other if they came from home, then right shoulders, back to back, and backing up past left.
@@ -267,6 +275,13 @@ function straight(s: SquareSet, from: Placements, { call, steps }: Danced, { sta
         const phase = 2 * Math.PI * mix((x - a - come) / 6, ease((x - a - come) / 6), 0.6);
         if (x - a < come) return { ...put(mix(along(p), f0, u), mix(left(p), l0, u)), bow: NONE };
         const settle = last ? ease((x - b + 1) / 1) : 0;
+        if (waved) {
+          // Right shoulders already, a quarter of the way through it, and backing up to where they'd have come from.
+          const round = (v: number): { x: number; z: number; bow: { x: number; z: number } } => ({ ...put(f0 + (level - f0) * (1 - Math.cos(v)), l0), bow: put(0, (v < Math.PI ? aside(1) : -aside(-1)) * Math.sin(v)) });
+          const t = (x - a) / (b - a);
+          const [now, from0, fade] = [round(Math.PI * (0.5 + 1.5 * mix(t, ease(t), 0.6))), round(Math.PI / 2), 1 - ease((x - a) / 1.5)];
+          return { x: mix(now.x, q.x, settle) + (p.x - from0.x - from0.bow.x) * fade, z: mix(now.z, q.z, settle) + (p.z - from0.z - from0.bow.z) * fade, bow: now.bow };
+        }
         const base = come === 0 ? { f: along(p), l: left(p) } : { f: f0, l: l0 };
         const now = put(base.f + (level - base.f) * (1 - Math.cos(phase)), base.l);
         return { x: mix(now.x, q.x, settle), z: mix(now.z, q.z, settle), bow: put(0, (phase < Math.PI ? aside(1) : -aside(-1)) * Math.sin(phase)) };
@@ -276,6 +291,7 @@ function straight(s: SquareSet, from: Placements, { call, steps }: Danced, { sta
     if (i === 0 && Math.abs(along(p) - along(o)) < 0.1) {
       // Side by side already, as in a wave: they just step past each other, and in behind.
       legs.push((x) => { const u = pace((x - a) / (b - a)); return { ...put(mix(along(p), along(q), u), mix(left(p), left(q), ease((u - 0.3) / 0.7))), bow: NONE }; });
+      turnTo(q.yaw, last ? b - 1 : b - 0.5, last ? b : b + 0.5);
       return;
     }
     const w = Math.max(0.2, Math.min(Math.abs(along(p) - level), Math.abs(along(q) - level)));
@@ -1022,11 +1038,15 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
     if (now.figure === "box") for (const pair of now.pairs) {
       // Right hands, and up over her as she turns beneath them.
       const [him, her] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => (x % 2) - (y % 2)) as [number, number] /* cast: a pair has two (ADR-0071) */;
-      const lift = boxLift(nth(at, i + 1) - nth(at, i));
+      // In a wave they have that hand already.
+      const had = [...before].find((j) => j.pair[0] === Math.min(him, her) && j.pair[1] === Math.max(him, her) && j.sides[0] === 1 && j.sides[1] === 1);
+      if (had) before.delete(had);
+      const usual = boxLift(nth(at, i + 1) - nth(at, i));
+      const lift = had ? { ...usual, take: 0 } : usual;
       arch([him, her], [1, 1], [her], (b) => spot(her, b), lift, [true, true], () => {
-        hold(him, her, [1, 1], false, lift.take, lift.up - 0.4);
+        if (had) hold(him, her, [1, 1], true, -Infinity, 0.4, had.grip); else hold(him, her, [1, 1], false, lift.take, lift.up - 0.4);
         hold(him, her, [1, 1], false, lift.down + 0.4, lift.leave);
-      });
+      }, had?.grip);
     }
     if (now.figure === "trade" && danced.call.call === "california-twirl") for (const pair of now.pairs) {
       const [him, her] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => (x % 2) - (y % 2)) as [number, number] /* cast: as above (ADR-0071) */;
@@ -1134,7 +1154,7 @@ export const callName = ({ call, who, count, way, into, face }: SquareCall): str
   : call === "first-couple-go-left" ? (way === "right" ? "First Couple Go Right, Next Go Left" : "First Couple Go Left, Next Go Right") : `${NAMES[call]}${call === "square-thru" || call === "left-square-thru" ? ` ${String(count ?? 4)}` : call === "circle-left" || call === "circle-right" || call === "right-hand-star" || call === "left-hand-star" ? nth(QUARTERS, count ?? 4) : ""}`;
 /** A call as the caller says it. */
 /** In a line the outsides are the ends. */
-const whose = ({ call, who }: SquareCall) => ((call === "circulate" || call === "fold" || call === "cross-fold") && who === "outsides" ? "ends" : who);
+const whose = ({ call, who }: SquareCall) => ((call === "circulate" || call === "fold" || call === "cross-fold" || call === "run" || call === "cross-run") && who === "outsides" ? "ends" : who);
 export const saying = (c: SquareCall): string => (c.call === "ladies-chain" && c.who === "girls" ? "Four Ladies Chain" : c.who === "all" ? callName(c) : `${whose(c)[0]?.toUpperCase() ?? ""}${whose(c).slice(1)} ${callName(c)}`);
 
 /** How long a call takes, from here (beats). */

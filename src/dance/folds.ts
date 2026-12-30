@@ -78,7 +78,7 @@ export function foldWalk(figure: Folds, g: Folding): (u: number) => Middle {
     }
     case "couples-hinge": case "orbit": {
       const [c0, c1] = g.middle;
-      const way = figure === "orbit" || g.hand === "right" ? -1 : 1;
+      const way = g.hand === "left" ? 1 : -1;
       const [a0, a1] = [Math.atan2(from.x - c0.x, from.z - c0.z), Math.atan2(to.x - c1.x, to.z - c1.z)];
       const [r0, r1] = [Math.hypot(from.x - c0.x, from.z - c0.z), Math.hypot(to.x - c1.x, to.z - c1.z)];
       const [sweep, turn] = [round(a0, a1, way), round(from.yaw, to.yaw, way)];

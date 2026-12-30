@@ -12,8 +12,6 @@ const pattern = (set: Placements): string => need([0, 1, 2, 3].map((n) => DANCER
   for (let i = 0; i < n; i++) { [x, y] = [-y, x]; facing += 90; }
   return `${String(x + 0)} ${String(y + 0)} ${String(((facing % 360) + 360) % 360)} ${k.slice(1)}`;
 }).sort().join("|")).sort()[0]);
-/** Legal, and drawn through somebody so far. To be put right in `called.ts`, and then taken out of here. */
-const THROUGH: ReadonlySet<string> = new Set(["Slide Thru from eight-chain-thru", ...["Boys", "Girls"].flatMap((who) => ["lh", "rh"].map((hand) => `${who} Dosado from ${hand}-quarter-tag`))]);
 
 it("draws every call that's legal and not on the charts: start to end, through nobody, without a jump", { timeout: 30_000 }, () => {
   const seen = new Map([[pattern(SQUARED_SET), SQUARED_SET]]);
@@ -37,7 +35,7 @@ it("draws every call that's legal and not on the charts: start to end, through n
         way.slice(1).forEach((p, b) => { const q = need(way[b]); if (Math.hypot(p.x - q.x, p.z - q.z) > 0.8 || Math.cos(p.yaw - q.yaw) < 0.5) wrong.add(`${name}: jumps`); });
         for (let j = i + 1; j < 8; j++) {
           // Two in a Star Thru go under their own arch, which is the solve's to keep clear.
-          if (THROUGH.has(name) || c.stars.some(({ pair }) => pair.includes(i) && pair.includes(j))) continue;
+          if (c.stars.some(({ pair }) => pair.includes(i) && pair.includes(j))) continue;
           const apart = way.map((p, b) => { const q = need(need(ways[j])[b]); return Math.hypot(p.x - q.x, p.z - q.z); });
           if (Math.min(...apart) < Math.min(lateralClearance(need(parts[i]), need(parts[j])), need(apart[0]), need(apart[last])) - 0.03) wrong.add(`${name}: through somebody`);
         }

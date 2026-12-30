@@ -285,6 +285,9 @@ describe("any call after any other", () => {
     [EIGHT_CHAIN, A("alamo-style")], [EIGHT_CHAIN, A("ocean-wave"), A("balance")], [EIGHT_CHAIN, A("slide-thru"), A("ocean-wave"), A("balance")],
     [W("heads", "square-thru", 2), A("ocean-wave"), C("cross-run"), A("alamo-style")], [W("all", "circle-left", 2), A("alamo-style")],
     [W("heads", "square-thru", 2), A("square-thru"), A("alamo-style")], [W("heads", "pass-thru"), W("sides", "star-thru"), A("alamo-style")],
+    [W("heads", "separate", 1)], [W("sides", "separate", 2)], [EIGHT_CHAIN, A("ocean-wave"), A("dosado")], [EIGHT_CHAIN, A("ocean-wave"), A("box-the-gnat")], [EIGHT_CHAIN, A("ocean-wave"), W("all", "square-thru", 3)], [EIGHT_CHAIN, A("ocean-wave"), A("slide-thru")],
+    [EIGHT_CHAIN, A("slide-thru"), A("swing-thru")], [EIGHT_CHAIN, A("slide-thru"), A("spin-the-top")], [EIGHT_CHAIN, A("left-swing-thru"), A("swing-thru")], [EIGHT_CHAIN, A("left-swing-thru"), A("spin-the-top")], [EIGHT_CHAIN, A("ocean-wave"), C("run")], [EIGHT_CHAIN, A("ocean-wave"), W("outsides", "run")],
+    [EIGHT_CHAIN, A("slide-thru"), A("half-sashay"), W("all", "square-thru", 4)], [EIGHT_CHAIN, A("slide-thru"), A("bend-the-line")], [EIGHT_CHAIN, A("slide-thru"), A("tag-the-line")],
     ...([1, 2, 3, 4] as const).flatMap((n) => [[W("heads", "promenade", n)], [W("sides", "promenade", n)], [W("all", "circle-left", 1), W("heads", "promenade", n)]]), [A("promenade")],
     [A("forward-and-back"), W("heads", "forward-and-back"), W("sides", "forward-and-back")], [W("all", "circle-left", 1), A("forward-and-back")], [W("all", "circle-left", 1), W("heads", "forward-and-back")], [EIGHT_CHAIN, A("slide-thru"), A("forward-and-back")],
     ...(["right-hand-star", "left-hand-star"] as const).flatMap((star) => ([2, 3] as const).flatMap((n) => [
