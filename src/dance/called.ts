@@ -98,6 +98,8 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       case "arm-turn": return call.call === "alamo-style" ? 6 : b - a;
       case "trade": case "courtesy-turn": case "step-to-wave": case "wave-turn": case "run": case "bend": case "circulate": case "extend":
       case "veer": case "lead": case "couples-trade": case "wheel-in": case "zoom": case "slide": case "turn-back": return b - a;
+      // Facing the same way, they have each other to go by too.
+      case "trade-over": return nth(steps, i).pairs.some(([x, y]) => from[x].facing === from[y].facing) ? 6 : b - a;
       case "dive": return 4;
       case "box": return home ? 6 : 5;
       case "star": return 6;
@@ -120,7 +122,7 @@ const GRANDS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["ri
 const FLUTTERS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["flutterwheel", "reverse-flutterwheel"]);
 /** Whether two going from place to place, or fewer, is all there is in a call: it's worked out a step at a time (`twos`), and not as one walk.
  * Two boys or two girls trade in a line with others close beside them, so they go round each other as a Twirl does. */
-const byTwos = ({ call: { call, who }, steps }: Danced): boolean => steps.every((step) => partsOf(step).every(({ figure }) => inTwos(figure) || inCouples(figure) || inRounds(figure) || figure === "hand-star" || figure === "file-inside" || inFolds(figure) || figure === "hinge" || figure === "cast" || figure === "cast-couple" || figure === "step-in" || figure === "back-out" || figure === "box" || (figure === "trade" && (call === "california-twirl" || (call === "partner-trade" && (who === "boys" || who === "girls")))) || figure === "go" || figure === "flutter"
+const byTwos = ({ call: { call, who }, steps }: Danced): boolean => steps.every((step) => partsOf(step).every(({ figure }) => inTwos(figure) || inCouples(figure) || inRounds(figure) || figure === "hand-star" || figure === "file-inside" || inFolds(figure) || figure === "hinge" || figure === "cast" || figure === "cast-couple" || figure === "step-in" || figure === "back-out" || figure === "box" || (figure === "trade" && (call === "california-twirl" || ((call === "partner-trade" || call === "trade") && (who === "boys" || who === "girls")))) || figure === "go" || figure === "flutter"
   || (figure === "arm-turn" && FLUTTERS.has(call)) || (figure === "courtesy-turn" && call === "chain-down-the-line")));
 
 /** Where they are; `open` is how far those dancing open out, and `aside` how far anyone standing still does. */
@@ -388,7 +390,7 @@ function twos(s: SquareSet, { call, steps }: Danced, { start, end, at, beats }: 
       const walk = foldWalk(figure, {
         from: p, to: q, first, hand, middle: [mean(from), mean(to)], near: s.near, room: wide, arm: other === undefined ? s.near : closeOf(s, d, other) / 2,
         other: other === undefined || figure === "scoot" ? null : nth(from, other), inward: p.x * Math.sin(p.yaw) + p.z * Math.cos(p.yaw) < 0,
-        meets: line.some((k) => k !== d && Math.cos(nth(from, k).yaw - p.yaw) > 0.9 && pairs.some(([a]) => a === nth(DANCERS, k))),
+        meets: line.some((k) => k !== d && Math.cos(nth(from, k).yaw - p.yaw) > 0.9 && pairs.some(([a, b]) => a === nth(DANCERS, k) || (figure === "trade-over" && b === nth(DANCERS, k)))),
       });
       return (x) => walk(Math.min(1, Math.max(0, (x - a) / (b - a))));
     }
@@ -437,7 +439,7 @@ function twos(s: SquareSet, { call, steps }: Danced, { start, end, at, beats }: 
   const dances = steps.some((step) => moves(step, d));
   // Changing places in a couple, or half round as one, takes the room halfway through, so they've time to make it.
   const joined = steps.length > 1 && steps.some((step) => partsOf(step).some(({ figure }) => inRounds(figure) || figure === "flutter" || figure === "courtesy-turn" || figure === "box"));
-  const over = steps.some((step) => step.figure === "slide" || step.figure === "couples-trade" || step.figure === "cross-fold" || step.figure === "trade" || step.figure === "wheel-around") ? beats / 2 : joined ? 2 : 1;
+  const over = steps.some((step) => step.figure === "slide" || step.figure === "trade-over" || step.figure === "couples-trade" || step.figure === "cross-fold" || step.figure === "trade" || step.figure === "wheel-around") ? beats / 2 : joined ? 2 : 1;
   return {
     walk: (beat, open, aside) => {
       const b = Math.min(beats, Math.max(0, beat));
@@ -1018,9 +1020,11 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   // Those who are dancing first; then whoever's standing by steps back too.
   // A Ladies Chain is as tight as any call there is: the last two centimeters would take half the floor.
   const enough = danced.call.call === "ladies-chain" ? 0.055 : 0;
-  for (const all8 of [false, true]) for (let by = 0.05; short > enough && by <= 1.0001; by += 0.05) { const now = shortBy(by, all8 ? by : 0, short); if (now < short) [open, aside, short] = [by, all8 ? by : 0, now]; }
+  // Going over somebody while the other line does too, with six beats for it, they may need more.
+  const widest = danced.steps.some((step) => step.figure === "trade-over") ? 1.4001 : 1.0001;
+  for (const all8 of [false, true]) for (let by = 0.05; short > enough && by <= widest; by += 0.05) { const now = shortBy(by, all8 ? by : 0, short); if (now < short) [open, aside, short] = [by, all8 ? by : 0, now]; }
   // Two going by each other quickly can be too near between one look and the next, so it's looked at closely before it's settled.
-  if (short <= enough) for (let by = open + 0.05; by <= 1.0001; by += 0.05) {
+  if (short <= enough) for (let by = open + 0.05; by <= widest; by += 0.05) {
     if (shortBy(open, aside, enough + 0.01, closely) <= enough + 0.01) break;
     if (shortBy(by, aside === 0 ? 0 : by, enough + 1e-9) <= enough) [open, aside] = [by, aside === 0 ? 0 : by];
   }
@@ -1263,7 +1267,7 @@ export const callName = ({ call, who, count, way, into, face, with: whom }: Squa
   : call === "first-couple-go-left" ? (way === "right" ? "First Couple Go Right, Next Go Left" : "First Couple Go Left, Next Go Right") : `${NAMES[call]}${call === "square-thru" || call === "left-square-thru" ? ` ${String(count ?? 4)}` : call === "circle-left" || call === "circle-right" || call === "right-hand-star" || call === "left-hand-star" ? nth(QUARTERS, count ?? 4) : ""}`;
 /** A call as the caller says it. */
 /** In a line the outsides are the ends. */
-const whose = ({ call, who }: SquareCall) => ((call === "circulate" || call === "fold" || call === "cross-fold" || call === "run" || call === "cross-run") && who === "outsides" ? "ends" : who);
+const whose = ({ call, who }: SquareCall) => ((call === "circulate" || call === "fold" || call === "cross-fold" || call === "run" || call === "cross-run" || call === "trade") && who === "outsides" ? "ends" : who);
 export const saying = (c: SquareCall): string => (c.call === "ladies-in-men-sashay" ? (c.who === "boys" ? "Men In, Ladies Sashay" : "Ladies In, Men Sashay") : c.call === "grand-square" ? `${c.who === "heads" ? "Heads" : "Sides"} Face, Grand Square` : c.call === "ladies-chain" && c.who === "girls" ? "Four Ladies Chain" : c.who === "all" ? callName(c) : `${whose(c)[0]?.toUpperCase() ?? ""}${whose(c).slice(1)} ${callName(c)}`);
 
 /** How long a call takes, from here (beats). */
