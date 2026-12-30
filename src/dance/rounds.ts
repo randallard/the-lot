@@ -189,18 +189,18 @@ export function flutterWalk(who: "lead" | "other", { lead, other, middle: [c0, c
   // The one leading starts behind the middle and across from it, and goes round to where she started from, and a little on.
   const mine = polar(lead[0]);
   const from = mine.beta < 0 ? mine.beta + 4 * Q : mine.beta;
-  // These times are the ones that leave the most room, found by trying them on dancers of all sizes.
+  // These times are the ones that leave the most room without the set opening out for it, found by trying them on dancers of all sizes, and tried on 40 other squares.
   // Into the middle first, clear of whoever's beside them, and then round.
-  const into = mine.r > 1.3 ? 0.2 : 0;
-  const beta = (u: number) => { const v = Math.max(0, (u - into) / (1 - into)); return mix(from, 6 * Q, mix(v, ease(v), 0.5)); };
+  const into = mine.r > 1.3 ? 0.112 : 0;
+  const beta = (u: number) => { const v = Math.max(0, (u - into) / (1 - into)); return mix(from, 6 * Q, mix(v, ease(v), 0.524)); };
   /** Turned, by the way they go: straight ahead until they're beside the middle. */
   const heading = (u: number) => mix(0, beta(u) - 3 * Q, ease((u - into) / 0.25));
   const half = Math.hypot(lead[1].x - other[1].x, lead[1].z - other[1].z) / 2;
   const ends = { dx: (lead[1].x + other[1].x) / 2 - c1.x, dz: (lead[1].z + other[1].z) / 2 - c1.z };
   /** The two of them, once they're together: whoever's leading is on the inside, and they turn in as one at the end. */
   const couple = (u: number) => {
-    const o = ease((u - 0.76) / 0.24);
-    const m = on(beta(u), arm * (1 + 0.6 * Math.sin(Math.PI * o)) + out / 2);
+    const o = ease((u - 0.761) / 0.193);
+    const m = on(beta(u), arm * (1 + 0.775 * Math.sin(Math.PI * o)) + (out / 2) * (1 + 0.09 * Math.sin(Math.PI * o)));
     const yaw = mix(beta(u) - 3 * Q, 4 * Q, o);
     const h = mix(out / 2, half, o) * (who === "lead" ? 1 : -1);
     // To the right of the way they face, or to the left for a Reverse.
@@ -219,7 +219,7 @@ export function flutterWalk(who: "lead" | "other", { lead, other, middle: [c0, c
       return { x: center.x + own.dx * w + now.x * i, z: center.z + own.dz * w + now.z * i, dx: own.dx * (1 - i - w) + now.dx * i, dz: own.dz * (1 - i - w) + now.dz * i, yaw: lead[0].yaw - s * mix(heading(u), now.yaw, i) };
     }
     const i = ease((u - 0.5) / 0.28);
-    const back = 1 + 0.31 * ease(6 * u);
+    const back = 1 + 0.337 * ease(6 * u);
     // Whoever's picked up is facing them when it starts.
     return { x: center.x + wait.dx * back * (1 - i) + now.x * i, z: center.z + wait.dz * back * (1 - i) + now.z * i, dx: now.dx * i, dz: now.dz * i, yaw: lead[0].yaw - s * mix(2 * Q, now.yaw, i) };
   };
