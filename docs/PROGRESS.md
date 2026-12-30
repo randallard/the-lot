@@ -5821,5 +5821,7 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   and a plan for leading a new caller through the page. See [`journal/2026-12-30-83-the-turning-star-released.md`](journal/2026-12-30-83-the-turning-star-released.md).
 - **2026-12-30 (85):** promenades that keep walking, and Backtrack by everybody, are merged onto `lessons`, and long call names fit when calling by voice.
   Not released. **Next:** Backtrack by the boys or the girls. See [`journal/2026-12-30-85-long-names-fit.md`](journal/2026-12-30-85-long-names-fit.md).
+- **2026-12-30 (89):** Backtrack and promenades that keep walking released to townage.app, with square-one `v0.23.0`. NPC Ryan's first lesson (86) isn't in it: it's
+  on `lessons`, waiting for Ryan to try it. See [`journal/2026-12-30-89-backtrack-released.md`](journal/2026-12-30-89-backtrack-released.md).
 - **2026-12-30 (86):** NPC Ryan leads somebody new through a Chicken Plucker on `#squares`, on `lessons`, not released. **Next:** Ryan's look, then a lesson for
   each move. See [`journal/2026-12-30-86-npc-ryan-leads-a-chicken-plucker.md`](journal/2026-12-30-86-npc-ryan-leads-a-chicken-plucker.md).
