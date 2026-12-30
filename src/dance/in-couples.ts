@@ -62,11 +62,12 @@ export function goingWalk(figure: InCouples, g: Going): (u: number) => Middle {
       return (u) => ({ x: mix(from.x, to.x, ease(u)), z: mix(from.z, to.z, ease(u)), ...still, yaw: from.yaw + turn * ease(u) });
     }
     case "slide":
+      // In a circle the next place over faces the middle from somewhere else.
       // Past each other side by side, her in front of him. In a Rollaway she turns all the way round to him as she goes.
       return (u) => {
         const e = ease(u);
         const off = put((g.first ? -0.5 : 0.5) * room * Math.sin(Math.PI * e), 0);
-        return { x: mix(from.x, to.x, e), z: mix(from.z, to.z, e), dx: off.x, dz: off.z, yaw: from.yaw + (g.rolls && !g.first ? 2 * Math.PI * e : 0) };
+        return { x: mix(from.x, to.x, e), z: mix(from.z, to.z, e), dx: off.x, dz: off.z, yaw: from.yaw + short(from.yaw, to.yaw) * e + (g.rolls && !g.first ? 2 * Math.PI * e : 0) };
       };
     case "zoom": {
       if (!g.first) return (u) => { const e = ease((u - 0.1) / 0.9); return { x: mix(from.x, to.x, e), z: mix(from.z, to.z, e), ...still, yaw: from.yaw }; };

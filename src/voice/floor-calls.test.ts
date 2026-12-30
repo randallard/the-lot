@@ -201,6 +201,16 @@ describe("hearForFloor", () => {
       ["boys left hand star three quarters star promenade your corner", ["Boys Left Hand Star Three Quarters", "Boys Star Promenade"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
+  it("never picks up or turns anybody but who's named", () => {
+    for (const [said, calls] of [
+      ["boys left hand star star promenade your partner", ["Boys Left Hand Star", "Boys Star Promenade"]], ["boys left hand star star promenade your corner", ["Boys Left Hand Star"]],
+      ["boys left hand star three quarters star promenade your partner", ["Boys Left Hand Star Three Quarters"]], ["boys left hand star halfway star promenade your corner", ["Boys Left Hand Star Halfway"]],
+      ["boys left hand star halfway star promenade", ["Boys Left Hand Star Halfway", "Boys Star Promenade"]], ["boys left hand star halfway boys left hand star halfway star promenade your partner", ["Boys Left Hand Star Halfway", "Boys Left Hand Star Halfway", "Boys Star Promenade"]],
+      // From here everybody has their corner by the right, in a wave.
+      ["heads square thru four step to a wave turn your corner by the right halfway", ["Heads Square Thru 4", "Step to a Wave", "Turn by the Right Halfway"]], ["heads square thru four step to a wave turn your partner by the right halfway", ["Heads Square Thru 4", "Step to a Wave"]],
+      ["circle left halfway rollaway", ["Circle Left Halfway", "Rollaway"]], ["heads pass the ocean turn by the right halfway", ["Heads Pass the Ocean", "Centers Turn by the Right Halfway"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("hears the ends trade, and the centers run in a tidal wave", () => {
     for (const [said, calls] of [
       ["heads square thru four step to a wave ends trade", ["Heads Square Thru 4", "Step to a Wave", "Ends Trade"]],

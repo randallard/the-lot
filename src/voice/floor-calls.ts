@@ -9,7 +9,7 @@
  *
  * Pure: tested without a microphone.
  */
-import type { Danced, SquareCall, SquareCallId, SquareSet, Who } from "square-one";
+import { relationOf, type Danced, type SquareCall, type SquareCallId, type SquareSet, type Who } from "square-one";
 import { VOICE_CALLS } from "./call-vocabulary";
 import { normalise } from "./match-call";
 import { editDistance, nearEnough, sharesWord, soundKey } from "./sound-alike";
@@ -70,6 +70,10 @@ const WHO: readonly (readonly [Who, readonly string[]])[] = [
 /** Numbers a recogniser writes as another word, where only a number makes sense. */
 export const COUNTS: Readonly<Record<string, number>> = { "1": 1, "2": 2, "3": 3, "4": 4, too: 2, tree: 3, free: 3, for: 4, fore: 4 };
 
+/** Who's named in a call that says whose arm, or who to pick up. */
+const named = (words: readonly string[]): { readonly with?: "partner" | "corner" } => (words.includes("partner") ? { with: "partner" } : words.includes("corner") ? { with: "corner" } : {});
+/** Whether each boy does it with his own partner, or his own corner. */
+const isWith = ({ steps }: Danced, whom: "partner" | "corner" | undefined): boolean => steps[0]?.pairs.length === 4 && steps[0].pairs.every(([a, b]) => { const [boy, girl] = a.endsWith("b") ? [a, b] : [b, a]; return boy.endsWith("b") && girl.endsWith("g") && relationOf(boy, girl) === whom; });
 /** Said with "left" for the left-handed one, and by the right otherwise. */
 const isLeftToo = (id: string): boolean => id === "ocean-wave" || id === "touch-a-quarter" || id === "dosado";
 export const byQuarters = (id: string): boolean => id === "circle-left" || id === "circle-right" || id === "right-hand-star" || id === "left-hand-star" || id === "promenade" || id === "wrong-way-promenade" || id === "arm-turn";
@@ -140,9 +144,13 @@ export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | nul
     && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")) && ((call.call !== "arm-turn" && !isLeftToo(call.call)) || call.way === heard.way) && (call.call !== "tag-the-line" || call.face === heard.face));
   if (heard.id === "arm-turn") {
     // Face to face it has to be said who, and it's them or nobody.
-    const theirs = same.filter(({ call }) => call.with === heard.with);
+    const named = same.filter(({ call }) => call.with === heard.with);
+    // In a wave they have somebody by that hand already, and it's whoever that is or it doesn't fit.
+    const theirs = named.length > 0 || heard.with === undefined ? named : same.filter((d) => d.call.with === undefined && isWith(d, heard.with));
     return heard.who !== null ? theirs.find(({ call }) => call.who === heard.who) ?? null : theirs.find(({ call }) => call.who === "all") ?? theirs[0] ?? null;
   }
+  // A Star Promenade's with whoever they've come to, so if somebody's named it has to be her.
+  if (heard.id === "star-promenade" && heard.with !== undefined) return same.find((d) => d.picksUp === heard.with) ?? null;
   if (heard.id.startsWith("circle-") && /^circle (four|4)\b/.test(heard.words.replace(/^(heads|sides|centers) /, ""))) {
     // Never all eight of them, when it's four who are asked to.
     const fours = same.filter(({ steps }) => steps[0]?.figure === "circle");
@@ -230,7 +238,7 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers, lea
     const more = rest(best.s.id, said, next, (j) => callAt(said, j, here, learned)?.exact === true);
     next = more.next;
     const four = best.s.id === "ladies-chain" && best.s.words[0] === "4";
-    const heard: Heard = { id: best.s.id, who: best.s.id === "ladies-in-men-sashay" ? (["men", "boys"].includes(best.s.words[0] ?? "") ? "boys" : "girls") : four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(more.face === undefined ? {} : { face: more.face }), ...(more.with === undefined ? {} : { with: more.with }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ...(isLeftToo(best.s.id) && best.s.words.includes("left") ? { way: "left" as const } : {}), ...(best.s.id === "arm-turn" ? { way: best.s.words.includes("left") ? "left" as const : "right" as const, ...(best.s.words[1] === "partner" || best.s.words[1] === "corner" ? { with: best.s.words[1] } : {}) } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
+    const heard: Heard = { id: best.s.id, who: best.s.id === "ladies-in-men-sashay" ? (["men", "boys"].includes(best.s.words[0] ?? "") ? "boys" : "girls") : four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(more.face === undefined ? {} : { face: more.face }), ...(more.with === undefined ? {} : { with: more.with }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ...(isLeftToo(best.s.id) && best.s.words.includes("left") ? { way: "left" as const } : {}), ...(best.s.id === "star-promenade" ? named(best.s.words) : {}), ...(best.s.id === "arm-turn" ? { way: best.s.words.includes("left") ? "left" as const : "right" as const, ...named(best.s.words.slice(0, 2)) } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
     out.push(heard);
     i = next;
     const danced = onOffer(heard, now, turn(at));
