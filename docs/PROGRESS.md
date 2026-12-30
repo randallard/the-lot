@@ -5811,5 +5811,7 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-78-the-thars-out-to-townage.md`](journal/2026-12-30-78-the-thars-out-to-townage.md).
 - **2026-12-30 (80):** a chain with an Eight Chain Thru of five hands or more isn't lost on a reload any more. On `lessons`, not released.
   See [`journal/2026-12-30-80-all-eight-hands-kept.md`](journal/2026-12-30-80-all-eight-hands-kept.md).
-- **2026-12-30 (82):** a thar's star turns while they wait, on `lessons`, with hints that stay put and have calls under them. Not released.
+- **2026-12-30 (82):** a thar's star turns while they wait, on `lessons`, with hints that stay put and have calls under them. Released in (83).
   See [`journal/2026-12-30-82-hints-while-the-star-turns.md`](journal/2026-12-30-82-hints-while-the-star-turns.md).
+- **2026-12-30 (83):** the turning star, the girls' Star Promenade and two fixes released to townage.app, with square-one `v0.22.0`. **Next:** Backtrack;
+  and a plan for leading a new caller through the page. See [`journal/2026-12-30-83-the-turning-star-released.md`](journal/2026-12-30-83-the-turning-star-released.md).
