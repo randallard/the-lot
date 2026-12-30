@@ -5840,3 +5840,6 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   [`journal/2026-12-30-94-the-picture-and-the-moves.md`](journal/2026-12-30-94-the-picture-and-the-moves.md).
 - **2026-12-30 (95):** NPC Ryan shows how the sequence is read, boys by themselves and then girls, with arrows on the picture. On `lessons`, not released. See
   [`journal/2026-12-30-95-how-to-read-the-sequence.md`](journal/2026-12-30-95-how-to-read-the-sequence.md).
+
+- **2026-12-30 (97):** NPC Ryan teaches calling to music: a tune, how fast, and four calls on the beat, first with the next call turning gold and then by ear. On `lessons`, not
+  released. **Next:** calling out loud. See [the journal](journal/2026-12-30-97-calling-to-music.md).

@@ -30,6 +30,7 @@ import { arriving, asPicked, asTheyCame, fromHere, isSameStar, NO_TURN, settled 
 import type { SquareSet } from "./square-set";
 import { EDGE, halfFloor } from "./squaring-up";
 import { DEFAULT_BPM } from "./useDancePerformance";
+import { TEMPO } from "../music/beat-clock";
 import { danceChain, savedChains, storeChains, withDanced, type Chain } from "../chains/saved-chains";
 import { ChainsSheet } from "../chains/ChainsSheet";
 import { bodyOf, restArm, toDials, type Vec } from "./whole-move";
@@ -40,6 +41,7 @@ import { useFound } from "./use-found";
 import { findAway, findHome, findLesson, findTargets } from "./ways";
 import { SetTable } from "./SetTable";
 import { Guide, type Place, type Say } from "../guide/Guide";
+import { BEATING, howWas, nextRound, STARS } from "../guide/beat";
 import { FIRST, HOMES, HOMEWARD, inMove, isLike, MOVES } from "../guide/moves";
 import { answered, nextLook, reads, roundOf, SPOTTED, SPOTTING, WORDS_FOR } from "../guide/picture";
 import { gotHome, HELLO, inPlucker, isNew, keepReached, knowsHim, metHim, nudge, onlyStep, PLUCKER, reached, startLearning, whyWrong, type Lesson, type Part } from "../guide/plucker";
@@ -680,9 +682,24 @@ export function SquaresScene() {
   const way = move?.ways[learn.way];
   const landed = part === "way" && still && way !== undefined && !isHome(stand) && chain.some((c) => isLike(c, way.call));
   const setUp = part === "way" && still && way !== undefined && !landed && (way.setup.length === 0 || (!isHome(stand) && chain.length >= way.setup.length));
-  const steps = part === "led" ? (still ? onlyStep(chain.length, fits) : []) : part === "alone" || part === "nudged" ? fits
+  const steps = part === "led" ? (still ? onlyStep(chain.length, fits) : []) : part === "alone" || part === "nudged" || part === "beat" ? fits
     : setUp ? fits.filter(({ call }) => isLike(call, way.call)) : theirs ? [...fits, ...(homeward === null || fits.some((d) => saying(d.call) === saying(homeward.call)) ? [] : [homeward])] : [];
-  const wrong = (part === "alone" || theirs) && still ? whyWrong(last) : null;
+  const wrong = (part === "alone" || part === "beat" || theirs) && still ? whyWrong(last) : null;
+  const beating = guide?.beat ?? BEATING;
+  /** The next call the long way round, which turns gold when it's time for it. */
+  const round = part === "beat" && beating.gold ? nextRound([...chain, ...all.map((d) => d.call)]) : null;
+  const [due, setDue] = useState(false);
+  const watching = round !== null;
+  useEffect(() => {
+    if (!watching) return;
+    let id = requestAnimationFrame(function look() {
+      const now = floorNow(nightRef.current, null);
+      // From home there's nobody to be ahead of.
+      setDue(tappedOnTheBeat(now) || (now.idle && now.waiting === 0));
+      id = requestAnimationFrame(look);
+    });
+    return () => { cancelAnimationFrame(id); };
+  }, [watching]);
   const spotting = guide?.spot ?? SPOTTING;
   const pictureRef = useRef<HTMLElement>(null);
   const [explaining, setExplaining] = useState(false);
@@ -693,7 +710,7 @@ export function SquaresScene() {
   const turnTo = (next: Part) => { setGuide((g) => (g === null ? null : { ...g, part: next })); };
   const knowIt = () => { setTracing(null); metHim(); setGuide(null); };
   const tour = (next: Partial<Lesson>) => { setGuide((g) => (g === null ? null : { ...g, ...next })); };
-  const at = part === "picture" ? "picture" : part === "tell" ? learn.move : null;
+  const at = part === "picture" ? "picture" : part === "tell" ? learn.move : part === "tune" ? "music" : null;
   useEffect(() => { if (at !== null) keepReached(at); }, [at]);
   const peeking = part === "peek";
   useEffect(() => {
@@ -780,9 +797,13 @@ export function SquaresScene() {
   const callWay = () => { turnTo("way"); if (way !== undefined) callOut(way.setup); };
   const from = reached();
   const lessonSays: Say | null = part === "menu" ? { text: "Hi again! Where shall we start?", picks: [
-      ...(typeof from === "number" ? [{ name: MOVES[from]?.name ?? "Carry on", go: () => { beginAt({ part: "tell", learn: { ...FIRST, move: from } }); } }] : []),
-      { name: "Chicken Plucker", go: begin }, { name: "The set’s picture", go: () => { beginAt({ part: "picture", spot: SPOTTING }); } },
-      ...(from === null || typeof from === "string" || from > 0 ? [{ name: "One move at a time", go: () => { beginAt({ part: "tell", learn: FIRST }); } }] : []), know] }
+      // Where they'd got to comes first.
+      ...[
+        { name: "Chicken Plucker", here: from === null, go: begin },
+        { name: "The set’s picture", here: from === "picture", go: () => { beginAt({ part: "picture", spot: SPOTTING }); } },
+        { name: typeof from === "number" && from > 0 ? `Moves, from ${MOVES[from]?.name ?? ""}` : "One move at a time", here: typeof from === "number", go: () => { beginAt({ part: "tell", learn: { ...FIRST, move: typeof from === "number" ? from : 0 } }); } },
+        { name: "Calling to music", here: from === "music", go: () => { beginAt({ part: "tune", beat: BEATING }); } },
+      ].sort((a, b) => Number(b.here) - Number(a.here)), know] }
     : part === "picture" ? { text: "That’s your set from above. Squares are boys, circles are girls, and the point’s the way they face. Couples share a number.", picks: [{ name: "Got it", go: () => { turnTo("words"); } }] }
     : tracing !== null ? { text: reads(then, tracing), picks: [{ name: tracing === "boys" ? "And the girls?" : "I see it", go: () => { setTracing(tracing === "boys" ? "girls" : null); if (tracing === "girls" && part === "words") turnTo("corners"); } }] }
     : part === "words" ? { text: "An Allemande Left needs two things. The first is everyone in sequence.", picks: [{ name: "Show me", go: () => { setTracing("boys"); } }] }
@@ -803,8 +824,12 @@ export function SquaresScene() {
       : { text: `From here I’d call ${saying(homeward.call)}.`, picks: [{ name: "Got it", go: () => { tour({ hint: false }); } }] })
     : part === "free" && learn.again && still && isHome(then) ? { text: "That’s the way you went before. Try a different one.", picks: [{ name: "OK", go: () => { tour({ learn: { ...learn, again: false } }); } }] }
     : part === "moved" && move !== null ? (learn.move + 1 < MOVES.length ? { text: `Home two different ways with a ${move.name}! Ready for ${MOVES[learn.move + 1]?.name ?? "the next"}?`, picks: [{ name: "I’m ready", go: () => { teach(learn.move + 1); } }, bye] }
-      : { text: `Home two different ways with a ${move.name}! Those are all the moves in a Chicken Plucker, and you can call every one.`, picks: [{ name: "What’s next?", go: () => { turnTo("finished"); } }] })
-    : part === "finished" ? { text: "That’s all I teach for now. The rest of the page is yours: every call, hints, music, and calling out loud.", picks: [bye] }
+      : { text: `Home two different ways with a ${move.name}! Those are all the moves in a Chicken Plucker, and you can call every one.`, picks: [{ name: "What’s next?", go: () => { tour({ part: "tune", beat: BEATING }); } }, bye] })
+    : part === "tune" ? { text: `Time for some music! Turn your sound on, and I’ll start the ${band.tune.id === "house" ? "house tune" : `tune you picked, ${band.tune.name}`}.`, picks: [{ name: "Play it", go: () => { band.play(band.tune); turnTo("tempo"); } }, bye] }
+    : part === "tempo" ? { text: `They take a step on every beat. This is ${String(band.choice.bpm)} beats a minute. How’s that for you?`, picks: [{ name: "Just right", go: () => { turnTo("ahead"); } }, ...(band.choice.bpm > TEMPO.least ? [{ name: "Slower", go: () => { band.set({ bpm: Math.max(TEMPO.least, band.choice.bpm - 4) }); } }] : []), ...(band.choice.bpm < TEMPO.most ? [{ name: "Faster", go: () => { band.set({ bpm: Math.min(TEMPO.most, band.choice.bpm + 4) }); } }] : [])] }
+    : part === "ahead" ? { text: "Call the next one two to four beats before they finish this one. It turns gold when it’s time, and that earns a star.", picks: [{ name: "Let’s dance", go: () => { turnTo("beat"); } }] }
+    : part === "beaten" ? { text: howWas(beating), picks: beating.stars < STARS ? [{ name: "Again", go: () => { turnTo("beat"); } }, { name: "Move on", go: () => { turnTo("finished"); } }] : beating.gold ? [{ name: "By ear, then", go: () => { tour({ part: "beat", beat: { gold: false, stars: 0 } }); } }] : [{ name: "What’s next?", go: () => { turnTo("finished"); } }] }
+    : part === "finished" ? { text: "That’s all I teach for now. The rest of the page is yours: every call, hints, more tunes, and calling out loud.", picks: [bye] }
     : null;
   const say: Say | null = wrong !== null ? { text: wrong, picks: [{ name: "Get them home", go: bringHome }] }
     : part === "hello" ? { text: "Oh, hi there! I’m NPC Ryan. Want to call a square dance?", picks: [{ name: "Let’s go", go: begin }, { name: "What’s an NPC?", go: () => { turnTo("npc"); } }, know] }
@@ -815,7 +840,7 @@ export function SquaresScene() {
     : part === "ready" ? { text: "Home twice, by yourself! Next I’ll show you how to see when it’s time to Allemande.", picks: [{ name: "Show me", go: () => { tour({ part: "picture", spot: SPOTTING }); } }, { name: "More practice", go: () => { setGuide({ part: "alone", homes: 0 }); } }, bye] }
     : lessonSays;
   const speaks = wrong !== null || (theirs && still && (guide?.hint === true || (part === "free" && learn.again && isHome(then))));
-  const place: Place = part === "peek" ? "peek" : part === "hello" || part === "npc" || part === "menu" ? "front" : part === null || ((part === "alone" || theirs) && !speaks) ? "away" : "beside";
+  const place: Place = part === "peek" ? "peek" : part === "hello" || part === "npc" || part === "menu" ? "front" : part === null || ((part === "alone" || part === "beat" || theirs) && !speaks) ? "away" : "beside";
   const pictured = part === "picture" || part === "words" || part === "corners" || part === "spot" || part === "seen" || move !== null;
   /** With calling to do, how many squares and the rest of the evening go in here too. */
   const more = <button aria-expanded={settings} style={{ flex: "1 0 auto", minHeight: 44, paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>;
@@ -834,7 +859,7 @@ export function SquaresScene() {
           <gridHelper args={[FLOOR, 80, hall.lines, hall.lines]} position={[-FLOOR / 2, 0, FLOOR / 2]} />
           <Walls hall={hall} />
           <CameraCrew half={half} at={middle} cue={cue} />
-          <Caller nightRef={nightRef} party={party} music={band.beat} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} onChain={(calls, onBeat) => { keepChain(calls, onBeat); setGuide((g) => (g === null ? null : gotHome(g, calls))); }} />
+          <Caller nightRef={nightRef} party={party} music={band.beat} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} onChain={(calls, onBeat) => { keepChain(calls, onBeat); setGuide((g) => (g === null ? null : gotHome(g, calls, onBeat.length))); }} />
           {party.sets.map((set, i) => <Square key={`${String(party.first)}-${String(i)}`} set={set} square={i} party={party} nightRef={nightRef} />)}
           {party.watchers.map((shape, i) => <Person key={`${String(party.first)}-w${String(i)}`} shape={shape} color={WATCHERS_WEAR[i % WATCHERS_WEAR.length]} at={() => bodyAt(party, nightRef.current, { watcher: i })} />)}
           {stage === "arriving" && party.change?.leaving.map(({ shape, who }, k) => {
@@ -855,7 +880,7 @@ export function SquaresScene() {
           {explaining && <SetExplained set={then} away={away ?? null} onClose={() => { setExplaining(false); }} />}
           <div className="guide-calls" data-picture={pictured}>
             <div role="group" aria-label="Call">
-              {(pictured && speaks ? [] : steps).map((d) => <button key={saying(d.call)} ref={part === "led" || setUp ? nextRef : undefined} className={part === "led" || setUp ? "is-next" : undefined} onClick={() => { press([d]); }}>{saying(d.call)}</button>)}
+              {(pictured && speaks ? [] : steps).map((d) => <button key={saying(d.call)} ref={part === "led" || setUp ? nextRef : undefined} className={part === "led" || setUp || (due && round !== null && isLike(d.call, { ...round, who: round.who === "heads" ? d.call.who : round.who })) ? "is-next" : undefined} onClick={() => { press([d]); }}>{saying(d.call)}</button>)}
             </div>
             <i ref={spotRef} />
           </div>
@@ -864,6 +889,7 @@ export function SquaresScene() {
             {(part === "alone" || part === "nudged") && <span style={{ flex: 1, alignSelf: "center", textAlign: "center" }}>Home {guide.homes} of 2</span>}
             {theirs && <button disabled={!still || wrong !== null || guide.hint === true} style={{ flex: 1, minHeight: 44 }} onClick={() => { tour({ hint: true }); }}>What’s next?</button>}
             {part === "free" && <span style={{ flex: 1, alignSelf: "center", textAlign: "center" }}>{learn.homes.length} of {HOMES} ways</span>}
+            {(part === "beat" || part === "beaten" || part === "ahead" || part === "tempo") && <button aria-pressed={band.playing} style={{ flex: 1, minHeight: 44 }} onClick={() => { if (band.playing) band.stop(); else band.play(band.tune); }}>{band.playing ? "Stop the music" : "Play the music"}</button>}
             {part === "spot" && <span style={{ flex: 1, alignSelf: "center", textAlign: "center" }}>{spotting.right} of {SPOTTED} right</span>}
             {part !== "ready" && part !== "finished" && <button style={{ flex: 1, minHeight: 44 }} onClick={knowIt}>Skip the tour</button>}
           </div>

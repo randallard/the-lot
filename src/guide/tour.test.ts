@@ -1,6 +1,8 @@
 import { dance, fasr, isAllemande, isGrand, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet } from "square-one";
 import { expect, it } from "vitest";
 import { offersFrom } from "../dance/offers";
+import { BEATING, howWas, nextRound, STARS } from "./beat";
+import { gotHome, PLUCKER } from "./plucker";
 import { work } from "../dance/ways";
 import { FIRST, HOMES, homeWith, HOMEWARD, inMove, MOVES } from "./moves";
 import { answered, nextLook, reads, roundOf, SPOTTED, SPOTTING, stopOf } from "./picture";
@@ -100,4 +102,22 @@ it("goes on a way at a time, and then wants two different ways home with it", ()
   l = homeWith(l, [{ call: "square-thru", who: "heads", count: 2 }, ...GRAND]);
   expect(l).toMatchObject({ again: false });
   expect(l.homes).toHaveLength(HOMES);
+});
+it("goes the long way round for the music, and knows when they've gone another way", () => {
+  const all = PLUCKER.map((s) => s.call);
+  for (const [n, call] of all.entries()) expect(nextRound(all.slice(0, n))).toEqual(call);
+  expect(nextRound([{ call: "square-thru", who: "sides", count: 4 }])).toEqual(all[1]);
+  expect(nextRound(all)).toBeNull();
+  expect(nextRound([{ call: "dive-thru", who: "all" }])).toBeNull();
+});
+it("wants four on the beat, then four by ear, and doesn't count a dance he had to rescue", () => {
+  const l = { part: "beat", homes: 0, beat: BEATING } as const;
+  const calls = PLUCKER.map((s) => s.call);
+  const few = gotHome(l, calls, 2);
+  expect(few).toMatchObject({ part: "beaten", beat: { gold: true, stars: 2 } });
+  expect(howWas(few.beat ?? BEATING)).toMatch(/^Home, with 2 stars\. You want 4: tap just as/);
+  expect(howWas({ gold: false, stars: 1 })).toMatch(/one star\. You want 4: tap as the bar/);
+  expect(howWas({ gold: true, stars: STARS })).toMatch(/without the gold/);
+  expect(howWas({ gold: false, stars: 5 })).toMatch(/^5 stars, all by ear/);
+  expect(gotHome({ ...l, helped: true }, calls, 6)).toEqual({ ...l, helped: false });
 });

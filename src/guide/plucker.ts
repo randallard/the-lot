@@ -5,6 +5,7 @@
 import { DANCERS, formationOf, isAllemande, isGrand, type Danced, type SquareCall, type SquareSet } from "square-one";
 import { FIRST, HOMES, homeWith, MOVES, type Learning } from "./moves";
 import type { Spotting } from "./picture";
+import type { Beating } from "./beat";
 
 interface Step { readonly call: SquareCall; readonly say: string }
 const step = (say: string, call: SquareCall["call"], who: SquareCall["who"] = "all", count?: 4): Step => ({ say, call: { call, who, ...(count === undefined ? {} : { count }) } });
@@ -60,14 +61,16 @@ export function whyWrong(last: Danced | null): string | null {
 /**
  * Meeting him, then being led, their turn, and what may come up in it. Then the set's picture, what its words are, and looking for an Allemande Left in it.
  * Then a move at a time: what it's for, calling it a `way`, getting home from there (`own`), the `next` way, and home with it by themselves (`free`).
+ * Then music: a tune, how fast, calling `ahead`, a dance on the `beat`, and how that went.
  */
-export type Part = "peek" | "hello" | "menu" | "npc" | "led" | "turn" | "alone" | "nudged" | "ready" | "picture" | "words" | "corners" | "spot" | "seen" | "tell" | "way" | "own" | "next" | "mine" | "free" | "moved" | "finished";
+export type Part = "peek" | "hello" | "menu" | "npc" | "led" | "turn" | "alone" | "nudged" | "ready" | "picture" | "words" | "corners" | "spot" | "seen" | "tell" | "way" | "own" | "next" | "mine" | "free" | "moved" | "tune" | "tempo" | "ahead" | "beat" | "beaten" | "finished";
 export interface Lesson {
   readonly part: Part;
   /** How many times they've got them home by themselves. */
   readonly homes: number;
   readonly spot?: Spotting;
   readonly learn?: Learning;
+  readonly beat?: Beating;
   /** They've asked what's next, and he's saying. */
   readonly hint?: boolean;
   /** He got them home, so it isn't one of theirs. */
@@ -75,8 +78,9 @@ export interface Lesson {
 }
 export const HELLO: Lesson = { part: "peek", homes: 0 };
 export const ENOUGH = 2;
-/** Everybody's home, by these calls. It only counts as one if it was a Chicken Plucker's, start to finish. */
-export function gotHome(l: Lesson, calls: readonly SquareCall[]): Lesson {
+/** Everybody's home, by these calls, and this many of them on the beat. It only counts as one if it was a Chicken Plucker's, start to finish. */
+export function gotHome(l: Lesson, calls: readonly SquareCall[], stars = 0): Lesson {
+  if (l.part === "beat") return l.helped === true ? { ...l, helped: false } : { ...l, part: "beaten", beat: { gold: l.beat?.gold ?? true, stars } };
   if (l.part === "led") return { ...l, part: "turn" };
   if (l.part === "own" || l.part === "free") {
     const { helped = false, hint: _, ...rest } = l;
@@ -100,10 +104,10 @@ const write = (how: "learning" | "met"): void => { try { localStorage.setItem(WH
 export const startLearning = (): void => { write("learning"); };
 export const metHim = (): void => { write("met"); };
 
-/** How far through they'd got, for when they're back: the picture, or which move. */
-export type Reached = "picture" | number;
+/** How far through they'd got, for when they're back: the picture, which move, or the music. */
+export type Reached = "picture" | "music" | number;
 const REACHED = "square-dance-guide-at";
-export const reached = (): Reached | null => { try { const at = localStorage.getItem(REACHED); return at === "picture" ? at : at !== null && /^\d$/.test(at) && Number(at) < MOVES.length ? Number(at) : null; } catch { return null; } };
+export const reached = (): Reached | null => { try { const at = localStorage.getItem(REACHED); return at === "picture" || at === "music" ? at : at !== null && /^\d$/.test(at) && Number(at) < MOVES.length ? Number(at) : null; } catch { return null; } };
 export const keepReached = (at: Reached): void => { try { localStorage.setItem(REACHED, String(at)); } catch { /* They can pick it from the menu. */ } };
 /** Whether he's somebody they know, so he asks where to start in place of saying who he is. */
 export const knowsHim = (): boolean => { try { return localStorage.getItem(WHERE) === "met" || reached() !== null; } catch { return false; } };
