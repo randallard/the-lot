@@ -5787,3 +5787,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-69-legal-starts-out-to-townage.md`](journal/2026-12-30-69-legal-starts-out-to-townage.md).
 - **2026-12-30** — `#squares` uses the phone's own font on the live site, and leaves out the debug console, whose gear covered Settings.
   See [`journal/2026-12-30-70-the-squares-page-in-the-phones-font.md`](journal/2026-12-30-70-the-squares-page-in-the-phones-font.md).
+- **2026-12-30** — the debug console is off `#music` too, where its gear covered the Next button.
+  See [`journal/2026-12-30-72-no-gear-on-the-music-page.md`](journal/2026-12-30-72-no-gear-on-the-music-page.md).
