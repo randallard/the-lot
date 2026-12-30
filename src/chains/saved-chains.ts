@@ -26,7 +26,7 @@ const WHO: ReadonlySet<string> = new Set(["all", "couples", "heads", "sides", "c
 const isCall = (x: unknown): x is SquareCall => isRecord(x) && isString(x.call) && isString(x.who) && WHO.has(x.who)
   && (x.count === undefined || (isNumber(x.count) && Number.isInteger(x.count) && x.count >= 1 && x.count <= 8)) && (x.way === undefined || x.way === "left" || x.way === "right") && (x.into === undefined || x.into === "middle" || x.into === "walking")
   && (x.face === undefined || x.face === "in" || x.face === "out" || x.face === "left" || x.face === "right") && (x.with === undefined || x.with === "partner" || x.with === "corner")
-  && (x.on === undefined || x.on === 1 || x.on === 2 || x.on === 3);
+  && (x.on === undefined || (isNumber(x.on) && [0.5, 1, 1.5, 2, 2.5, 3, 3.5].includes(x.on)));
 const isChain = (x: unknown): x is Chain => isRecord(x) && isNumber(x.id) && isNumber(x.at) && isNumber(x.times) && isNumber(x.bpm) && x.bpm > 0 && isBoolean(x.star)
   && Array.isArray(x.calls) && x.calls.length > 0 && x.calls.every(isCall) && (x.onBeat === undefined || (Array.isArray(x.onBeat) && x.onBeat.every(isNumber)));
 
