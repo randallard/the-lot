@@ -617,7 +617,11 @@ function roundTogether(s: SquareSet, from: Placements, danced: Danced, stops: St
     const round = wayOf(star);
     const long = round * ((nth(danced.steps, 0).to - 4) / 3) * (Math.PI / 2);
     return roundTogether(s, home, danced, { ...stops, start: allStanding(s, home) }).map((way, d): Way => {
-      if (!isInStar(d, star)) return way;
+      if (!isInStar(d, star)) {
+        // They've been standing a step off from where they'd be with whoever it turns out to be.
+        const [is, was] = [nth(stops.start, d), nth(allStanding(s, home), d)];
+        return { walk: (beat, open, aside) => { const q = way.walk(beat, open, aside); const left = 1 - ease(beat / 2); return { ...q, x: q.x + (is.x - was.x) * left, z: q.z + (is.z - was.z) * left }; } };
+      }
       const p = nth(stops.start, d);
       const [a0, r] = [Math.atan2(p.x, p.z), Math.hypot(p.x, p.z)];
       return { walk: (beat, open, aside) => {
@@ -1674,7 +1678,7 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
 export const LEFTS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["ocean-wave", "touch-a-quarter", "dosado"]);
 /** How many hands of an Eight Chain Thru, which has its own name when it's all of them. */
 const HANDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Thru"] as const;
-const QUARTERS = ["", " a Quarter", " Halfway", " Three Quarters", ""] as const;
+const QUARTERS = ["", " a Quarter", " Halfway", " Three Quarters", "", " Once and a Quarter", " Once and a Half", " Once and Three Quarters", " Twice"] as const;
 const FACE = { in: "Face In", out: "Face Out", left: "Face Left", right: "Face Right" } as const;
 export const callName = ({ call, who, count, way, into, face, with: whom }: SquareCall): string => into === "walking" ? `${call === "promenade" ? "Promenade" : NAMES[call]}, Keep Walking` : way === "left" && LEFTS.has(call) ? `Left ${NAMES[call]}` : call === "eight-chain-thru" ? `Eight Chain ${nth(HANDS, count ?? 8)}` : call === "arm-turn" && whom !== undefined ? `Turn Your ${whom === "corner" ? "Corner" : "Partner"} by the ${way === "left" ? "Left" : "Right"}` : call === "arm-turn" ? `Turn by the ${way === "left" ? "Left" : "Right"}${nth(QUARTERS, count ?? 4)}` : call === "swing" && whom !== undefined ? `Swing Your ${whom === "corner" ? "Corner" : "Partner"}` : (call === "promenade" || call === "wrong-way-promenade") && who !== "all" ? `${call === "promenade" ? "Promenade" : NAMES[call]}${nth(QUARTERS, count ?? 4)}` : call === "tag-the-line" && face !== undefined ? `${NAMES[call]}, ${FACE[face]}` : call === "separate" ? `Separate, Around ${String(count ?? 1)} to ${into === undefined ? "a Line" : "the Middle"}`
   : call === "first-couple-go-left" ? (way === "right" ? "First Couple Go Right, Next Go Left" : "First Couple Go Left, Next Go Right") : `${NAMES[call]}${call === "square-thru" || call === "left-square-thru" ? ` ${String(count ?? 4)}` : call === "circle-left" || call === "circle-right" || call === "right-hand-star" || call === "left-hand-star" ? nth(QUARTERS, count ?? 4) : ""}`;

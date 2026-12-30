@@ -122,9 +122,9 @@ export function tharOf(s: SquareSet, at: Placements, d: number): { readonly inne
 }
 /** Where dancer `d` stands in this formation: couples at home hand in hand, everyone round the ring, or in their place in the lines. */
 export function standing(s: SquareSet, at: Placements, formation: FormationId, d: number): Spot {
-  // The girls stay just where they were while the boys are in their star, and the boys while the girls are.
+  // The girls stay where they were while the boys are in their star, and the boys while the girls are: the same place whoever's come round beside them.
   const star = inStar(at);
-  if (star !== null && !isInStar(d, star)) return standing(s, starOut(at, star), "squared-set", d);
+  if (star !== null && !isInStar(d, star)) return onGrid(s, starOut(at, star), d);
   const key = nth(DANCERS, d);
   const p = at[key];
   if (formation === "rlg-circle") {

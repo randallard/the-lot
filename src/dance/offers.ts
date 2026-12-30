@@ -1,6 +1,7 @@
 /** 🧪 What there is to call from where a set is (`#squares`), for the buttons and for the voice (2026-12-29, exploratory). */
 import { legalNow, type Danced, type SquareSet } from "square-one";
 import { drawn } from "./called";
+import { comingTo } from "./star-on";
 
 /** One hand of a Square Thru, or of an Eight Chain Thru, is only a pull by, so it isn't offered. */
 export const offered = ({ call }: Danced): boolean => drawn(call) && !(call.count === 1 && (call.call.endsWith("square-thru") || call.call === "eight-chain-thru"));
@@ -10,8 +11,14 @@ export function offersFrom(at: SquareSet): readonly Danced[] {
   // A Dosado leaves the very same set, which would then have come by two calls: it gets its own.
   const all = legalNow(at, cameBy.get(at)).filter(offered).map((d) => (d.after === at ? { ...d, after: { ...at } } : d));
   for (const d of all) cameBy.set(d.after, d);
+  const star = cameBy.get(at);
+  if (star !== undefined) for (const d of all) if (d.call.call === "star-promenade") outOf.set(d, star);
   return all;
 }
+/** The star each Star Promenade goes on from. */
+const outOf = new WeakMap<Danced, Danced>();
+/** This Star Promenade with whoever's named, as soon as the star gets to them. */
+export const whenItComesTo = (danced: Danced, whom: "partner" | "corner"): Danced | null => { const star = outOf.get(danced); return star === undefined ? null : comingTo(star, whom); };
 /** For calls that didn't come from {@link offersFrom}: the way home, a hint, a chain danced again. */
 export const remember = (calls: readonly Danced[]): void => { for (const d of calls) cameBy.set(d.after, d); };
 /** Whose turn it still is, heads' or sides', for a call that doesn't say. */

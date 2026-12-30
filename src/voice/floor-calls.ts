@@ -10,6 +10,7 @@
  * Pure: tested without a microphone.
  */
 import { relationOf, type Danced, type SquareCall, type SquareCallId, type SquareSet, type Who } from "square-one";
+import { whenItComesTo } from "../dance/offers";
 import { VOICE_CALLS } from "./call-vocabulary";
 import { normalise } from "./match-call";
 import { editDistance, nearEnough, sharesWord, soundKey } from "./sound-alike";
@@ -159,8 +160,12 @@ export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | nul
     const theirs = named.length > 0 || heard.with === undefined ? named : same.filter((d) => d.call.with === undefined && isWith(d, heard.with));
     return heard.who !== null ? theirs.find(({ call }) => call.who === heard.who) ?? null : theirs.find(({ call }) => call.who === "all") ?? theirs[0] ?? null;
   }
-  // A Star Promenade's with whoever they've come to, so if somebody's named it has to be her.
-  if (heard.id === "star-promenade" && heard.with !== undefined) return same.find((d) => d.picksUp === heard.with) ?? null;
+  // A Star Promenade's with whoever they've come to, or if somebody's named, with her.
+  if (heard.id === "star-promenade" && heard.with !== undefined) {
+    // The star goes on turning, so if it isn't her yet it soon will be.
+    const [now] = same;
+    return same.find((d) => d.picksUp === heard.with) ?? (now === undefined ? null : whenItComesTo(now, heard.with));
+  }
   if (heard.id.startsWith("circle-") && /^circle (four|4)\b/.test(heard.words.replace(/^(heads|sides|centers) /, ""))) {
     // Never all eight of them, when it's four who are asked to.
     const fours = same.filter(({ steps }) => steps[0]?.figure === "circle");
