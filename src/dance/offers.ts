@@ -21,3 +21,9 @@ export function turnOf(at: SquareSet): "heads" | "sides" | null {
 }
 /** By quarters, all the way if nobody says: a circle, a star, or the heads or the sides promenading. */
 export const byQuarters = ({ call: { call, who, with: whom } }: Danced): boolean => whom === undefined && (((call === "promenade" || call === "wrong-way-promenade") && who !== "all") || call === "arm-turn" || call === "circle-left" || call === "circle-right" || call === "right-hand-star" || call === "left-hand-star");
+/** By how many hands, all eight if nobody says. */
+export const byHands = ({ call: { call } }: Danced): boolean => call === "eight-chain-thru";
+/** How much of it a call is, of the ones that are asked about: quarters, or hands. */
+export const muchOf = (d: Danced): number => d.call.count ?? (byHands(d) ? 8 : 4);
+/** Whether it's one button to ask how much of it, and this isn't the one that stands for them all. */
+export const isPart = (d: Danced): boolean => (byQuarters(d) && muchOf(d) < 4) || (byHands(d) && muchOf(d) < 8);
