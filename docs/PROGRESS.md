@@ -5771,3 +5771,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   [`journal/2026-12-29-41-one-button-each-way.md`](journal/2026-12-29-41-one-button-each-way.md).
 - **2026-12-29** — `#squares`: facing lines fall back three steps while they wait, and come up for a call. See
   [`journal/2026-12-29-43-up-to-the-middle.md`](journal/2026-12-29-43-up-to-the-middle.md).
+- **2026-12-29** — Everything up to here goes to townage.app, on square-one `v0.16.0`. **Next:** every call checked against its legal starts. See
+  [`journal/2026-12-29-45-out-to-townage.md`](journal/2026-12-29-45-out-to-townage.md).
