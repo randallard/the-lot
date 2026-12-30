@@ -64,6 +64,7 @@ describe("keeping chains", () => {
       [c("promenade", "all", walk), c("wheel-around", "all", { on: 2 }), c("wrong-way-promenade")],
       [c("wrong-way-promenade", "all", walk), c("reverse-wheel-around"), c("promenade", "all", { on: 3 })],
       [c("single-file-promenade", "all", walk), c("backtrack", "all", { on: 1 }), c("backtrack"), c("single-file-promenade")],
+      [c("promenade", "all", walk), c("backtrack", "girls", { on: 1 }), c("right-and-left-grand", "all", { on: 1.5 }), c("promenade")],
     ]) {
       storeChains(withDanced([], calls, 120, 1));
       expect(savedChains()[0]?.calls).toEqual(calls);

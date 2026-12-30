@@ -8,7 +8,7 @@ import { createRef, useCallback, useEffect, useEffectEvent, useMemo, useRef, use
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
-import { dance, DANCERS, fasr, isAllemande, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+import { dance, DANCERS, fasr, isAllemande, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet as Placements, type Gone } from "square-one";
 import { Object3D } from "three";
 import { eveningAt } from "./arrival";
 import { FOV, look, LOOK_AT, stageView } from "./floor-camera";
@@ -480,7 +480,7 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
       if (night.beat < beats) return;
       const over = night.beat - beats;
       if (night.starred.has(call)) night.onBeat = [...night.onBeat, night.chain.length];
-      Object.assign(night, { stand: call.after, last: call, call: null, beat: 0, rest: 0, ...arriving(call.call, call.after), on: 0, apart: neededFor(night.stand, call), in: drawn.left, chain: [...night.chain, night.on > 0 && call.call.on === undefined ? { ...call.call, on: night.on as 1 | 2 | 3 /* cast: it only counts to 3 (ADR-0071) */ } : call.call] });
+      Object.assign(night, { stand: call.after, last: call, call: null, beat: 0, rest: 0, ...arriving(call.call, call.after), on: 0, apart: neededFor(night.stand, call), in: drawn.left, chain: [...night.chain, night.on > 0 && call.call.on === undefined ? { ...call.call, on: night.on as Gone /* cast: it counts by quarters, or halves of them, to less than 4 (ADR-0071) */ } : call.call] });
       if (isHome(call.after) && drawn.left === null) homeAgain();
       join();
       // Out of a Right and Left Grand, or one with no hands, they promenade home without being told.
@@ -499,7 +499,7 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
     const star = turnsOn({ turned: night.turned ?? 0, turning: night.turning ?? 0 }, by, night.stand);
     // With a call coming they stay where it was picked from.
     const next = night.line.length === 0 ? starSettled(night.stand, star) : null;
-    Object.assign(night, next === null ? star : { stand: next.stand, ...next.turn, on: (night.on + 1) % 4 });
+    Object.assign(night, next === null ? star : { stand: next.stand, ...next.turn, on: (night.on + next.on) % 4 });
     if (next !== null) onLine();
     if (night.in != null && night.line.length === 0 && isHome(night.stand) && night.rest >= PATIENCE) { Object.assign(night, { out: true, beat: 0 }); return; }
     const [coming] = night.line;

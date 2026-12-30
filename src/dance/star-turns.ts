@@ -3,14 +3,20 @@
  * the nearest quarter to where they are, so what fits, the hints and the way home are from there, and the rest is only how they're drawn. A call starts on its beat, and what's left over goes as they dance it.
  * square-one keeps the quarters with the call (`on`), so a chain of calls danced again comes out where it did.
  */
-import { dance, DANCERS, goingRound, startOf, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+import { dance, DANCERS, goingRound, startOf, wayRound, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 
 const QUARTER = Math.PI / 2;
 /** How long a quarter of the way round takes, and how long they are getting up to that, or losing what's left over in the next call (beats). */
 export const A_QUARTER = 4;
 const [UP_TO, LOSES] = [1, 4];
-/** Which way they go round while they wait: a thar's star, or a promenade that's keeping on walking. Counterclockwise is 1, and 0 is nowhere. */
+/** Which way they go round while they wait: a thar's star, or a promenade that's keeping on walking. Counterclockwise is 1, and 0 is nowhere. In two circles it's the inside one. */
 export const starWay = goingRound;
+/** Two circles going opposite ways, where who's passing whom changes twice a quarter. */
+const areTwo = (stand: Placements): boolean => DANCERS.some((k) => wayRound(stand, k) !== goingRound(stand));
+/** How much of a quarter it is from one place to stand to the next. */
+const stepOf = (stand: Placements): 0.5 | 1 => (areTwo(stand) ? 0.5 : 1);
+/** How far round dancer `d` has gone, when the inside of them has gone `by`. */
+export const goneBy = (stand: Placements, d: number, by: number): number => { const key = DANCERS[d]; return key === undefined || goingRound(stand) === 0 ? by : by * wayRound(stand, key) * goingRound(stand); };
 
 /** How far round they've gone since they got there (radians, counterclockwise from above), and how fast they're going (a beat). */
 export interface Turn { readonly turned: number; readonly turning: number }
@@ -38,22 +44,24 @@ export function starsLeft({ turned }: Turn, stand: Placements, next: SquareCall 
 
 const onward = new WeakMap<Placements, Placements>();
 const first = new WeakMap<Placements, Placements>();
-/** The same thar with its star a quarter further on. Four of those is where it began, and the very same set, so whatever's been worked out for it needn't be again. */
+/** The same thar with its star a quarter further on, or two circles an eighth. Four of those is where it began, or eight, and the very same set, so whatever's been worked out for it needn't be again. */
 export function aQuarterOn(stand: Placements): Placements {
   const known = onward.get(stand);
   if (known !== undefined) return known;
   const all = [stand];
-  for (const on of [1, 2, 3] as const) all.push(startOf(stand, { call: "slip-the-clutch", who: "all", on }));
-  all.forEach((at, i) => { onward.set(at, all[(i + 1) % 4] ?? stand); first.set(at, stand); });
+  for (const on of areTwo(stand) ? ([0.5, 1, 1.5, 2, 2.5, 3, 3.5] as const) : ([1, 2, 3] as const)) all.push(startOf(stand, { call: "slip-the-clutch", who: "all", on }));
+  // Nobody has anybody else to go on with but in two circles, where it's all different from one to the next.
+  all.forEach((at, i) => { onward.set(at, all[(i + 1) % all.length] ?? stand); first.set(at, areTwo(stand) ? at : stand); });
   return onward.get(stand) ?? stand;
 }
 /** Where the star was when they got there. How far it is to an Allemande Left, and what's nearer to one, are the same from all four, so they're asked from here and don't change as it goes round. */
 export const asTheyCame = (stand: Placements): Placements => first.get(stand) ?? stand;
 /** Whether these are the same thar, however far its star's gone. */
-export const isSameStar = (a: Placements, b: Placements): boolean => starWay(a) !== 0 && [1, 2, 3].reduce<readonly Placements[]>((all) => [...all, aQuarterOn(all.at(-1) ?? a)], [a]).includes(b);
-/** Once they're nearer the next quarter, that's where they stand. */
-export function settled(stand: Placements, { turned, turning }: Turn): { readonly stand: Placements; readonly turn: Turn } | null {
-  return starWay(stand) === 0 || Math.abs(turned) < QUARTER / 2 ? null : { stand: aQuarterOn(stand), turn: { turned: turned - starWay(stand) * QUARTER, turning } };
+export const isSameStar = (a: Placements, b: Placements): boolean => starWay(a) !== 0 && [1, 2, 3, 4, 5, 6, 7].reduce<readonly Placements[]>((all) => [...all, aQuarterOn(all.at(-1) ?? a)], [a]).includes(b);
+/** Once they're nearer the next quarter, or eighth, that's where they stand. */
+export function settled(stand: Placements, { turned, turning }: Turn): { readonly stand: Placements; readonly turn: Turn; /** How much of a quarter that was. */ readonly on: number } | null {
+  const step = stepOf(stand);
+  return starWay(stand) === 0 || Math.abs(turned) < (step * QUARTER) / 2 ? null : { stand: aQuarterOn(stand), turn: { turned: turned - starWay(stand) * step * QUARTER, turning }, on: step };
 }
 /** Where a call that says how far round it wants them starts from, now they're there. */
 export function startsAt(stand: Placements, call: SquareCall, { turned, turning }: Turn): { readonly stand: Placements; readonly turn: Turn } {

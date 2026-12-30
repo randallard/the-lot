@@ -81,6 +81,7 @@ describe("hearForFloor", () => {
       ["wrong way promenade keep walking promenade", ["Wrong Way Promenade, Keep Walking"]], ["promenade keep moving promenade home", ["Promenade, Keep Walking", "Promenade Home"]],
       ["single file promenade keep walking backtrack back track single file promenade home", ["Single File Promenade, Keep Walking", "Backtrack", "Backtrack", "Single File Promenade"]],
       ["allemande left promenade don't stop you turn back", ["Allemande Left", "Promenade, Keep Walking", "U-Turn Back"]],
+      ["promenade keep walking girls backtrack", ["Promenade, Keep Walking", "Girls Backtrack"]], ["promenade don't stop ladies backtrack swing", ["Promenade, Keep Walking", "Girls Backtrack", "Swing"]], ["wrong way promenade keep walking men back track", ["Wrong Way Promenade, Keep Walking", "Boys Backtrack"]],
       ["promenade", ["Promenade Home"]], ["promenade home", ["Promenade Home"]], ["keep walking", []], ["don't stop", []], ["don't slow down", []], ["single file promenade", ["Single File Promenade"]],
     ] as const) expect(names(take(said).taken), said).toEqual(calls);
   });
