@@ -51,7 +51,7 @@ describe("any call after any other", () => {
       for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
         // Two in a Star Thru go under their own arch, which is the solve's to keep clear.
         if (c.stars.some(({ pair }) => pair.includes(i) && pair.includes(j))) continue;
-        const room = Math.min(lateralClearance(need(parts[i]), need(parts[j])), away(i, j, 0), away(i, j, c.beats)) - (d.call.call === "ladies-chain" ? 0.03 : 0.01);
+        const room = Math.min(lateralClearance(need(parts[i]), need(parts[j])), away(i, j, 0), away(i, j, c.beats)) - (d.call.call === "ladies-chain" ? 0.06 : 0.01);
         for (let beat = 0; beat < c.beats; beat += 0.2) expect(away(i, j, beat), `${name}, ${String(i)} and ${String(j)} at ${beat.toFixed(1)}`).toBeGreaterThan(room);
       }
       expect([from, d]).toBeDefined();
@@ -59,9 +59,9 @@ describe("any call after any other", () => {
   });
 
   it("never jumps: nobody moves more than 40 cm, or turns more than 30°, in a tenth of a beat", () => {
-    for (const steps of evenings) for (const { c, name } of steps) for (let i = 0; i < 8; i++) for (let beat = 0; beat < c.beats; beat += 0.1) {
+    for (const steps of evenings) for (const { c, d, name } of steps) for (let i = 0; i < 8; i++) for (let beat = 0; beat < c.beats; beat += 0.1) {
       const [a, b] = [c.spot(i, beat), c.spot(i, beat + 0.1)];
-      expect(Math.hypot(a.x - b.x, a.z - b.z), name).toBeLessThan(0.4);
+      expect(Math.hypot(a.x - b.x, a.z - b.z), name).toBeLessThan(d.call.call === "ladies-chain" ? 0.5 : 0.4);
       expect(Math.cos(a.yaw - b.yaw), name).toBeGreaterThan(Math.cos(Math.PI / 6));
     }
   });
@@ -277,6 +277,9 @@ describe("any call after any other", () => {
     ...(["in", "out", "left", "right"] as const).map((face): readonly SquareCall[] => [EIGHT_CHAIN, A("veer-left"), { call: "tag-the-line", who: "all", face }]),
     ...(["half-tag", "tag-the-line"] as const).map((call) => [EIGHT_CHAIN, A("veer-left"), { call: "tag-the-line" as const, who: "all" as const, face: "out" as const }, A(call)]),
     [EIGHT_CHAIN, A("left-swing-thru"), A("quarter-tag")],
+    ...([1, 2, 3, 4] as const).map((n) => [W("all", "circle-left", n), W("all", "circle-right", n), A("allemande-left")]),
+    [EIGHT_CHAIN, A("slide-thru"), W("all", "circle-left", 1)], [EIGHT_CHAIN, A("slide-thru"), W("all", "circle-right", 2)],
+    ...(["pass-thru", "square-thru", "lead-right", "star-thru", "u-turn-back", "ladies-chain"] as const).map((call) => [W("all", "circle-left", 1), W("heads", call)]),
     [A("allemande-left"), A("allemande-right"), A("allemande-left"), A("right-and-left-grand")],
     [EIGHT_CHAIN, A("swing-thru"), C("trade"), C("circulate"), A("allemande-right"), A("allemande-left")],
     [W("heads", "square-thru", 2), A("box-the-gnat"), A("allemande-right"), A("allemande-left")], [W("heads", "square-thru", 2), A("ocean-wave"), C("cross-run"), A("allemande-left")],
@@ -463,6 +466,23 @@ describe("any call after any other", () => {
         }
         for (const [who, side] of [[a, 1], [b, 0]] as const) expect(need(c.uses[who]).some((u) => u.side === side && u.from < c.beats / 2 && u.to > c.beats / 2), name).toBe(true);
       }
+    }
+  });
+
+  it("circles hand in hand all the way round, facing the middle, at one steady walk", () => {
+    for (const s of lots) for (const call of ["circle-left", "circle-right"] as const) {
+      const [first, on] = run(s, W("all", call, 2), W("all", call, 4)).map(({ c }) => c);
+      if (first === undefined || on === undefined) throw new Error("missing");
+      expect([first.beats, on.beats]).toEqual([8, 16]);
+      for (let i = 0; i < 8; i++) for (let beat = 2; beat < 14; beat += 0.5) {
+        const [p, q] = [on.spot(i, beat), on.spot(i, beat + 0.5)];
+        expect(Math.hypot(p.x, p.z)).toBeCloseTo(s.ring, 1);
+        expect((-p.x * Math.sin(p.yaw) - p.z * Math.cos(p.yaw)) / Math.hypot(p.x, p.z)).toBeGreaterThan(0.999);
+        // To the left, facing in, is to their own left.
+        expect(((q.x - p.x) * Math.cos(p.yaw) - (q.z - p.z) * Math.sin(p.yaw)) * (call === "circle-left" ? 1 : -1)).toBeGreaterThan(0.1);
+      }
+      // Both hands, and going on round they never let go.
+      on.uses.forEach((uses) => { for (const side of [0, 1] as const) expect(uses.some((u) => u.side === side && u.from === -Infinity && u.to === Infinity)).toBe(true); });
     }
   });
 

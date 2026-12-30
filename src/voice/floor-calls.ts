@@ -49,7 +49,7 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "courtesy-turn", "ladies-chain", "chain-down-the-line", "flutterwheel", "reverse-flutterwheel", "sweep-a-quarter", "wheel-around", "reverse-wheel-around", "first-couple-go-left",
   "circle-to-a-line", "cloverleaf", "separate", "split-two",
   "single-hinge", "couples-hinge", "scoot-back", "recycle", "spin-the-top", "cast-off-three-quarters", "fold", "cross-fold", "cross-run", "centers-in",
-  "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave",
+  "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave", "circle-left", "circle-right",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -67,6 +67,10 @@ const WHO: readonly (readonly [Who, readonly string[]])[] = [
 
 /** Numbers a recogniser writes as another word, where only a number makes sense. */
 export const COUNTS: Readonly<Record<string, number>> = { "1": 1, "2": 2, "3": 3, "4": 4, too: 2, tree: 3, free: 3, for: 4, fore: 4 };
+
+const isCircle = (id: string): boolean => id === "circle-left" || id === "circle-right";
+/** How far round to circle, in quarters. */
+const AROUND = [[1, ["1/4"]], [2, ["1/2", "half", "halfway"]], [3, ["3/4"]], [4, ["full", "once"]]] as const;
 
 /** Every word that counts. "To" is filler except after "square thru", where it's a two. */
 export function wordsOf(text: string): readonly string[] {
@@ -128,7 +132,7 @@ function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, l
 /** The call on offer that was meant, or null. Nobody named means everyone, or whose turn it still is, or whoever it is when there's only one choice. */
 export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | null = null): Danced | null {
   const count = heard.count ?? (heard.id === "separate" ? 1 : 4);
-  const same = offers.filter(({ call }) => call.call === heard.id && (!(call.call.endsWith("square-thru") || call.call === "separate") || (call.count ?? 4) === count)
+  const same = offers.filter(({ call }) => call.call === heard.id && (!(call.call.endsWith("square-thru") || call.call === "separate" || isCircle(call.call)) || (call.count ?? 4) === count)
     && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")) && (call.call !== "tag-the-line" || call.face === heard.face));
   if (heard.who !== null) return same.find(({ call }) => call.who === heard.who) ?? null;
   return same.find(({ call }) => call.who === "all") ?? same.find(({ call }) => call.who === turn) ?? (same.length === 1 ? same[0] ?? null : null);
@@ -150,6 +154,13 @@ function rest(id: string, said: readonly string[], from: number, starts: (i: num
     const told = take(["face"]) || take(["everybody"], ["face"]);
     if (told || !starts(next)) for (const face of ["in", "out", "left", "right"] as const) if (take([face])) return { next, count: null, face };
     return { next: at, count: null };
+  }
+  if (isCircle(id)) {
+    // Unless it's the start of the next call: "circle left, half sashay".
+    if (starts(next)) return { next, count: null };
+    if (take(["all"], ["way"])) { take(["around", "round"]); return { next, count: 4 }; }
+    for (const [count, words] of AROUND) if (take([...words])) { take(["way"]); take(["around", "round"]); return { next, count }; }
+    return { next: from, count: null };
   }
   if (id !== "separate") return { next, count: null };
   take(["go"]);
@@ -221,7 +232,7 @@ export function nearest(words: readonly string[], among: (id: string) => boolean
 
 /** The call as said, for `saying`; null when the floor doesn't dance it. */
 export const asCall = ({ id, who, count, into, way, face }: Heard): SquareCall | null =>
-  !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id.endsWith("square-thru") ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}),
+  !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id.endsWith("square-thru") || isCircle(id) ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}),
     ...(id === "separate" ? { count: (count ?? 1) as 1 | 2 | 3 | 4 /* cast: as above (ADR-0071) */, ...(into === undefined ? {} : { into }) } : {}), ...(id === "first-couple-go-left" ? { way: way ?? "left" } : {}), ...(face === undefined ? {} : { face }) };
 /** What a call the floor doesn't dance is called. */
 export const nameOf = (id: string): string => {

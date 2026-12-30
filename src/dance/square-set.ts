@@ -108,6 +108,11 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
     const way = p.x * Math.sin(facing) - p.y * Math.cos(facing) > 0 ? 1 : -1;
     return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + way * (HALF_TURN / 2) };
   }
+  if (formation === "circle") {
+    // The same ring, facing the middle of it.
+    const angle = ringAngle(slotOf(p) ?? 0);
+    return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + HALF_TURN };
+  }
   if (IN_LINE.has(formation)) {
     // Shoulder to shoulder along the wave, and twice as far from the other one, so there's room to turn in the middle.
     const alongX = DANCERS.some((k) => Math.abs(at[k].x) === 3);

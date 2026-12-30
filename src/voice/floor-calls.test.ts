@@ -105,6 +105,12 @@ describe("hearForFloor", () => {
     // The right belongs to the next call here, though that doesn't fit after it.
     expect(names(take("tag the line right and left through", lines).taken)).toEqual(["Tag the Line"]);
   });
+  it("hears how far to circle, and what goes on from it", () => {
+    for (const [said, calls] of [
+      ["circle left", ["Circle Left"]], ["circle left halfway", ["Circle Left Halfway"]], ["circle left half way around", ["Circle Left Halfway"]], ["circle right a quarter", ["Circle Right a Quarter"]], ["circle left three quarters", ["Circle Left Three Quarters"]],
+      ["circle left all the way around", ["Circle Left"]], ["circle left allemande left", ["Circle Left", "Allemande Left"]], ["circle left halfway heads square thru four", ["Circle Left Halfway", "Heads Square Thru 4"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("tells an Allemande Right from an Allemande Left, and hears a Single Circle to a Wave", () => {
     const circle = after("heads square thru four allemande left");
     expect(names(take("allemande right allemande left", circle).taken)).toEqual(["Allemande Right", "Allemande Left"]);

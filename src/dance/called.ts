@@ -6,14 +6,14 @@
  * Everyone keeps to their own left to pass right shoulders, and their right to pass left. When a formation is too tight for the
  * people in it, everybody dancing opens out from the middle for the length of the call, just as far as they need to.
  */
-import { DANCERS, formationOf, slotOf, type CallPart, type CallStep, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+import { DANCERS, formationOf, slotOf, startOf, type CallPart, type CallStep, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 import type { CharacterBodyShape } from "../services/body-shapes";
 import { armMetrics, gripHeight } from "./arm-pose";
 import { armTurn, slidingUp, turnArm } from "./arm-turn";
 import { goingWalk, HAND_IN_HAND, inCouples } from "./in-couples";
 import { blendPoses, REVIEW2_SIZING, type PathSample } from "./baked-tracks";
 import { figurePaths } from "./engine-paths";
-import { armDials, hanging } from "./greeting";
+import { armDials, hanging, placedArm } from "./greeting";
 import { holding, inTwos, loneWalk, UP, twoWalk, type Middle } from "./in-twos";
 import { courtesyHold } from "./courtesy";
 import { asTheyAre, boxLift, boxWalk, lifted, strain, topOf, twirlWalk, type Lift } from "./under";
@@ -98,7 +98,7 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       case "box": return home ? 6 : 5;
       case "star": return 6;
       case "sweep": return home ? 4 : 3;
-      case "flutter": case "wheel-around": case "go": case "circle": case "open-out": case "clover": case "separate": case "make-room": case "single-circle": return b - a;
+      case "flutter": case "wheel-around": case "go": case "circle": case "open-out": case "clover": case "separate": case "make-room": case "single-circle": case "ring": return b - a;
       case "hinge": case "cast": case "orbit": case "couples-hinge": case "cast-couple": case "scoot": case "flip": case "fold": case "cross-run": case "recycle": case "face-in": return b - a;
       // A beat more than it's charted at, or they run: one end of the line goes to the far side of the other. From lines they go by each other out there, which takes one more.
       case "cross-fold": return b - a + (formationOf(from) === "lines-facing-out" ? 2 : 1);
@@ -439,6 +439,26 @@ function files(s: SquareSet, { start, end, beats }: Stops, d: number): Way {
   };
 }
 
+/** On to the ring as they go, facing the middle, and round it at one steady walk. */
+function ringed(s: SquareSet, { call: { call, count = 4 }, after }: Danced, { start, beats }: Stops, d: number): Way {
+  const p = nth(start, d);
+  const long = ((call === "circle-left" ? -1 : 1) * count * Math.PI) / 2;
+  const last = ringAngle(slotOf(after[nth(DANCERS, d)]) ?? 0);
+  const [a0, r0] = [near(Math.atan2(p.x, p.z), last - long), Math.hypot(p.x, p.z)];
+  // Up to speed in a beat, and down again.
+  const v = 1 / (beats - 1);
+  const gone = (b: number) => (b < 1 ? (v * b * b) / 2 : b > beats - 1 ? 1 - (v * (beats - b) ** 2) / 2 : v * (b - 0.5));
+  return { walk: (beat, open) => {
+    const b = Math.min(beats, Math.max(0, beat));
+    const on = ease(b / RINGED);
+    const angle = mix(a0, last - long, on) + long * gone(b);
+    const r = mix(r0, s.ring, on) * opened(b, beats, open);
+    return { x: r * Math.sin(angle), z: r * Math.cos(angle), yaw: angle + Math.PI + (near(p.yaw, a0 + Math.PI) - a0 - Math.PI) * (1 - on) };
+  } };
+}
+/** Beats to get to the ring. */
+const RINGED = 2;
+
 const TAG_CALLS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag"]);
 /** Tag the Line, and as far of it as they're told: in to face the middle of their line, and one walk from there past whoever they meet, right shoulders. */
 function tagged(s: SquareSet, { call, steps }: Danced, { start, end, beats }: Stops, d: number): Way {
@@ -686,9 +706,35 @@ const plans = new WeakMap<SquareSet, WeakMap<Danced, Called>>();
 export function called(s: SquareSet, from: Placements, danced: Danced): Called {
   const mine = plans.get(s) ?? new WeakMap<Danced, Called>();
   plans.set(s, mine);
-  const known = mine.get(danced) ?? plan(s, from, danced);
+  const known = mine.get(danced) ?? (formationOf(from) === "circle" && danced.steps[0]?.figure !== "ring" ? outOfCircle(s, from, danced) : plan(s, from, danced));
   mine.set(danced, known);
   return known;
+}
+
+/** Beats to let go of a circle, and to straighten up to a square out of one. */
+const LOOSE = 1;
+const SQUARE_UP = 1.4;
+/** Anything danced from a circle but more circling: their hands go from the ones they have to whatever they do first, and if it's from a square, they make that as they start. */
+function outOfCircle(s: SquareSet, from: Placements, danced: Danced): Called {
+  const done = plan(s, startOf(from, danced.call), danced);
+  const [ring, hands] = [allStanding(s, from), standingHands(s, from)];
+  const by = ring.map((p, d) => { const q = done.spot(d, 0); return { x: p.x - q.x, z: p.z - q.z, yaw: turn(q.yaw, p.yaw) }; });
+  const spot = (d: number, beat: number): Spot => {
+    const [p, off, left] = [done.spot(d, beat), nth(by, d), 1 - ease(beat / SQUARE_UP)];
+    return { x: p.x + off.x * left, z: p.z + off.z * left, yaw: p.yaw + off.yaw * left };
+  };
+  const uses = done.uses.map((theirs, d): readonly Use[] => {
+    const body = bodyOf(nth(s.shapes, d));
+    return [...theirs, ...([0, 1] as const).map((side): Use => {
+      const mine = theirs.filter((u) => u.side === side);
+      const [x, y, z] = body.shoulder[side];
+      const down = placedArm(body, side, [x, y - body.upper0, z], hanging(body, side), 0);
+      const name = side === 0 ? "-left." : "-right.";
+      const had = Object.fromEntries(Object.entries(nth(hands, d)).filter(([key]) => key.includes(name)));
+      return { side, from: -Infinity, to: LOOSE, dials: (b, k) => blendPoses(had, { ...down, ...Object.assign({}, ...mine.filter((u) => b > u.from && b < u.to).map((u) => u.dials(b, k))) as Record<string, number> /* cast: `Object.assign` of dials (ADR-0071) */ }, ease(b / LOOSE)) };
+    })];
+  });
+  return { ...done, spot, uses, active: done.active.map((is, d) => is || Math.hypot(nth(by, d).x, nth(by, d).z) > 0.01) };
 }
 
 function plan(s: SquareSet, from: Placements, danced: Danced): Called {
@@ -708,11 +754,12 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   const uses: Use[][] = all.map(() => []);
   const stars: Star[] = [];
   const pulls: { who: readonly [number, number]; pull: PullBy }[] = [];
-  const ways: Way[] = all.map((d) => (TAG_CALLS.has(danced.call.call) ? tagged(s, danced, stops, d) : byTwos(danced) ? twos(s, danced, stops, d, from) : danced.call.call === "double-pass-thru" ? files(s, stops, d) : (danced.call.call === "right-and-left-grand" ? grand : straight)(s, from, danced, stops, d)));
+  const ways: Way[] = all.map((d) => (TAG_CALLS.has(danced.call.call) ? tagged(s, danced, stops, d) : step.figure === "ring" ? ringed(s, danced, stops, d) : byTwos(danced) ? twos(s, danced, stops, d, from) : danced.call.call === "double-pass-thru" ? files(s, stops, d) : (danced.call.call === "right-and-left-grand" ? grand : straight)(s, from, danced, stops, d)));
   const give = (a: number, b: number, [ua, ub]: readonly [readonly Use[], readonly Use[]]) => { uses[a]?.push(...ua); uses[b]?.push(...ub); };
   const pathOf = (a: number, b: number, of: (beau: boolean) => Walk) => { ways[a] = { walk: of(true) }; ways[b] = { walk: of(false) }; };
   /** The hands they have before it, and the ones they have after: the call's own carry on from the one and into the other. */
-  const [before, after] = [new Set(joinedIn(s, from)), new Set(joinedIn(s, danced.after))];
+  // Out of a circle that's `outOfCircle`'s to do.
+  const [before, after] = [new Set(was === "circle" && step.figure !== "ring" ? [] : joinedIn(s, from)), new Set(joinedIn(s, danced.after))];
   for (const [a, b] of couples) {
     const [sa, sb] = [nth(s.shapes, a), nth(s.shapes, b)];
     const [from0, to0] = [[nth(start, a), nth(start, b)], [nth(end, a), nth(end, b)]] as const;
@@ -838,6 +885,13 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
       hold(a, b, sides, !couple, had ? -Infinity : join, keep ? Infinity : release, had?.grip ?? keep?.grip);
     }
   } });
+  // All the way round a circle they have both hands, from when they're in reach.
+  if (step.figure === "ring") for (const j of [...after]) {
+    const had = [...before].find(({ pair, sides }) => pair[0] === j.pair[0] && pair[1] === j.pair[1] && sides[0] === j.sides[0] && sides[1] === j.sides[1]);
+    if (had) before.delete(had);
+    after.delete(j);
+    hold(j.pair[0], j.pair[1], j.sides, false, had ? -Infinity : 1.5, Infinity, j.grip);
+  }
   // The rest they let go of as it starts, or take as it ends.
   // A Grand's first hand from a wave is the one they have, until they're round and stepping by.
   for (const { pair: [a, b], sides, up, grip } of before) {
@@ -955,11 +1009,12 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   "single-hinge": "Hinge", "couples-hinge": "Couples Hinge", "scoot-back": "Scoot Back", recycle: "Recycle", "spin-the-top": "Spin the Top", "cast-off-three-quarters": "Cast Off 3/4",
   fold: "Fold", "cross-fold": "Cross Fold", "cross-run": "Cross Run", "centers-in": "Centers In",
   "tag-the-line": "Tag the Line", "three-quarter-tag": "Three-Quarter Tag", "half-tag": "Half Tag", "quarter-tag": "Quarter Tag",
-  "allemande-right": "Allemande Right", "single-circle-to-a-wave": "Single Circle to a Wave",
+  "allemande-right": "Allemande Right", "single-circle-to-a-wave": "Single Circle to a Wave", "circle-left": "Circle Left", "circle-right": "Circle Right",
 };
+const QUARTERS = ["", " a Quarter", " Halfway", " Three Quarters", ""] as const;
 const FACE = { in: "Face In", out: "Face Out", left: "Face Left", right: "Face Right" } as const;
 export const callName = ({ call, count, way, into, face }: SquareCall): string => call === "tag-the-line" && face !== undefined ? `${NAMES[call]}, ${FACE[face]}` : call === "separate" ? `Separate, Around ${String(count ?? 1)} to ${into === undefined ? "a Line" : "the Middle"}`
-  : call === "first-couple-go-left" ? (way === "right" ? "First Couple Go Right, Next Go Left" : "First Couple Go Left, Next Go Right") : `${NAMES[call]}${call === "square-thru" || call === "left-square-thru" ? ` ${String(count ?? 4)}` : ""}`;
+  : call === "first-couple-go-left" ? (way === "right" ? "First Couple Go Right, Next Go Left" : "First Couple Go Left, Next Go Right") : `${NAMES[call]}${call === "square-thru" || call === "left-square-thru" ? ` ${String(count ?? 4)}` : call === "circle-left" || call === "circle-right" ? nth(QUARTERS, count ?? 4) : ""}`;
 /** A call as the caller says it. */
 /** In a line the outsides are the ends. */
 const whose = ({ call, who }: SquareCall) => ((call === "circulate" || call === "fold" || call === "cross-fold") && who === "outsides" ? "ends" : who);
