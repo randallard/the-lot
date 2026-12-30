@@ -4,7 +4,7 @@
  * so a hand that's still wanted is never let go. Worked out once for each square in each place.
  */
 import { DANCERS, formationOf, slotOf, type FormationId, type SquareSet as Placements } from "square-one";
-import { inStar } from "./in-star";
+import { inStar, isInStar } from "./in-star";
 import { gripOf, holding, type Grip } from "./in-twos";
 import { allStanding, halfOf, isThar, nth, TAGS, TIDAL, type Spot, type SquareSet } from "./square-set";
 
@@ -50,10 +50,12 @@ export function joinedIn(s: SquareSet, at: Placements): readonly Joined[] {
 }
 function work(s: SquareSet, at: Placements): readonly Joined[] {
   const formation = formationOf(at);
-  // Left hands across the middle, two and two.
-  if (inStar(at)) {
+  // Hands across the middle, two and two: the boys' left, or the girls' right.
+  const star = inStar(at);
+  if (star !== null) {
+    const by = star === "boys" ? 0 : 1;
     const spots = allStanding(s, at);
-    return DANCERS.flatMap((me, a) => DANCERS.flatMap((you, b): Joined[] => (a < b && a % 2 === 0 && b % 2 === 0 && at[me].x === -at[you].x && at[me].y === -at[you].y ? [{ pair: [a, b], sides: [0, 0], up: true, grip: gripFor(s, a, b, [0, 0], true, [nth(spots, a), nth(spots, b)]) }] : [])));
+    return DANCERS.flatMap((me, a) => DANCERS.flatMap((you, b): Joined[] => (a < b && isInStar(a, star) && isInStar(b, star) && at[me].x === -at[you].x && at[me].y === -at[you].y ? [{ pair: [a, b], sides: [by, by], up: true, grip: gripFor(s, a, b, [by, by], true, [nth(spots, a), nth(spots, b)]) }] : [])));
   }
   if (isThar(formation)) {
     // Two and two across the star, and each of them with whoever's outside, by the other hand.

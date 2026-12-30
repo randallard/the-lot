@@ -236,6 +236,10 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers, lea
     if (best === null) { i++; continue; }
     // Passed over when the next word starts a closer one.
     if (!best.exact) {
+      // Or when somebody's named in the middle of it and the call after that is spelled right: "four ladies star right" isn't their chain.
+      const named = whoAt(said, begins + 1);
+      const to = begins + 1 + (named?.n ?? 0);
+      if (named !== null && to < begins + best.n && callAt(said, to, here, learned)?.exact === true) { i++; continue; }
       const later = callAt(said, begins + 1, here, learned);
       if (later !== null && (later.d < best.d || (later.d === best.d && later.exact)) && !sharesWord(begins + best.n, begins + 1, later, (j) => callAt(said, j, here, learned))) { i++; continue; }
     }

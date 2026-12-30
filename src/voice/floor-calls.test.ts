@@ -227,6 +227,8 @@ describe("hearForFloor", () => {
     for (const [said, calls] of [
       ["boys left hand star star promenade your partner", ["Boys Left Hand Star", "Boys Star Promenade"]], ["boys left hand star star promenade your corner", ["Boys Left Hand Star"]],
       ["boys left hand star three quarters star promenade your partner", ["Boys Left Hand Star Three Quarters"]], ["boys left hand star halfway star promenade your corner", ["Boys Left Hand Star Halfway"]],
+      ["four ladies star right star promenade your partner", ["Girls Right Hand Star", "Girls Star Promenade"]], ["girls right hand star three quarters star promenade your corner", ["Girls Right Hand Star Three Quarters", "Girls Star Promenade"]],
+      ["four ladies star right three quarters star promenade your partner", ["Girls Right Hand Star Three Quarters"]],
       ["boys left hand star halfway star promenade", ["Boys Left Hand Star Halfway", "Boys Star Promenade"]], ["boys left hand star halfway boys left hand star halfway star promenade your partner", ["Boys Left Hand Star Halfway", "Boys Left Hand Star Halfway", "Boys Star Promenade"]],
       // From here everybody has their corner by the right, in a wave.
       ["heads square thru four step to a wave turn your corner by the right halfway", ["Heads Square Thru 4", "Step to a Wave", "Turn by the Right Halfway"]], ["heads square thru four step to a wave turn your partner by the right halfway", ["Heads Square Thru 4", "Step to a Wave"]],
