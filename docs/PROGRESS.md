@@ -5767,3 +5767,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   freeze for them. See [`journal/2026-12-29-36-searches-in-a-worker.md`](journal/2026-12-29-36-searches-in-a-worker.md).
 - **2026-12-29** — `#squares`: going round the whole set doesn't count as turning in the chain review, and heads or sides stay in after a call from one. See
   [`journal/2026-12-29-39-circles-in-the-review.md`](journal/2026-12-29-39-circles-in-the-review.md).
+- **2026-12-29** — `#squares`: one circle button each way, which asks how far. See
+  [`journal/2026-12-29-41-one-button-each-way.md`](journal/2026-12-29-41-one-button-each-way.md).

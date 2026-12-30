@@ -1,0 +1,30 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { SQUARED_SET, type Danced } from "square-one";
+import { afterEach, expect, it } from "vitest";
+import { CallButtons } from "./CallButtons";
+import { offersFrom } from "./offers";
+
+afterEach(cleanup);
+const names = () => screen.getAllByRole("button").map((b) => b.textContent);
+const tap = (name: string) => { fireEvent.click(screen.getByRole("button", { name })); };
+
+it("has one button for each way round, and asks how far", () => {
+  const called: Danced[] = [];
+  const fits = offersFrom(SQUARED_SET);
+  const buttons = (who: "all" | "heads") => <CallButtons fits={fits} who={who} onCall={(d) => { called.push(d); }} />;
+  const { rerender } = render(buttons("all"));
+  expect(names().filter((n) => n.startsWith("Circle"))).toEqual(["Circle Left…", "Circle Right…"]);
+  tap("Circle Right…");
+  expect(names()).toEqual(["A quarter", "Halfway", "Three quarters", "All the way", "Other calls"]);
+  tap("Other calls");
+  expect(called).toEqual([]);
+  tap("Circle Left…");
+  // Somebody else's calls instead: the question's gone.
+  rerender(buttons("heads"));
+  expect(names()).toContain("Star Thru");
+  rerender(buttons("all"));
+  tap("Circle Right…");
+  tap("Halfway");
+  expect(called.map((d) => [d.call.call, d.call.count])).toEqual([["circle-right", 2]]);
+  expect(names()).toContain("Rollaway");
+});

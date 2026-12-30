@@ -51,7 +51,8 @@ import { forget, inUse, keep, loadVoices, saveVoices, type Voice, type Voices } 
 import { MusicSheet, Notes } from "./MusicSheet";
 import { startsAt, stepOn } from "./floor-music";
 import { drawnFrom, drawnNow, goesOn, lengthsIn, OUT, sayingAfter } from "./get-in";
-import { offersFrom, remember, turnOf } from "./offers";
+import { CallButtons } from "./CallButtons";
+import { isCircle, offersFrom, remember, turnOf } from "./offers";
 import { useBand } from "./use-band";
 import { KeyFinder } from "../key/KeyFinder";
 import "./review2-phone.css";
@@ -723,16 +724,14 @@ export function SquaresScene() {
             {!settings && learning && <TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); if (trouble !== undefined) voice.fail(trouble); }}
               onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); mic(true); voice.start(); }} />}
             {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} session={voice.session} beats={beats} gone={beatNow} beat={60 / bpm} waiting={line.length} saying={saying} hints={hints}
-              next={whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w).map((d) => callName(d.call)) }))} />}
+              next={whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w && !(isCircle(d) && (d.call.count ?? 4) < 4)).map((d) => callName(d.call)) }))} />}
             {!settings && !listening && !learning && hints === null && whos.length > 0 && (
               <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
                 {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 4px", fontSize: whos.length > 4 ? 13 : undefined }} onClick={() => { setWho(w); }}>{nameWho(w)}</button>)}
               </div>
             )}
             {!settings && !listening && !learning && hints}
-            {!settings && !listening && !learning && hints === null && <div role="group" aria-label="Call" style={{ display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, height: 172, overflowY: "auto" }}>
-              {fits.filter((d) => d.call.who === to).map((d) => <button key={saying(d.call)} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 7px", fontSize: 13, whiteSpace: "nowrap" }} onClick={() => { press([d]); }}>{callName(d.call)}</button>)}
-            </div>}
+            {!settings && !listening && !learning && hints === null && <CallButtons fits={fits} who={to} onCall={(d) => { press([d]); }} />}
             <div className="calling-row" style={{ display: "flex", gap: 6 }}>
               {deaf !== null && <p className="calling-deaf" role="alert">{deaf}</p>}
               <button className="calling-mic" aria-label="Call by voice" aria-pressed={listening} disabled={learning} onClick={() => { if (listening) voice.stop(); else { mic(true); voice.start(); } }}><Mic /></button>
