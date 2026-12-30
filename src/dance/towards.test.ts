@@ -2,7 +2,7 @@ import { dance, isAllemande, isGrand, OLDER, SQUARED_SET, type Danced, type Squa
 import { expect, it } from "vitest";
 import { knownTo, levelOf } from "../levels/levels";
 import { NO_LESSONS, type Taught } from "../lessons/classes";
-import { mayBy, olderToo, routeSays, routesTo, sinceHome, targetsFrom } from "./towards";
+import { beyond, mayBy, routeSays, routesTo, sinceHome, targetsFrom } from "./towards";
 
 const c = (call: SquareCall["call"], who: SquareCall["who"] = "all", rest: Partial<SquareCall> = {}): SquareCall => ({ call, who, ...rest });
 function to(...calls: readonly SquareCall[]): { at: SquareSet; danced: readonly Danced[] } {
@@ -51,7 +51,7 @@ it("hints the older calls to dancers who know them, and to nobody else", { timeo
   const plus = knownTo({ ...NO_LESSONS, crowd: "plus" });
   const mainstream = knownTo({ ...NO_LESSONS, crowd: "mainstream" });
   const some = ["allemande-left", "right-and-left-grand", "square-thru", "swing-thru", "pass-thru", "star-thru", "right-and-left-thru", "turn-thru", "promenade", "ocean-wave"];
-  expect([null, mainstream, plus, some, ["dosado"]].map(olderToo)).toEqual([false, false, true, true, false]);
+  expect([null, mainstream, plus, some, ["dosado"]].map(beyond)).toEqual(["mainstream", "mainstream", "plus", "older", "mainstream"]);
   /** Every call there is under any hint from a few places. */
   const under = (taught: Taught): ReadonlySet<string> => new Set([to(HEADS_4, c("ocean-wave")), to(HEADS_4), to(...LINES), to(HEADS_4, c("slide-thru"))].flatMap(({ at, danced }) =>
     targetsFrom(at, taught).flatMap((target) => routesTo(at, target, danced, taught)).flatMap(({ calls }) => calls.map(({ call }) => call.call))));
@@ -59,7 +59,7 @@ it("hints the older calls to dancers who know them, and to nobody else", { timeo
   expect(levels(mainstream)).toEqual(new Set(["mainstream"]));
   // Nobody's said, so it's as it always was: never one of square-one's older ones.
   expect([...under(null)].filter((id) => [...OLDER].some((older) => older === id))).toEqual([]);
-  expect(levels(plus).has("older")).toBe(true);
+  expect([levels(plus).has("older"), levels(plus).has("plus")]).toEqual([true, true]);
   const known = under(some);
   expect([...known].every((id) => some.includes(id))).toBe(true);
 });

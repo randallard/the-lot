@@ -20,7 +20,7 @@ export const NO_LESSONS: Lessons = { on: false, using: null, classes: [] };
 /** Where what's written isn't what a caller would look for on a list. */
 const TITLES: Readonly<Record<string, string>> = {
   run: "Run", trade: "Trade", fold: "Fold", "cross-run": "Cross Run", "arm-turn": "Arm Turn", "square-thru": "Square Thru", "left-square-thru": "Left Square Thru",
-  "u-turn-back": "U-Turn Back", "first-couple-go-left": "First Couple Go Left or Right", "single-hinge": "Hinge",
+  "u-turn-back": "U-Turn Back", "first-couple-go-left": "First Couple Go Left or Right", "single-hinge": "Hinge", "and-roll": "Anything & Roll",
 };
 const SMALL = new Set(["a", "the", "to", "and", "by", "in", "of"]);
 const titleOf = ({ id, say }: VoiceCall): string => TITLES[id] ?? say.split(" ").map((w, i) => (i > 0 && SMALL.has(w) ? w : `${w[0]?.toUpperCase() ?? ""}${w.slice(1)}`)).join(" ");

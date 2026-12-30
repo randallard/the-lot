@@ -21,7 +21,7 @@ const PLUS: ReadonlySet<string> = new Set([
 const GONE: ReadonlySet<string> = new Set([...OLDER, "cloverleaf", "circle-to-a-line", "pass-to-the-center"]);
 export const levelOf = (id: string): Level => (PLUS.has(id) ? "plus" : GONE.has(id) ? "older" : "mainstream");
 export const LEVEL_NAMES: Readonly<Record<Level, string>> = { mainstream: "Mainstream", plus: "Plus", older: "Older calls" };
-/** Whether the dancers can do any at this level yet: there are no Plus calls to begin with. */
+/** Whether the dancers can do any at this level. */
 export const hasAny = (level: Level): boolean => VOICE_CALLS.some(({ id }) => levelOf(id) === level);
 
 const upTo = (...levels: readonly Level[]): readonly string[] => VOICE_CALLS.map(({ id }) => id).filter((id) => levels.includes(levelOf(id))).sort();

@@ -66,11 +66,11 @@ it("shows a level at a time when there's more than one here, and no levels when 
   const fits = offersFrom(wave);
   const { rerender } = render(<CallButtons fits={fits} who="all" onCall={() => undefined} />);
   const tabs = () => screen.queryAllByRole("tab").map((t) => [t.textContent.replace(/ \d+$/, ""), t.getAttribute("aria-selected")]);
-  expect(tabs()).toEqual([["Mainstream", "true"], ["Older", "false"]]);
+  expect(tabs()).toEqual([["Mainstream", "true"], ["Plus", "false"], ["Older", "false"]]);
   expect(names()).toContain("Swing Thru");
   expect(names()).not.toContain("Spin Chain Thru");
-  fireEvent.keyDown(screen.getByRole("tab", { selected: true }), { key: "ArrowRight" });
-  expect(tabs()).toEqual([["Mainstream", "false"], ["Older", "true"]]);
+  fireEvent.keyDown(screen.getByRole("tab", { selected: true }), { key: "ArrowLeft" });
+  expect(tabs()).toEqual([["Mainstream", "false"], ["Plus", "false"], ["Older", "true"]]);
   expect(names()).toContain("Spin Chain Thru");
   expect(names()).not.toContain("Swing Thru");
   // The boys have only Mainstream calls here, so there's nothing to pick between; and it's where it was for everybody.
@@ -78,5 +78,5 @@ it("shows a level at a time when there's more than one here, and no levels when 
   expect(tabs()).toEqual([]);
   expect(names()).toContain("Run");
   rerender(<CallButtons fits={fits} who="all" onCall={() => undefined} />);
-  expect(tabs()[1]).toEqual(["Older", "true"]);
+  expect(tabs()[2]).toEqual(["Older", "true"]);
 });

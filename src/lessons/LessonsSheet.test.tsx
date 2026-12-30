@@ -46,6 +46,6 @@ it("has a second class with ticks of its own, and asks twice before it deletes o
 it("goes by level, the older calls last", () => {
   render(<Page />);
   start("Tuesday");
-  expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Mainstream", "Older calls"]);
+  expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Mainstream", "Plus", "Older calls"]);
   expect(screen.getByRole("region", { name: "Older calls" }).textContent).toMatch(/not in CALLERLAB’s 2026 Mainstream.*Spin Chain Thru/);
 });

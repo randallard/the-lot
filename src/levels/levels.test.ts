@@ -1,4 +1,4 @@
-import { dance, isHome, OLDER, SQUARED_SET, type SquareCall, type SquareSet } from "square-one";
+import { dance, isHome, OLDER, PLUS, SQUARED_SET, type SquareCall, type SquareSet } from "square-one";
 import { beforeEach, expect, it } from "vitest";
 import { saying } from "../dance/called";
 import { offersFrom } from "../dance/offers";
@@ -16,8 +16,9 @@ it("has every call at one level, the 2026 program's apart from the ones it left 
   for (const id of ["swing-thru", "single-circle-to-a-wave", "backtrack", "allemande-right"]) expect(levelOf(id)).toBe("mainstream");
   for (const id of [...OLDER, "cloverleaf", "circle-to-a-line", "pass-to-the-center"]) if (id !== "backtrack") expect(levelOf(id), id).toBe("older");
   expect(["acey-deucey", "explode-the-wave"].map(levelOf)).toEqual(["plus", "plus"]);
-  // None of those is danced yet, so nobody's asked whether they know them.
-  expect(["mainstream", "plus", "older"].map((l) => hasAny(l as "mainstream" | "plus" | "older" /* cast: from a list of them (ADR-0071) */))).toEqual([true, false, true]);
+  expect(["mainstream", "plus", "older"].map((l) => hasAny(l as "mainstream" | "plus" | "older" /* cast: from a list of them (ADR-0071) */))).toEqual([true, true, true]);
+  // square-one has the same ones as Plus, of those it dances.
+  for (const id of PLUS) expect(levelOf(id), id).toBe("plus");
 });
 it("leaves everything as it was until somebody says who's dancing", () => {
   expect(knownTo(NO_LESSONS)).toBeNull();

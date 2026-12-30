@@ -89,6 +89,19 @@ describe("hearForFloor", () => {
   it("takes home as part of any promenade", () => {
     for (const said of ["wrong way promenade home", "single file promenade home", "promenade home"]) { const [only, ...more] = hearForFloor(said, SQUARED_SET, offersFrom); expect(only?.ends, said).toBe(said.split(" ").length); expect(more).toEqual([]); }
   });
+  it("hears the Plus calls", () => {
+    for (const [said, from, calls] of [
+      ["acey deucey", waves, ["Acey Deucey"]], ["ac deucy", waves, ["Acey Deucey"]], ["explode the wave", waves, ["Explode the Wave"]], ["trade the wave", waves, ["Trade the Wave"]], ["fan the top", waves, ["Fan the Top"]],
+      ["explode the wave chase right", waves, ["Explode the Wave", "Chase Right"]], ["trade the wave acey deucey explode the wave", waves, ["Trade the Wave", "Acey Deucey", "Explode the Wave"]],
+      ["swing thru trade the wave acey deucey", waves, ["Swing Thru", "Trade the Wave", "Acey Deucey"]],
+      // Not taken for what's in the middle of their names.
+      ["swing thru centers trade", waves, ["Swing Thru", "Centers Trade"]], ["spin the top", waves, ["Spin the Top"]],
+    ] as const) expect(names(take(said, from).taken), said).toEqual(calls);
+  });
+  it("hears & Roll after a call that anybody's turning at the end of, and not after one they're not", () => {
+    const box = after("heads square through four");
+    for (const [said, calls] of [["touch a quarter and roll", ["Touch a Quarter", "& Roll"]], ["slide through and roll", ["Slide Thru", "& Roll"]], ["touch a quarter & roll", ["Touch a Quarter", "& Roll"]], ["pass through and roll", ["Pass Thru"]], ["touch a quarter and roll star through", ["Touch a Quarter", "& Roll", "Star Thru"]], ["rollaway", ["Rollaway"]], ["touch a quarter and roll and roll", ["Touch a Quarter", "& Roll"]]] as const) expect(names(take(said, box).taken), said).toEqual(calls);
+  });
   it("hears a thar, and the ways on from one", () => {
     for (const [said, calls] of [
       ["allemande left to an allemande thar", ["Allemande Thar"]], ["allemande thar slip the clutch allemande left", ["Allemande Thar", "Slip the Clutch", "Allemande Left"]],

@@ -17,7 +17,7 @@ export interface VoiceCall {
   readonly say: string;
   /** Extra spellings a recogniser may produce, beyond the normalisation in `match-call.ts`. */
   readonly heard: readonly string[];
-  readonly program: "basic" | "mainstream";
+  readonly program: "basic" | "mainstream" | "plus";
   /** square-one dances it today (couples, facing couples, Star Thru). */
   readonly dancing?: true;
 }
@@ -129,5 +129,13 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("allemande-right", "allemande right", "mainstream", ["alaman right", "allemand right", "aleman right"]),
   c("single-file-promenade", "single file promenade", "mainstream", ["promenade single file"]),
   c("balance", "balance", "mainstream", ["everybody balance"]),
+  // Plus, by CALLERLAB's definitions of 2025-08-20
+  c("acey-deucey", "acey deucey", "plus", ["acey ducey", "acey deucy", "ac deucey"]),
+  c("explode-the-wave", "explode the wave", "plus"),
+  c("trade-the-wave", "trade the wave", "plus"),
+  c("fan-the-top", "fan the top", "plus"),
+  c("chase-right", "chase right", "plus"),
+  // After another call: "touch a quarter and roll".
+  c("and-roll", "and roll", "plus", ["roll"]),
   c("single-circle-to-a-wave", "single circle to a wave", "mainstream", ["single circle to wave", "single circle"]),
 ];

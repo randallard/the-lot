@@ -5811,6 +5811,10 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-88-stars-that-keep-turning.md`](journal/2026-12-30-88-stars-that-keep-turning.md).
 - **2026-12-30 (92):** call levels: who's dancing is picked once, and the buttons, voice, hints and lessons go by it. On `legal-starts`, not released. **Next:** the Plus calls, by the definitions of 2025-08-20.
   See [`journal/2026-12-30-92-call-levels.md`](journal/2026-12-30-92-call-levels.md).
+- **2026-12-30 (93):** the first five Plus calls, on `legal-starts`, not released. **Next:** & Roll, then the rest of the list.
+  See [`journal/2026-12-30-93-the-first-plus-calls.md`](journal/2026-12-30-93-the-first-plus-calls.md).
+- **2026-12-30 (96):** & Roll, on `legal-starts`, not released. Six Plus calls of 28. **Next:** the rest, simplest first.
+  See [`journal/2026-12-30-96-and-roll.md`](journal/2026-12-30-96-and-roll.md).
 - **2026-12-30 (77):** the thars are on `lessons`, with their checkers drawn apart. Not released. **Next:** Ryan's look, then what he picks.
   See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
 - **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.

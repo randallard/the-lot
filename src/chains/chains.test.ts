@@ -71,6 +71,14 @@ describe("keeping chains", () => {
       expect(isHome(danceChain(SQUARED_SET, calls)?.at(-1)?.after ?? { ...SQUARED_SET, "1b": SQUARED_SET["3b"] })).toBe(true);
     }
   });
+  it("keeps which way everybody rolled, and nothing else in its place", () => {
+    const rolled = c("and-roll", "all", { rolls: "rrrrrrrr" });
+    storeChains(withDanced([], [HEADS_4, c("touch-a-quarter"), rolled], 120, 1));
+    expect(savedChains()[0]?.calls.at(-1)).toEqual(rolled);
+    expect(danceChain(SQUARED_SET, savedChains()[0]?.calls ?? [])?.at(-1)?.formation).toBe("eight-chain-thru");
+    localStorage.setItem("square-dance-chains", JSON.stringify([{ ...savedChains()[0], calls: [{ ...rolled, rolls: "sideways" }] }]));
+    expect(savedChains()).toEqual([]);
+  });
   it("dances from home to home, and says so when a call doesn't fit", () => {
     expect(isHome(danceChain(SQUARED_SET, SQUARE_THRU)?.at(-1)?.after ?? { ...SQUARED_SET, "1b": SQUARED_SET["3b"] })).toBe(true);
     expect(danceChain(SQUARED_SET, [c("swing-thru")])).toBeNull();
