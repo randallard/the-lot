@@ -142,6 +142,10 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("linear-cycle", "linear cycle", "plus"),
   c("peel-off", "peel off", "plus"),
   c("peel-the-top", "peel the top", "plus"),
+  // And then whatever's called next: "explode and star thru".
+  c("explode-and", "explode and", "plus"),
+  c("load-the-boat", "load the boat", "plus"),
+  c("crossfire", "crossfire", "plus", ["cross fire"]),
   // After another call: "touch a quarter and roll".
   c("and-roll", "and roll", "plus", ["roll"]),
   c("single-circle-to-a-wave", "single circle to a wave", "mainstream", ["single circle to wave", "single circle"]),

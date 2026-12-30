@@ -7,7 +7,7 @@ import type { Middle } from "./in-twos";
 import { route } from "./rounds";
 import type { Spot } from "./square-set";
 
-const FIGURES = ["loop", "track", "peel", "cycle"] as const satisfies readonly CallStep["figure"][];
+const FIGURES = ["loop", "track", "peel", "cycle", "round-outside", "load", "trade-ahead"] as const satisfies readonly CallStep["figure"][];
 export type Trails = (typeof FIGURES)[number];
 export const inTrails = (figure: CallStep["figure"]): figure is Trails => FIGURES.some((f) => f === figure);
 
@@ -94,6 +94,24 @@ export function trailWalk(figure: Trails, { from, to, first, hand, near, home, r
       const w = hand === "right" ? [0.876, 1.94, 3.427, -0.74, 0.124, -2.81] as const : [0.384, -0.687, 0.6, 0.473, -0.545, 0.814] as const;
       const walk = route([from, put(w[0], w[1]), put(w[2], w[3]), put(w[4], w[5]), to], from.yaw, to.yaw);
       return (u) => ({ ...walk(u), dx: 0, dz: 0 });
+    }
+    case "trade-ahead":
+      // Half round whoever they have by the hand, and out of it.
+      return walked(from, to, [{ by: way * 2 * Q, r: Math.abs(aside) / 2 }, { on: Math.max(0, -ahead) }]);
+    case "round-outside": {
+      // Those going round to the left are on the inside, so that everybody's passed by the right.
+      const out = -way;
+      const put = (a: number, f: number) => ({ x: a * out * cos + f * sin, z: -a * out * sin + f * cos });
+      const w = way > 0 ? [0.115, 1.642, 1.835] as const : [1.322, 1.734, 2.74] as const;
+      const walk = route([from, put(home + (w[0] - 1) * room, w[1] * near), put(0, near + w[2] * room), put(-home - (w[0] - 1) * room, w[1] * near), to], from.yaw, to.yaw);
+      return (u) => ({ ...walk(u), dx: 0, dz: 0 });
+    }
+    case "load": {
+      const [r, on] = [0.3 * near, 0.166 * near];
+      const walk = walked(from, to, [{ on: 2 * near - r }, { by: way * Q, r }, { on }, { by: way * 2 * Q, r: near }, { on: 2 * near + r + on }]);
+      // Each keeps left of the ones they meet, for right shoulders, by about a quarter of what it takes to go by.
+      const over = (u: number) => Math.min(1, Math.exp(-(((u + 0.064) / 1.648) ** 2)) + Math.exp(-(((u - 0.383) / 0.698) ** 2))) * ease(u / 0.12) * ease((1 - u) / 0.12);
+      return (u) => { const p = walk(u); const by = 0.258 * room * over(u); return { ...p, x: p.x + by * Math.cos(p.yaw), z: p.z - by * Math.sin(p.yaw) }; };
     }
     case "cycle": {
       // Fours end to end have each other to keep clear of too.
