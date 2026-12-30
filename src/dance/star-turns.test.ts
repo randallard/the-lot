@@ -4,7 +4,7 @@ import { danceChain } from "../chains/saved-chains";
 import { samplePair } from "./body-sample";
 import { beatsOf } from "./called";
 import { danceAt, type Clock } from "./party";
-import { squareOf } from "./square-set";
+import { allStanding, squareOf } from "./square-set";
 import { targetsFrom } from "./towards";
 import { A_QUARTER, arriving, aQuarterOn, asPicked, asTheyCame, fromHere, isSameStar, NO_TURN, settled, starsLeft, startsAt, starWay, turnsOn, type Turn } from "./star-turns";
 
@@ -87,6 +87,11 @@ describe("a thar's star, while they wait", () => {
         expect(then).toBeLessThan(0.12);
       }
     }
+  });
+  it("takes no more floor for a promenade or two circles than couples at home do, so there's as much between one square and the next", () => {
+    const walks = (["promenade", "wrong-way-promenade", "single-file-promenade"] as const).map((call) => danced(SQUARED_SET, all(call, { into: "walking" })).after);
+    const far = (s: (typeof lots)[number], at: Placements) => Math.max(...allStanding(s, at).map(({ x, z }) => Math.hypot(x, z)));
+    for (const s of lots) for (const at of [...walks, ...walks.slice(0, 2).flatMap((from) => (["boys", "girls"] as const).map((who) => danced(from, { call: "backtrack", who }).after))]) expect(far(s, at)).toBeLessThanOrEqual(far(s, SQUARED_SET));
   });
   it("has two circles go opposite ways, standing in the nearest eighth, and not the same as they were from one to the next", () => {
     const two = danced(danced(SQUARED_SET, all("promenade", { into: "walking" })).after, { call: "backtrack", who: "girls" }).after;

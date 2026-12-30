@@ -5805,6 +5805,8 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-81-the-star-turns.md`](journal/2026-12-30-81-the-star-turns.md).
 - **2026-12-30 (84):** Promenade, Keep Walking and Backtrack, on `legal-starts`, not released. Every call in the voice vocabulary is danced. **Next:** Backtrack by the boys or the girls, then the boys' and girls' stars turning while they wait.
   See [`journal/2026-12-30-84-keep-walking.md`](journal/2026-12-30-84-keep-walking.md).
+- **2026-12-30 (87):** Backtrack by the boys or the girls, and two circles, on `legal-starts`, not released. **Next:** the boys' and girls' stars turn while they wait.
+  See [`journal/2026-12-30-87-two-circles.md`](journal/2026-12-30-87-two-circles.md).
 - **2026-12-30 (77):** the thars are on `lessons`, with their checkers drawn apart. Not released. **Next:** Ryan's look, then what he picks.
   See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
 - **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.
