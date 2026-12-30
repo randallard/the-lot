@@ -191,6 +191,16 @@ describe("hearForFloor", () => {
       ["allemande left touch a quarter", ["Allemande Left", "Touch a Quarter"]], ["heads square thru four step to a wave", ["Heads Square Thru 4", "Step to a Wave"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
+  it("hears a circle four, and a partner or a corner turned by the arm", () => {
+    for (const [said, calls] of [
+      ["heads circle left three quarters", ["Heads Circle Left Three Quarters"]], ["heads circle four left halfway", ["Heads Circle Left Halfway"]], ["heads square thru four circle four to the right three quarters", ["Heads Square Thru 4", "Circle Right Three Quarters"]],
+      ["circle left halfway", ["Circle Left Halfway"]], ["heads square thru four slide thru circle four left", ["Heads Square Thru 4", "Slide Thru"]],
+      ["turn your partner by the right turn your corner by the left", ["Turn Your Partner by the Right", "Turn Your Corner by the Left"]], ["turn your partner by the right to your corner", ["Turn Your Partner by the Right"]],
+      ["turn your corner by the right", ["Turn Your Corner by the Right"]], ["turn your partner by the left", []], ["turn by the right", []], ["allemande left turn your corner by the left", ["Allemande Left"]],
+      ["heads square thru four swing your corner", ["Heads Square Thru 4", "Swing Your Corner"]], ["heads square thru four courtesy turn", ["Heads Square Thru 4", "Courtesy Turn"]],
+      ["boys left hand star three quarters star promenade your corner", ["Boys Left Hand Star Three Quarters", "Boys Star Promenade"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("hears the ends trade, and the centers run in a tidal wave", () => {
     for (const [said, calls] of [
       ["heads square thru four step to a wave ends trade", ["Heads Square Thru 4", "Step to a Wave", "Ends Trade"]],

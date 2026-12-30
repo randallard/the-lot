@@ -138,6 +138,16 @@ export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | nul
   const count = heard.count ?? (heard.id === "separate" ? 1 : 4);
   const same = offers.filter(({ call }) => call.call === heard.id && (!(call.call.endsWith("square-thru") || call.call === "separate" || byQuarters(call.call)) || (call.count ?? 4) === count)
     && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")) && ((call.call !== "arm-turn" && !isLeftToo(call.call)) || call.way === heard.way) && (call.call !== "tag-the-line" || call.face === heard.face));
+  if (heard.id === "arm-turn") {
+    // Face to face it has to be said who, and it's them or nobody.
+    const theirs = same.filter(({ call }) => call.with === heard.with);
+    return heard.who !== null ? theirs.find(({ call }) => call.who === heard.who) ?? null : theirs.find(({ call }) => call.who === "all") ?? theirs[0] ?? null;
+  }
+  if (heard.id.startsWith("circle-") && /^circle (four|4)\b/.test(heard.words.replace(/^(heads|sides|centers) /, ""))) {
+    // Never all eight of them, when it's four who are asked to.
+    const fours = same.filter(({ steps }) => steps[0]?.figure === "circle");
+    return heard.who !== null ? fours.find(({ call }) => call.who === heard.who) ?? null : fours.find(({ call }) => call.who === "all") ?? fours.find(({ call }) => call.who === turn) ?? (fours.length === 1 ? fours[0] ?? null : null);
+  }
   if (heard.who !== null) return same.find(({ call }) => call.who === heard.who) ?? null;
   if (heard.id === "swing") {
     const [plain, corner] = [same.find(({ call }) => call.with === undefined) ?? null, same.find(({ call }) => call.with === "corner") ?? null];
@@ -220,7 +230,7 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers, lea
     const more = rest(best.s.id, said, next, (j) => callAt(said, j, here, learned)?.exact === true);
     next = more.next;
     const four = best.s.id === "ladies-chain" && best.s.words[0] === "4";
-    const heard: Heard = { id: best.s.id, who: best.s.id === "ladies-in-men-sashay" ? (["men", "boys"].includes(best.s.words[0] ?? "") ? "boys" : "girls") : four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(more.face === undefined ? {} : { face: more.face }), ...(more.with === undefined ? {} : { with: more.with }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ...(isLeftToo(best.s.id) && best.s.words.includes("left") ? { way: "left" as const } : {}), ...(best.s.id === "arm-turn" ? { way: best.s.words.includes("left") ? "left" as const : "right" as const } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
+    const heard: Heard = { id: best.s.id, who: best.s.id === "ladies-in-men-sashay" ? (["men", "boys"].includes(best.s.words[0] ?? "") ? "boys" : "girls") : four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(more.face === undefined ? {} : { face: more.face }), ...(more.with === undefined ? {} : { with: more.with }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ...(isLeftToo(best.s.id) && best.s.words.includes("left") ? { way: "left" as const } : {}), ...(best.s.id === "arm-turn" ? { way: best.s.words.includes("left") ? "left" as const : "right" as const, ...(best.s.words[1] === "partner" || best.s.words[1] === "corner" ? { with: best.s.words[1] } : {}) } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
     out.push(heard);
     i = next;
     const danced = onOffer(heard, now, turn(at));

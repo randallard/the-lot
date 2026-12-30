@@ -27,15 +27,15 @@ const c = (id: string, say: string, program: VoiceCall["program"], heard: readon
 
 export const VOICE_CALLS: readonly VoiceCall[] = [
   // Basic
-  c("circle-left", "circle left", "basic"),
-  c("circle-right", "circle right", "basic"),
+  c("circle-left", "circle left", "basic", ["circle four left", "circle four to the left", "circle four"]),
+  c("circle-right", "circle right", "basic", ["circle four right", "circle four to the right"]),
   c("forward-and-back", "forward and back", "basic", ["up to the middle and back", "go forward and back", "go up to the middle and back", "forward up and back"]),
   c("dosado", "dosado", "basic", ["do sa do", "do si do", "dosey doe", "dosie doe", "do-si-do", "dosi do", "doe see doe", "dosey do", "left dosado", "left do sa do", "left do si do"], true),
   c("dosado-to-a-wave", "dosado to a wave", "mainstream", ["dosado and make a wave", "do sa do to a wave", "do si do to a wave", "do si do and make a wave", "dosado to an ocean wave"]),
   c("swing", "swing", "basic"),
   c("promenade", "promenade", "basic", ["promenade home"]),
   c("allemande-left", "allemande left", "basic", ["alaman left", "allemand left", "aleman left", "allemande lift", "alamo left"], true),
-  c("arm-turn", "turn by the right", "basic", ["turn by the left", "arm turn", "arm turn right", "arm turn left", "turn partner by the right", "turn partner by the left"]),
+  c("arm-turn", "turn by the right", "basic", ["turn by the left", "arm turn", "arm turn right", "arm turn left", "turn partner by the right", "turn partner by the left", "turn corner by the right", "turn corner by the left", "turn partner by the right to your corner", "turn corner by the left to your partner", "turn corner by the right to your partner"]),
   c("right-and-left-grand", "right and left grand", "basic", ["grand right and left"]),
   c("right-hand-star", "right hand star", "basic", ["star right", "make a right hand star"]),
   c("left-hand-star", "left hand star", "basic", ["star left", "make a left hand star"]),
@@ -85,7 +85,7 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("ferris-wheel", "ferris wheel", "basic", ["ferriswheel"]),
   // Basic family members said in their own words (2026-10-30, after "chain down the line" was missed)
   c("wrong-way-promenade", "wrong way promenade", "basic"),
-  c("star-promenade", "star promenade", "basic"),
+  c("star-promenade", "star promenade", "basic", ["star promenade your partner", "star promenade your corner"]),
   c("weave-the-ring", "weave the ring", "basic"),
   c("wrong-way-grand", "wrong way grand", "basic"),
   c("rollaway", "rollaway", "basic", ["roll away", "rollaway half sashay"]),
