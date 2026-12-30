@@ -167,6 +167,13 @@ describe("hearForFloor", () => {
       ["heads touch a quarter centers scoot back boys run", ["Heads Touch a Quarter", "Centers Scoot Back", "Boys Run"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
+  it("hears centers in and what goes on from it, and scoot back from a quarter tag", () => {
+    for (const [said, calls] of [
+      ["heads square thru four centers in cast off three quarters", ["Heads Square Thru 4", "Centers In", "Cast Off 3/4"]],
+      ["heads square thru four centers in centers run", ["Heads Square Thru 4", "Centers In", "Centers Run"]],
+      ["heads pass the ocean scoot back", ["Heads Pass the Ocean", "Scoot Back"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("hears the ends trade, and the centers run in a tidal wave", () => {
     for (const [said, calls] of [
       ["heads square thru four step to a wave ends trade", ["Heads Square Thru 4", "Step to a Wave", "Ends Trade"]],

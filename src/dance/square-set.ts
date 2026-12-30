@@ -88,6 +88,8 @@ const SQUARES: ReadonlySet<FormationId> = new Set<FormationId>(["squared-set", "
 const COLUMN_GAP = 1.45;
 const BOX_GAP = 1.35;
 const IN_LINE: ReadonlySet<FormationId> = new Set<FormationId>(["rh-parallel-waves", "lh-parallel-waves", "rh-two-faced-lines", "lh-two-faced-lines"]);
+/** How far apart inverted lines stand, in times what the grid has: between facing lines and waves. */
+const INVERTED_GAP = 1.6;
 
 export const TIDAL: ReadonlySet<FormationId> = new Set<FormationId>(["rh-tidal-wave", "lh-tidal-wave", "rh-tidal-two-faced-line", "lh-tidal-two-faced-line"]);
 export const TAGS: ReadonlySet<FormationId> = new Set<FormationId>(["rh-quarter-tag", "lh-quarter-tag", "rh-three-quarter-tag", "lh-three-quarter-tag"]);
@@ -123,6 +125,11 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
     // Shoulder to shoulder along the wave, and twice as far from the other one, so there's room to turn in the middle.
     const alongX = DANCERS.some((k) => Math.abs(at[k].x) === 3);
     const [x, z] = alongX ? [p.x, -2 * p.y] : [2 * p.x, -p.y];
+    return { x: x * s.near, z: z * s.near, yaw: yawOf(p) };
+  }
+  if (formation === "inverted-lines-ends-in" || formation === "inverted-lines-ends-out") {
+    const alongX = DANCERS.some((k) => Math.abs(at[k].x) === 3);
+    const [x, z] = alongX ? [p.x, -INVERTED_GAP * p.y] : [INVERTED_GAP * p.x, -p.y];
     return { x: x * s.near, z: z * s.near, yaw: yawOf(p) };
   }
   if (formation === "rh-columns" || formation === "lh-columns") {

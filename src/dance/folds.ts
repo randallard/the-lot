@@ -73,7 +73,10 @@ export function foldWalk(figure: Folds, g: Folding): (u: number) => Middle {
   const slide = (u: number): Middle => ({ x: mix(from.x, to.x, ease(u)), z: mix(from.z, to.z, ease(u)), ...still, yaw: from.yaw });
   switch (figure) {
     case "fold": return g.first ? hook(from, to, toward, 0.9 * near) : slide;
-    case "cross-run": return g.first ? hook(from, to, toward, 1.1 * room) : slide;
+    case "cross-run":
+      if (!g.first) return slide;
+      // Two of a line going the same way meet, as in a Trade.
+      return g.meets ? over(from, to, toward, (toward < 0 ? 2.4 : 1.1) * room, 0.7) : hook(from, to, toward, 1.1 * room);
     case "trade-over":
       // Both of them, over whoever's between. Facing the same way they meet, so whoever's going to their right is further out for right shoulders.
       return g.meets ? over(from, to, toward, (toward < 0 ? 1.95 : 0.9) * room, 1.6) : over(from, to, toward, 1.05 * room, 1);
