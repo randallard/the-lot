@@ -1700,7 +1700,7 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   "arm-turn": "Arm Turn", "ladies-in-men-sashay": "Ladies In, Men Sashay", "dosado-to-a-wave": "Dosado to a Wave",
   "walk-and-dodge": "Walk and Dodge", "turn-thru": "Turn Thru", "left-turn-thru": "Left Turn Thru", "eight-chain-thru": "Eight Chain Thru", "spin-chain-thru": "Spin Chain Thru", "dixie-style": "Dixie Style to a Wave",
   "do-paso": "Do Paso", "walk-around-the-corner": "Walk Around the Corner", "see-saw": "See Saw",
-  "allemande-thar": "Allemande Thar", "wrong-way-thar": "Wrong Way Thar", "slip-the-clutch": "Slip the Clutch", "acey-deucey": "Acey Deucey", "explode-the-wave": "Explode the Wave", "trade-the-wave": "Trade the Wave", "fan-the-top": "Fan the Top", "chase-right": "Chase Right",
+  "allemande-thar": "Allemande Thar", "wrong-way-thar": "Wrong Way Thar", "slip-the-clutch": "Slip the Clutch", "acey-deucey": "Acey Deucey", "explode-the-wave": "Explode the Wave", "trade-the-wave": "Trade the Wave", "fan-the-top": "Fan the Top", "chase-right": "Chase Right", "and-roll": "& Roll",
   "shoot-the-star": "Shoot the Star", "shoot-the-star-full-around": "Shoot the Star, Full Around",
 };
 /** What there's a left-handed one of, with "Left" in front. */

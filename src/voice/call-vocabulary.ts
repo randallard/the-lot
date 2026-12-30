@@ -135,5 +135,7 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("trade-the-wave", "trade the wave", "plus"),
   c("fan-the-top", "fan the top", "plus"),
   c("chase-right", "chase right", "plus"),
+  // After another call: "touch a quarter and roll".
+  c("and-roll", "and roll", "plus", ["roll"]),
   c("single-circle-to-a-wave", "single circle to a wave", "mainstream", ["single circle to wave", "single circle"]),
 ];

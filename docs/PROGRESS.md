@@ -5813,6 +5813,8 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-92-call-levels.md`](journal/2026-12-30-92-call-levels.md).
 - **2026-12-30 (93):** the first five Plus calls, on `legal-starts`, not released. **Next:** & Roll, then the rest of the list.
   See [`journal/2026-12-30-93-the-first-plus-calls.md`](journal/2026-12-30-93-the-first-plus-calls.md).
+- **2026-12-30 (96):** & Roll, on `legal-starts`, not released. Six Plus calls of 28. **Next:** the rest, simplest first.
+  See [`journal/2026-12-30-96-and-roll.md`](journal/2026-12-30-96-and-roll.md).
 - **2026-12-30 (77):** the thars are on `lessons`, with their checkers drawn apart. Not released. **Next:** Ryan's look, then what he picks.
   See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
 - **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.
@@ -5833,3 +5835,6 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   Ryan's first lesson (86). See [`journal/2026-12-30-90-the-count-stays-up.md`](journal/2026-12-30-90-the-count-stays-up.md).
 - **2026-12-30 (91):** NPC Ryan's hands are no longer cut off. On `lessons`, not released; Ryan is trying his first lesson. See
   [`journal/2026-12-30-91-his-hands.md`](journal/2026-12-30-91-his-hands.md).
+- **2026-12-30 (94):** NPC Ryan teaches the set's picture, then Square Thru, Right and Left Thru, Dive Thru and Pass Thru, one at a time. On `lessons`, not released,
+  with the call levels (92) merged. **Next:** his music, voice and review steps. See
+  [`journal/2026-12-30-94-the-picture-and-the-moves.md`](journal/2026-12-30-94-the-picture-and-the-moves.md).

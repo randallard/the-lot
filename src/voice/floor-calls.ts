@@ -55,7 +55,7 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave", "circle-left", "circle-right", "alamo-style", "balance", "right-hand-star", "left-hand-star", "forward-and-back", "wrong-way-promenade", "star-promenade", "single-file-promenade", "grand-square", "weave-the-ring", "wrong-way-grand", "swing", "arm-turn", "ladies-in-men-sashay", "dosado-to-a-wave",
   "walk-and-dodge", "turn-thru", "left-turn-thru", "eight-chain-thru", "spin-chain-thru", "dixie-style",
   "do-paso", "walk-around-the-corner", "see-saw", "allemande-thar", "wrong-way-thar", "slip-the-clutch", "shoot-the-star", "shoot-the-star-full-around", "backtrack",
-  "acey-deucey", "explode-the-wave", "trade-the-wave", "fan-the-top", "chase-right",
+  "acey-deucey", "explode-the-wave", "trade-the-wave", "fan-the-top", "chase-right", "and-roll",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 

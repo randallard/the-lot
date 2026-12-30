@@ -1,0 +1,90 @@
+import { dance, fasr, isAllemande, isGrand, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet } from "square-one";
+import { expect, it } from "vitest";
+import { offersFrom } from "../dance/offers";
+import { work } from "../dance/ways";
+import { FIRST, HOMES, homeWith, HOMEWARD, inMove, MOVES } from "./moves";
+import { answered, nextLook, SPOTTED, SPOTTING, stopOf } from "./picture";
+
+const to = (at: SquareSet, ...calls: readonly SquareCall[]): SquareSet => calls.reduce((s, c) => { const d = dance(s, c); if (d === null) throw new Error(c.call); return d.after; }, at);
+const GRAND: readonly SquareCall[] = [{ call: "allemande-left", who: "all" }, { call: "right-and-left-grand", who: "all" }, { call: "promenade", who: "all" }];
+
+it("shows them every kind of look in turn, and going by corners and sequence is always right", () => {
+  let at: SquareSet = SQUARED_SET;
+  let s = SPOTTING;
+  const looks: string[] = [];
+  while (s.right < SPOTTED) {
+    const calls = nextLook(at, s.asked, offersFrom);
+    expect(calls.length).toBeGreaterThan(0);
+    at = calls.at(-1)?.after ?? at;
+    const stop = stopOf(at);
+    looks.push(`${stop?.corners === true ? "corners" : "others"} ${stop?.inOrder === true ? "in" : "out"}`);
+    expect(isAllemande(at)).toBe(stop?.corners === true && stop.inOrder);
+    expect(answered(s, at, !isAllemande(at)).right).toBe(s.right);
+    expect(answered(s, at, !isAllemande(at)).said?.text).toMatch(/^Look again/);
+    s = answered(s, at, isAllemande(at));
+    expect(s.said?.text).toMatch(/^That’s right/);
+    if (isAllemande(at)) { at = to(at, ...GRAND); expect(isHome(at)).toBe(true); }
+  }
+  expect(looks).toEqual(["corners out", "corners in", "others in", "others out", "corners in"]);
+});
+
+const facts = (at: SquareSet) => { const f = fasr(at); return { formation: f?.formation, corners: f?.relationship.every(({ is }) => is === "corner"), partners: f?.relationship.every(({ is }) => is === "partner"), rightHand: f?.relationship.every(({ is }) => is === "right-hand"), inOrder: f?.sequence.boys === true && f.sequence.girls, with: JSON.stringify(f?.relationship.map(({ is }) => is).sort()) }; };
+const way = (id: string, n: number) => { const w = MOVES.find((m) => m.id === id)?.ways[n]; if (w === undefined) throw new Error(id); const before = to(SQUARED_SET, ...w.setup); return { before: facts(before), after: facts(to(before, w.call)), at: to(before, w.call) }; };
+it("does what he says it does: Square Thru", () => {
+  expect(way("square-thru", 0).after).toMatchObject({ corners: true, inOrder: true });
+  expect(isAllemande(way("square-thru", 0).at)).toBe(true);
+  expect(way("square-thru", 1).after).toMatchObject({ corners: false, partners: false, inOrder: false });
+  expect(facts(to(way("square-thru", 1).at, { call: "right-and-left-thru", who: "all" })).inOrder).toBe(true);
+  expect(way("square-thru", 2).after).toMatchObject({ partners: true, inOrder: true });
+  expect(isHome(to(way("square-thru", 2).at, { call: "california-twirl", who: "heads" }))).toBe(true);
+  expect(isAllemande(way("square-thru", 3).at)).toBe(true);
+});
+it("does what he says it does: Right and Left Thru", () => {
+  for (const n of [0, 1, 2]) { const { before, after } = way("right-and-left-thru", n); expect(after.with).toBe(before.with); expect(after.inOrder).toBe(!before.inOrder); }
+  expect(way("right-and-left-thru", 0).after).toMatchObject({ corners: true, inOrder: false });
+  expect(isAllemande(to(way("right-and-left-thru", 0).at, { call: "right-and-left-thru", who: "all" }))).toBe(true);
+  expect(isHome(to(way("right-and-left-thru", 2).at, { call: "right-and-left-thru", who: "heads" }))).toBe(true);
+});
+it("does what he says it does: Dive Thru and Pass Thru", () => {
+  expect(way("dive-thru", 0).after.formation).toBe("double-pass-thru");
+  expect(way("pass-thru", 0).after).toMatchObject({ formation: "eight-chain-thru", corners: false });
+  expect(way("pass-thru", 1).after.formation).toBe("trade-by");
+  const back = facts(to(way("pass-thru", 1).at, { call: "trade-by", who: "all" }));
+  expect(back).toMatchObject({ formation: "eight-chain-thru", corners: false });
+  expect(way("pass-thru", 2).after.formation).toBe("lines-facing-out");
+  expect(dance(way("pass-thru", 2).at, { call: "wheel-and-deal", who: "all" })?.formation).toBe("double-pass-thru");
+});
+it("has each way to press for once it's set up, and a way home from it", () => {
+  for (const move of MOVES) for (const w of move.ways) {
+    const at = to(SQUARED_SET, ...w.setup);
+    const mine = (from: SquareSet): readonly Danced[] => inMove(move, offersFrom(from), isHome(from), isGrand(from));
+    expect(mine(at).map((d) => d.call)).toContainEqual(expect.objectContaining(w.call));
+    const from = to(at, w.call);
+    if (!isAllemande(from)) {
+      const way = work({ what: "lesson", at: from, taught: HOMEWARD }) as readonly Danced[];
+      expect(way.length, `${move.name}: ${w.before}`).toBeGreaterThan(0);
+      expect(way.length).toBeLessThanOrEqual(5);
+      // Never by an Allemande that's wrong: it's ready for one, or home, and not before.
+      expect(way.some(({ call }) => call.call === "allemande-left" || call.call === "right-and-left-grand")).toBe(false);
+      const end = way.at(-1)?.after ?? from;
+      expect(isAllemande(end) || isHome(end)).toBe(true);
+    }
+    expect(mine(SQUARED_SET).length).toBeGreaterThan(0);
+  }
+});
+it("goes on a way at a time, and then wants two different ways home with it", () => {
+  const four: readonly SquareCall[] = [{ call: "square-thru", who: "heads", count: 4 }, ...GRAND];
+  let l = homeWith(FIRST, [{ call: "right-and-left-thru", who: "heads" }]);
+  expect(l).toEqual(FIRST);
+  for (const w of MOVES[0]?.ways ?? []) l = homeWith(l, [...w.setup, w.call, ...GRAND]);
+  expect(l).toEqual({ ...FIRST, way: 4 });
+  l = homeWith(l, four);
+  expect(l.homes).toHaveLength(1);
+  l = homeWith(l, four);
+  expect(l).toMatchObject({ again: true });
+  expect(l.homes).toHaveLength(1);
+  expect(homeWith(l, [{ call: "star-thru", who: "heads" }, ...GRAND]).homes).toHaveLength(1);
+  l = homeWith(l, [{ call: "square-thru", who: "heads", count: 2 }, ...GRAND]);
+  expect(l).toMatchObject({ again: false });
+  expect(l.homes).toHaveLength(HOMES);
+});
