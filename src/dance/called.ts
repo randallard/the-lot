@@ -79,7 +79,8 @@ const PROMENADE = { gather: 2, wheel: 2.5, more: 2 } as const;
 
 /** How long each step takes these dancers, which is near the engine's and near the chart's: from home there's a walk in first. */
 export function lengthsOf(from: Placements, { call, steps }: Danced): readonly number[] {
-  const home = call.who === "heads" || call.who === "sides";
+  // Those already in the middle (`get-in.ts`) aren't in any formation.
+  const home = (call.who === "heads" || call.who === "sides") && formationOf(from) !== null;
   // In from home to the star, half round it, and out again.
   if (FLUTTERS.has(call.call) && home) return steps.map(({ from: a, to: b }, i) => (i === 0 ? 5 : b - a));
   return steps.map(({ figure, from: a, to: b }, i) => {
@@ -639,7 +640,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   const at = [0];
   for (const l of lengths) at.push(nth(at, at.length - 1) + l);
   const beats = nth(at, at.length - 1);
-  const was = formationOf(from) ?? danced.formation;
+  const was = formationOf(from) ?? "squared-set";
   const all = DANCERS.map((_, d) => d);
   const start = all.map((d) => standing(s, from, was, d));
   const end = all.map((d) => standing(s, danced.after, danced.formation, d));

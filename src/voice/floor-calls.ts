@@ -122,13 +122,13 @@ function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, l
   return best;
 }
 
-/** The call on offer that was meant, or null. Nobody named means everyone, or whoever it is when there's only one choice. */
-export function onOffer(heard: Heard, offers: readonly Danced[]): Danced | null {
+/** The call on offer that was meant, or null. Nobody named means everyone, or whose turn it still is, or whoever it is when there's only one choice. */
+export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | null = null): Danced | null {
   const count = heard.count ?? (heard.id === "separate" ? 1 : 4);
   const same = offers.filter(({ call }) => call.call === heard.id && (!(call.call.endsWith("square-thru") || call.call === "separate") || (call.count ?? 4) === count)
     && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")));
   if (heard.who !== null) return same.find(({ call }) => call.who === heard.who) ?? null;
-  return same.find(({ call }) => call.who === "all") ?? (same.length === 1 ? same[0] ?? null : null);
+  return same.find(({ call }) => call.who === "all") ?? same.find(({ call }) => call.who === turn) ?? (same.length === 1 ? same[0] ?? null : null);
 }
 
 /** What a caller says after a Separate: how many to go around, and where to; and after the first couple's been sent, where the next goes. */
@@ -155,7 +155,7 @@ function rest(id: string, said: readonly string[], from: number): { readonly nex
 }
 
 /** Every call in what was said, in order, each heard from where the ones before it leave the set. */
-export function hearForFloor(text: string, start: SquareSet, offers: Offers, learned: readonly Learned[] = []): readonly Heard[] {
+export function hearForFloor(text: string, start: SquareSet, offers: Offers, learned: readonly Learned[] = [], turn: (at: SquareSet) => Who | null = () => null): readonly Heard[] {
   const said = wordsOf(text);
   const out: Heard[] = [];
   let at = start;
@@ -184,7 +184,7 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers, lea
     const heard: Heard = { id: best.s.id, who: four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
     out.push(heard);
     i = next;
-    const danced = onOffer(heard, now);
+    const danced = onOffer(heard, now, turn(at));
     if (danced === null) continue;
     at = danced.after;
     now = offers(at);

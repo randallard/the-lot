@@ -4,8 +4,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SQUARED_SET, type Danced } from "square-one";
-import { beatsOf, saying } from "../dance/called";
+import { saying } from "../dance/called";
 import { formationName } from "../dance/fasr-words";
+import { lengthsIn, sayingAfter } from "../dance/get-in";
 import { inShort, relations, type Relation } from "./relation";
 import { wholeChain } from "./review";
 import { danceChain, type Chain } from "./saved-chains";
@@ -16,7 +17,7 @@ interface Looked { readonly danced: readonly Danced[]; readonly beats: number; r
 function lookAt(chain: Chain): Looked | null {
   const danced = danceChain(SQUARED_SET, chain.calls);
   if (danced === null) return null;
-  return { danced, beats: danced.reduce((sum, d, i) => sum + beatsOf(danced[i - 1]?.after ?? SQUARED_SET, d), 0), all: relations(danced, formationName) };
+  return { danced, beats: lengthsIn(SQUARED_SET, null, danced).reduce((a, b) => a + b, 0), all: relations(danced, formationName) };
 }
 
 const count = (chain: Chain, looked: Looked | null) => `${String(chain.calls.length)} ${chain.calls.length === 1 ? "call" : "calls"}${looked === null ? "" : `, ${String(Math.round((60 * looked.beats) / chain.bpm))} seconds`}`;
@@ -36,7 +37,7 @@ function OneChain({ chain, looked, others }: { chain: Chain; looked: Looked | nu
             <li key={i} className={`is-${r.tone}`}>
               <span className="chain-n">{i + 1}</span>
               <ThreadDown join={r.join} tone={r.tone} last={i === chain.calls.length - 1} />
-              <span className="chain-call"><b>{saying(call)}</b><em>{markOf(r)}</em>{r.why.map((w) => <small key={w}>{w}</small>)}</span>
+              <span className="chain-call"><b>{sayingAfter(chain.calls[i - 1], call)}{chain.onBeat?.includes(i) === true && <i role="img" aria-label="On the beat">★</i>}</b><em>{markOf(r)}</em>{r.why.map((w) => <small key={w}>{w}</small>)}</span>
             </li>
           );
         })}
@@ -71,7 +72,7 @@ export function ChainsSheet({ chains, open, kept, onChange, onDance, onClose }: 
       )}
       <header>
         <h2>{chain === undefined ? "Your chains" : count(chain, looked)}</h2>
-        {looked !== null && <p>{inShort(looked.all)}</p>}
+        {looked !== null && <p>{inShort(looked.all)}{(chain?.onBeat?.length ?? 0) > 0 && ` ★ ${String(chain?.onBeat?.length)} right on the beat.`}</p>}
       </header>
       {!kept && <p role="alert">This device wouldn’t keep them, so they’ll be gone when the page closes.</p>}
       <div className="chain-scroll" tabIndex={0} role="group" aria-label={chain === undefined ? "Chains, newest first" : "The calls"} key={chain?.id ?? "all"}>

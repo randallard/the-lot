@@ -5,8 +5,9 @@
  */
 import { callsNow, DANCERS, fasr, isAllemande, isGrand, isHome, towardsGrand, type Danced, type SquareSet as Placements } from "square-one";
 import { relations, type Relation } from "../chains/relation";
-import { callName, saying } from "./called";
+import { callName } from "./called";
 import { formationName, inWords } from "./fasr-words";
+import { sayingAfter } from "./get-in";
 import { offered } from "./offers";
 
 export interface Target {
@@ -96,4 +97,4 @@ export function routesTo(at: Placements, target: Target, danced: readonly Danced
     return { calls, note: says.length === 0 ? "Smooth, and new to this chain." : says.join(" "), tone: how.some((r) => r.tone === "change") ? "change" : how.some((r) => r.tone === "fun") ? "fun" : "plain" };
   });
 }
-export const routeSays = (calls: readonly Danced[]): string => calls.map((d) => saying(d.call)).join(", ");
+export const routeSays = (calls: readonly Danced[]): string => calls.map((d, i) => sayingAfter(calls[i - 1]?.call, d.call)).join(", ");

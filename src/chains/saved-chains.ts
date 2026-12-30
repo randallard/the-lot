@@ -17,6 +17,8 @@ export interface Chain {
   readonly bpm: number;
   readonly star: boolean;
   readonly calls: readonly SquareCall[];
+  /** Which of them were given right on the beat, the last time. */
+  readonly onBeat?: readonly number[];
 }
 
 const WHO: ReadonlySet<string> = new Set(["all", "couples", "heads", "sides", "centers", "outsides", "boys", "girls"]);
@@ -24,17 +26,17 @@ const WHO: ReadonlySet<string> = new Set(["all", "couples", "heads", "sides", "c
 const isCall = (x: unknown): x is SquareCall => isRecord(x) && isString(x.call) && isString(x.who) && WHO.has(x.who)
   && (x.count === undefined || (isNumber(x.count) && [1, 2, 3, 4].includes(x.count))) && (x.way === undefined || x.way === "left" || x.way === "right") && (x.into === undefined || x.into === "middle");
 const isChain = (x: unknown): x is Chain => isRecord(x) && isNumber(x.id) && isNumber(x.at) && isNumber(x.times) && isNumber(x.bpm) && x.bpm > 0 && isBoolean(x.star)
-  && Array.isArray(x.calls) && x.calls.length > 0 && x.calls.every(isCall);
+  && Array.isArray(x.calls) && x.calls.length > 0 && x.calls.every(isCall) && (x.onBeat === undefined || (Array.isArray(x.onBeat) && x.onBeat.every(isNumber)));
 
 const keyOf = (calls: readonly SquareCall[]): string => calls.map(({ call, who, count, way, into }) => [call, who, count, way, into].join(" ")).join("/");
 
 /** The chain with this one danced: a new one first, or the same calls again brought to the front. The oldest without a star go. */
-export function withDanced(all: readonly Chain[], calls: readonly SquareCall[], bpm: number, now = Date.now()): readonly Chain[] {
+export function withDanced(all: readonly Chain[], calls: readonly SquareCall[], bpm: number, now = Date.now(), onBeat: readonly number[] = []): readonly Chain[] {
   const key = keyOf(calls);
   const known = all.find((c) => keyOf(c.calls) === key);
   // Two can't be danced in the same millisecond, but a clock can be put back.
   const id = known?.id ?? Math.max(now, ...all.map((c) => c.id + 1));
-  const next = [{ id, at: now, times: (known?.times ?? 0) + 1, bpm, star: known?.star ?? false, calls }, ...all.filter((c) => c !== known)];
+  const next = [{ id, at: now, times: (known?.times ?? 0) + 1, bpm, star: known?.star ?? false, calls, ...(onBeat.length > 0 ? { onBeat } : {}) }, ...all.filter((c) => c !== known)];
   let plain = 0;
   return next.filter((c) => c.star || ++plain <= MOST);
 }

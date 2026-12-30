@@ -5760,3 +5760,6 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   immediate defect: the full `SHAPE_BOUNDS` radius range dances without intersecting, the
   debug scene can prove it, 186/186 tests. See
   [`journal/2026-07-26-body-derived-frame-scale.md`](journal/2026-07-26-body-derived-frame-scale.md).
+- **2026-12-29** — `#squares`: heads or sides stay in between get-in calls, "sides" is said once, a Right and Left Grand promenades
+  home by itself, and a call on the beat gets a star. The promenade and the star are still to be seen on the page. See
+  [`journal/2026-12-29-34-staying-in.md`](journal/2026-12-29-34-staying-in.md).

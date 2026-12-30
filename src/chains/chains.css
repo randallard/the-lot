@@ -15,6 +15,7 @@
 .chain-n { padding-top: 16px; color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; line-height: 20px; text-align: right; }
 .chain-call { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 10px; padding: 14px 0 0 4px; }
 .chain-call b { font-size: 17px; font-weight: 600; line-height: 24px; }
+.chain-call i { margin-left: 6px; color: light-dark(#9a6a00, #ffc247); font-style: normal; }
 .chain-call em { color: var(--quiet); font-size: 14px; font-style: normal; }
 .r2p .chain-call small { grid-column: 1 / -1; padding-bottom: 2px; color: var(--ink); font-size: 14px; line-height: 1.35; }
 

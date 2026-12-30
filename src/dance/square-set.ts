@@ -126,7 +126,8 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
   if (TAGS.has(formation) && (p.x === 0 || p.y === 0)) return { x: p.x * s.near, z: -p.y * s.near, yaw: yawOf(p) };
   const spot = onGrid(s, at, d);
   const beside = SQUARES.has(formation) ? besideOf(at, key) : null;
-  if (beside === null) return spot;
+  // In the middle there's as much room as in lines, to dance past each other from there.
+  if (beside === null || (Math.abs(p.x) === 1 && Math.abs(p.y) === 1)) return spot;
   const other = DANCERS.indexOf(beside);
   const half = halfOf(s, Math.min(d, other), Math.max(d, other));
   return Math.abs(p.x) === 1 ? { ...spot, x: Math.sign(spot.x) * half } : { ...spot, z: Math.sign(spot.z) * half };

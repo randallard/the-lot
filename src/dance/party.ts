@@ -11,6 +11,7 @@ import type { CharacterBodyShape } from "../services/body-shapes";
 import { arrival, eveningAt, moving, type Moves } from "./arrival";
 import { samplePair } from "./body-sample";
 import { cornerOf, floorOf, oneMore, seenFrom, setOut, type Place } from "./floor-plan";
+import { drawnNow, type In } from "./get-in";
 import { called } from "./called";
 import { allStanding, squareOf, type Spot, type SquareSet } from "./square-set";
 import { byGroup, gathering, halfFloor, homesOf, hurryHome, roomBetween, squaringUp, wavesOf, type Crowd, type Floor, type SquaringUp } from "./squaring-up";
@@ -55,6 +56,9 @@ export interface Clock {
   stand: Placements;
   call: Danced | null;
   beat: number;
+  /** Whether heads or sides are waiting in the middle, and whether they're backing out, `beat` beats into it (`get-in.ts`). */
+  in?: In | null;
+  out?: boolean;
   /** 1 at ease, 0 standing still for the call. */
   ease: number;
   /** Late squares that are dancing now. */
@@ -85,8 +89,10 @@ const along = (walk: Walk, t: number, corner: Place, doing: Here["doing"]): Here
   return { p: seenFrom(p, corner, ORIGIN), gone, speed, doing };
 };
 /** Where one of a square's eight is, dancing or waiting for the next call. */
-export const danceAt = (s: SquareSet, now: Pick<Clock, "stand" | "call" | "beat">, d: number): Spot =>
-  now.call === null ? nth(allStanding(s, now.stand), d) : called(s, now.stand, now.call).spot(d, now.beat);
+export const danceAt = (s: SquareSet, now: Pick<Clock, "stand" | "call" | "beat" | "in" | "out">, d: number): Spot => {
+  const { from, danced } = drawnNow(now);
+  return danced === null ? nth(allStanding(s, from), d) : called(s, from, danced).spot(d, now.beat);
+};
 const bodyOfWho = (party: Party, who: Who) => ("dancer" in who ? who.dancer : 8 * party.sets.length + who.watcher);
 
 /** Where one of the bodies in a change is, `rate` times as fast as real. */
