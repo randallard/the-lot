@@ -78,7 +78,9 @@ export const ringAngle = (slot: number): number => -Math.PI / 8 + (slot * Math.P
 /** Where dancer `d` stands on the open floor, wherever the grid has them. */
 export function onGrid(s: SquareSet, at: Placements, d: number): Spot {
   const p = at[nth(DANCERS, d)];
-  const out = (v: number) => Math.sign(v) * (Math.abs(v) === 1 ? s.near : s.home);
+  // One behind another down the middle, or in a wave across it, they're as close as in any line.
+  const lined = p.x === 0 || p.y === 0;
+  const out = (v: number) => (lined ? v * s.near : Math.sign(v) * (Math.abs(v) === 1 ? s.near : s.home));
   return { x: out(p.x), z: -out(p.y), yaw: yawOf(p) };
 }
 // In a 1/4 box half of them are at home yet.

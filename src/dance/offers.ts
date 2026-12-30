@@ -2,8 +2,8 @@
 import { legalNow, type Danced, type SquareSet } from "square-one";
 import { drawn } from "./called";
 
-/** One hand of a Square Thru is only a pull by, so it isn't offered. */
-export const offered = ({ call }: Danced): boolean => drawn(call) && !(call.count === 1 && call.call.endsWith("square-thru"));
+/** One hand of a Square Thru, or of an Eight Chain Thru, is only a pull by, so it isn't offered. */
+export const offered = ({ call }: Danced): boolean => drawn(call) && !(call.count === 1 && (call.call.endsWith("square-thru") || call.call === "eight-chain-thru"));
 /** The call that got a set to each place: a Sweep a Quarter goes on from the one before it, and so does who it's to. */
 const cameBy = new WeakMap<SquareSet, Danced>();
 export function offersFrom(at: SquareSet): readonly Danced[] {

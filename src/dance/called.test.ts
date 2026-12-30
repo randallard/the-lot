@@ -692,4 +692,25 @@ describe("any call after any other", () => {
       if (wave) for (const uses of c.uses) expect(uses.some(({ side, from: a, to }) => side === 1 && a === -Infinity && to > 1), name).toBe(true);
     }
   });
+
+  it("dances the older calls with room for everybody, nobody jumping, and who's named said", () => {
+    const four: SquareCall = { call: "square-thru", who: "heads", count: 4 };
+    const A = (call: SquareCall["call"], more: Partial<SquareCall> = {}): SquareCall => ({ call, who: "all", ...more });
+    const wave = A("ocean-wave");
+    const starts: readonly (readonly SquareCall[])[] = [
+      [four, A("turn-thru")], [four, A("left-turn-thru")], [four, wave, A("turn-thru")], [{ call: "turn-thru", who: "heads" }], [four, A("eight-chain-thru")], [four, A("eight-chain-thru", { count: 4 })], [four, wave, A("spin-chain-thru")],
+      [four, wave, A("walk-and-dodge")], [four, A("slide-thru"), { call: "walk-and-dodge", who: "boys" }], [four, A("dixie-style")], [four, A("slide-thru"), A("dixie-style")], [{ call: "dixie-style", who: "heads" }],
+    ];
+    for (const calls of starts) for (const s of sets) {
+      const { c, name } = need(run(s, ...calls).at(-1));
+      expect(c.short, name).toBeLessThan(0.06);
+      for (let i = 0; i < 8; i++) for (let beat = 0; beat < c.beats; beat += 0.1) {
+        const [a, b] = [c.spot(i, beat), c.spot(i, beat + 0.1)];
+        expect(Math.hypot(a.x - b.x, a.z - b.z), name).toBeLessThan(0.33);
+        expect(Math.cos(a.yaw - b.yaw), name).toBeGreaterThan(Math.cos(Math.PI / 6));
+      }
+    }
+    expect(saying({ call: "walk-and-dodge", who: "girls" })).toBe("Girls Walk, Boys Dodge");
+    expect(([8, 4] as const).map((count) => saying(A("eight-chain-thru", { count })))).toEqual(["Eight Chain Thru", "Eight Chain Four"]);
+  });
 });

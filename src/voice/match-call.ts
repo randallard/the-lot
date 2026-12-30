@@ -32,7 +32,7 @@ export function normalise(text: string): string {
 }
 
 const WORDS: Readonly<Record<string, string>> = {
-  through: "thru", threw: "thru", one: "1", two: "2", three: "3", four: "4", eight: "8",
+  through: "thru", threw: "thru", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8",
   quarter: "quarter", quarters: "quarters", half: "half",
 };
 

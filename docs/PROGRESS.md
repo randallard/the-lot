@@ -5785,3 +5785,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-29-60-promenades-out-to-townage.md`](journal/2026-12-29-60-promenades-out-to-townage.md).
 - **2026-12-30** — the rest of the legal starts, and room in a Ladies Chain, go out to townage.app on square-one `v0.19.0`.
   See [`journal/2026-12-30-69-legal-starts-out-to-townage.md`](journal/2026-12-30-69-legal-starts-out-to-townage.md).
+- **2026-12-30 (71):** six older calls on `legal-starts`, not released: Walk and Dodge, Turn Thru, Left Turn Thru, Eight Chain Thru, Spin Chain Thru and Dixie Style. **Next:** Do Paso, Walk Around the Corner, See Saw, then the thars.
+  See [`journal/2026-12-30-71-six-older-calls.md`](journal/2026-12-30-71-six-older-calls.md).
