@@ -22,8 +22,15 @@ export interface Target {
 }
 const factsOf = (set: Placements): readonly string[] => { const now = fasr(set); return now === null ? [] : [formationName(now.formation), ...inWords(now)]; };
 
-/** What a class can do of what the floor can draw. */
-export const mayBy = (taught: Taught): ((d: Danced) => boolean) => { const may = allowed(taught); return (d) => offered(d) && may(d); };
+const mays = new Map<string, (d: Danced) => boolean>();
+/** What a class can do of what the floor can draw. The same one for the same moves, whoever has the list: square-one keeps how far everything is for each. */
+export function mayBy(taught: Taught): (d: Danced) => boolean {
+  const key = taught === null ? "" : `of ${[...taught].sort().join()}`;
+  const may = allowed(taught);
+  const mine = mays.get(key) ?? ((d: Danced) => offered(d) && may(d));
+  mays.set(key, mine);
+  return mine;
+}
 /** The sets one call nearer. Two calls that leave the same one are one target, and nothing here says which calls they are. */
 export function targetsFrom(at: Placements, taught: Taught = null): readonly Target[] {
   const found = new Map<string, Target>();
