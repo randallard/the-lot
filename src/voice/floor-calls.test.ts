@@ -70,7 +70,17 @@ describe("hearForFloor", () => {
     ] as const) expect(names(take(said, eight).taken), said).toEqual(calls);
     for (const [said, call] of [["heads lead right", "Heads Lead Right"], ["sides lead left", "Sides Lead Left"], ["heads pass the ocean", "Heads Pass the Ocean"], ["half sashay", "Half Sashay"], ["rollaway", "Rollaway"], ["heads you turn back", "Heads U-Turn Back"]] as const) expect(names(take(said).taken), said).toEqual([call]);
     for (const [said, call] of [["dive through", "Dive Thru"], ["box the nat", "Box the Gnat"], ["box the gnat", "Box the Gnat"]] as const) expect(names(take(said, eight).taken), said).toEqual([call]);
-    expect(take("shoot the star", eight).note).toMatchObject({ kind: "not-danced" });
+    expect(take("backtrack", eight).note).toMatchObject({ kind: "not-danced" });
+  });
+  it("hears what's done with a partner and a corner round the edge of the set", () => {
+    for (const [said, calls] of [["do paso", ["Do Paso"]], ["walk around your corner see saw your partner", ["Walk Around the Corner", "See Saw"]], ["all around the left hand lady see saw your taw", ["Walk Around the Corner", "See Saw"]], ["walk around the corner", ["Walk Around the Corner"]]] as const) expect(names(take(said).taken), said).toEqual(calls);
+  });
+  it("hears a thar, and the ways on from one", () => {
+    for (const [said, calls] of [
+      ["allemande left to an allemande thar", ["Allemande Thar"]], ["allemande thar slip the clutch allemande left", ["Allemande Thar", "Slip the Clutch", "Allemande Left"]],
+      ["allemande thar shoot the star", ["Allemande Thar", "Shoot the Star"]], ["allemande thar shoot that star full around", ["Allemande Thar", "Shoot the Star, Full Around"]],
+      ["wrong way thar shoot the star", ["Wrong Way Thar", "Shoot the Star"]],
+    ] as const) expect(names(take(said).taken), said).toEqual(calls);
   });
   it("hears the older calls, with who walks and how many hands", () => {
     // Couples who are normal once they've pulled by, as an Eight Chain Thru needs.
@@ -321,7 +331,8 @@ describe("calling", () => {
   });
   it("says why it didn't take one", () => {
     expect(take("star thru", waves).note).toMatchObject({ kind: "not-here" });
-    expect(take("do paso").note).toEqual({ kind: "not-danced", name: "Do paso" });
+    expect(take("backtrack").note).toEqual({ kind: "not-danced", name: "Backtrack" });
+    expect(take("slip the clutch").note).toMatchObject({ kind: "not-here" });
     expect(take("run", waves).note).toMatchObject({ kind: "who" });
     expect(take("good evening").note).toMatchObject({ kind: "no-call" });
   });

@@ -104,6 +104,18 @@ function tidalAlong(s: SquareSet, at: Placements, place: number): number {
   const from = order.reduce<number[]>((so, d, i) => [...so, i === 0 ? 0 : nth(so, i - 1) + Math.max(TIDAL_ARMS, nth(nth(s.need, nth(order, i - 1)), d) + AIR)], []);
   return nth(from, (place + 7) / 2) - nth(from, 7) / 2;
 }
+export const isThar = (formation: FormationId | null): boolean => formation === "thar" || formation === "wrong-way-thar";
+/** In a thar, how far those in the star are from the middle, and how far dancer `d` and the one they have by the arm are from each other (m). */
+export function tharOf(s: SquareSet, at: Placements, d: number): { readonly inner: number; readonly across: number } {
+  const center = (k: number) => { const p = at[nth(DANCERS, k)]; return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1; };
+  const four = [...DANCERS.keys()].filter(center);
+  const me = at[nth(DANCERS, d)];
+  const mate = DANCERS.findIndex((k, i) => i !== d && Math.sign(at[k].x) === Math.sign(me.x) && Math.sign(at[k].y) === Math.sign(me.y));
+  return {
+    inner: Math.max(...four.flatMap((a) => four.flatMap((b) => (a === b ? [] : [nth(nth(s.need, a), b)])))) / Math.SQRT2 + 0.05,
+    across: Math.max(2 * halfOf(s, Math.min(d, mate), Math.max(d, mate)), nth(nth(s.need, d), mate) + 0.05),
+  };
+}
 /** Where dancer `d` stands in this formation: couples at home hand in hand, everyone round the ring, or in their place in the lines. */
 export function standing(s: SquareSet, at: Placements, formation: FormationId, d: number): Spot {
   // The girls stay just where they were while the boys are in their star.
@@ -122,6 +134,14 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
     const angle = ringAngle(slotOf(p) ?? 0);
     const facing = (p.facing * Math.PI) / 180;
     return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + (p.x * Math.cos(facing) + p.y * Math.sin(facing) < 0 ? HALF_TURN : 0) };
+  }
+  if (isThar(formation)) {
+    const { inner, across } = tharOf(s, at, d);
+    const center = Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1;
+    const angle = Math.atan2(p.x, -p.y);
+    const far = center ? inner : inner + across;
+    const facing = (p.facing * Math.PI) / 180;
+    return { x: far * Math.sin(angle), z: far * Math.cos(angle), yaw: angle + (p.x * Math.sin(facing) - p.y * Math.cos(facing) > 0 ? HALF_TURN / 2 : -HALF_TURN / 2) };
   }
   if (IN_LINE.has(formation)) {
     // Shoulder to shoulder along the wave, and twice as far from the other one, so there's room to turn in the middle.

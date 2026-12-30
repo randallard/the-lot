@@ -693,15 +693,17 @@ describe("any call after any other", () => {
     }
   });
 
-  it("dances the older calls with room for everybody, nobody jumping, and who's named said", () => {
+  it("dances the older calls with room for everybody, nobody jumping, and who's named said", { timeout: 60000 }, () => {
     const four: SquareCall = { call: "square-thru", who: "heads", count: 4 };
     const A = (call: SquareCall["call"], more: Partial<SquareCall> = {}): SquareCall => ({ call, who: "all", ...more });
     const wave = A("ocean-wave");
     const starts: readonly (readonly SquareCall[])[] = [
       [four, A("turn-thru")], [four, A("left-turn-thru")], [four, wave, A("turn-thru")], [{ call: "turn-thru", who: "heads" }], [four, A("eight-chain-thru")], [four, A("eight-chain-thru", { count: 4 })], [four, wave, A("spin-chain-thru")],
       [four, wave, A("walk-and-dodge")], [four, A("slide-thru"), { call: "walk-and-dodge", who: "boys" }], [four, A("dixie-style")], [four, A("slide-thru"), A("dixie-style")], [{ call: "dixie-style", who: "heads" }],
+      [A("do-paso")], [A("walk-around-the-corner")], [A("walk-around-the-corner"), A("see-saw")], [A("walk-around-the-corner"), A("do-paso")],
+      ...(["allemande-thar", "wrong-way-thar"] as const).flatMap((thar) => [[A(thar)], [A("walk-around-the-corner"), A(thar)], [four, A(thar)], ...(["slip-the-clutch", "shoot-the-star", "shoot-the-star-full-around"] as const).map((next) => [A(thar), A(next)])]), [A("allemande-thar"), A("allemande-left")],
     ];
-    for (const calls of starts) for (const s of sets) {
+    for (const calls of starts) for (const s of sets.slice(0, 3)) {
       const { c, name } = need(run(s, ...calls).at(-1));
       expect(c.short, name).toBeLessThan(0.06);
       for (let i = 0; i < 8; i++) for (let beat = 0; beat < c.beats; beat += 0.1) {

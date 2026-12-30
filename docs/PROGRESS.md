@@ -5795,3 +5795,11 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-72-no-gear-on-the-music-page.md`](journal/2026-12-30-72-no-gear-on-the-music-page.md).
 - **2026-12-30** — the six older calls go out to townage.app on square-one `v0.20.0`.
   See [`journal/2026-12-30-75-older-calls-out-to-townage.md`](journal/2026-12-30-75-older-calls-out-to-townage.md).
+- **2026-12-30 (74):** Do Paso, Walk Around the Corner and See Saw on `legal-starts`, not released; and a Spin Chain Thru's waiting ends stay on the screen. **Next:** the thars.
+  See [`journal/2026-12-30-74-partners-and-corners.md`](journal/2026-12-30-74-partners-and-corners.md).
+- **2026-12-30 (76):** the thars, Slip the Clutch and Shoot the Star on `legal-starts`, not released. Every call in the voice vocabulary is danced but Backtrack. **Next is Ryan's to pick:** a proper hold for Swing, or a Star Promenade by the girls.
+  See [`journal/2026-12-30-76-the-thars.md`](journal/2026-12-30-76-the-thars.md).
+- **2026-12-30 (77):** the thars are on `lessons`, with their checkers drawn apart. Not released. **Next:** Ryan's look, then what he picks.
+  See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
+- **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.
+  See [`journal/2026-12-30-78-the-thars-out-to-townage.md`](journal/2026-12-30-78-the-thars-out-to-townage.md).
