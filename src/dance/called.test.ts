@@ -703,6 +703,8 @@ describe("any call after any other", () => {
       [A("do-paso")], [A("walk-around-the-corner")], [A("walk-around-the-corner"), A("see-saw")], [A("walk-around-the-corner"), A("do-paso")],
       ...(["allemande-thar", "wrong-way-thar"] as const).flatMap((thar) => [[A(thar)], [A("walk-around-the-corner"), A(thar)], [four, A(thar)], ...(["slip-the-clutch", "shoot-the-star", "shoot-the-star-full-around"] as const).map((next) => [A(thar), A(next)])]), [A("allemande-thar"), A("allemande-left")],
       ...(["acey-deucey", "explode-the-wave", "trade-the-wave", "fan-the-top"] as const).map((plus) => [four, wave, A(plus)]), [four, wave, A("explode-the-wave"), A("chase-right")],
+      ...(["follow-your-neighbor", "linear-cycle", "peel-off", "peel-the-top"] as const).map((plus) => [four, wave, A(plus)]), [four, A("slide-thru"), A("grand-swing-thru"), A("linear-cycle")], [four, A("slide-thru"), A("touch-a-quarter"), A("triple-scoot")],
+      ...(["track-2", "peel-off"] as const).map((plus) => [{ call: "star-thru", who: "heads" } as const, A("double-pass-thru"), A(plus)]), [{ call: "star-thru", who: "heads" }, A("peel-off")],
     ];
     for (const calls of starts) for (const s of sets.slice(0, 3)) {
       const { c, name } = need(run(s, ...calls).at(-1));

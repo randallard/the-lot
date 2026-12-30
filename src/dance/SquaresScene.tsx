@@ -60,6 +60,7 @@ import { forget, inUse, keep, loadVoices, saveVoices, type Voice, type Voices } 
 import { MusicSheet, Notes } from "./MusicSheet";
 import { startsAt, stepOn } from "./floor-music";
 import { between, fallsBack, neededFor, waitedOn } from "./fall-back";
+import { rollingInto, rollsOn } from "./rolling";
 import { drawnFrom, drawnNow, goesOn, lengthsIn, OUT, sayingAfter } from "./get-in";
 import { CallButtons } from "./CallButtons";
 import { allowed, inClass, knows, loadLessons, saveLessons, type Lessons, type Taught } from "../lessons/classes";
@@ -458,7 +459,7 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
       const star = { turned: night.turned ?? 0, turning: night.turning ?? 0 };
       if (starsLeft(star, night.stand, next.call) > 0.05) return;
       const { stand, turn } = starFor(night.stand, next.call, star);
-      Object.assign(night, { stand, call: next, line: rest, beat, ...turn });
+      Object.assign(night, { stand, call: next, line: rest, beat, rolling: rollingInto(night.rolling ?? null, next), ...turn });
       onLine();
     };
     if (night.ease > 0) {
@@ -488,6 +489,8 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
       const drawn = drawnFrom(night.stand, call, night.in ?? null);
       const beats = beatsOf(drawn.from, drawn.danced);
       night.beat += by;
+      if (call.call.call === "and-roll") { if (night.beat >= beats) night.rolling = null; }
+      else night.rolling = rollsOn(night.rolling ?? null, by, beats - night.beat, night.line[0]);
       if (night.beat < beats) return;
       const over = night.beat - beats;
       if (night.starred.has(call)) night.onBeat = [...night.onBeat, night.chain.length];
@@ -507,6 +510,7 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
     }
     join();
     night.rest += by;
+    night.rolling = rollsOn(night.rolling ?? null, by, 0, night.line[0]);
     const star = turnsOn({ turned: night.turned ?? 0, turning: night.turning ?? 0 }, by, night.stand, night.in ?? null);
     const inStar = night.in === "boys" || night.in === "girls" ? night.in : null;
     const goes = inStar !== null && night.last !== null && (night.line.length === 0 || waitsFor(night.line[0]) !== null) ? starGone(star, inStar) : null;

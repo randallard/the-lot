@@ -56,6 +56,7 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "walk-and-dodge", "turn-thru", "left-turn-thru", "eight-chain-thru", "spin-chain-thru", "dixie-style",
   "do-paso", "walk-around-the-corner", "see-saw", "allemande-thar", "wrong-way-thar", "slip-the-clutch", "shoot-the-star", "shoot-the-star-full-around", "backtrack",
   "acey-deucey", "explode-the-wave", "trade-the-wave", "fan-the-top", "chase-right", "and-roll",
+  "grand-swing-thru", "follow-your-neighbor", "triple-scoot", "track-2", "linear-cycle", "peel-off", "peel-the-top",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -84,7 +85,7 @@ const named = (words: readonly string[]): { readonly with?: "partner" | "corner"
 /** Whether each boy does it with his own partner, or his own corner. */
 const isWith = ({ steps }: Danced, whom: "partner" | "corner" | undefined): boolean => steps[0]?.pairs.length === 4 && steps[0].pairs.every(([a, b]) => { const [boy, girl] = a.endsWith("b") ? [a, b] : [b, a]; return boy.endsWith("b") && girl.endsWith("g") && relationOf(boy, girl) === whom; });
 /** Said with "left" for the left-handed one, and by the right otherwise. */
-const isLeftToo = (id: string): boolean => id === "ocean-wave" || id === "touch-a-quarter" || id === "dosado";
+const isLeftToo = (id: string): boolean => id === "ocean-wave" || id === "touch-a-quarter" || id === "dosado" || id === "grand-swing-thru";
 export const byQuarters = (id: string): boolean => id === "circle-left" || id === "circle-right" || id === "right-hand-star" || id === "left-hand-star" || id === "promenade" || id === "wrong-way-promenade" || id === "arm-turn";
 /** How far round to circle, to turn a star or to promenade, in quarters. */
 const AROUND = [[1, ["1/4"]], [2, ["1/2", "half", "halfway"]], [3, ["3/4"]], [4, ["full", "once"]]] as const;

@@ -48,12 +48,12 @@ can replace is replaced instead. Like casts share a row; one-offs have their own
 | `src/overlay/useWheelGesture.ts`:77 | `handle as Capturable \| null \| undefined` | Widened only so the next line can check `typeof c?.setPointerCapture === "function"` before calling it. |
 | `src/services/fetch-pending-results.test.ts`:90 | `defined(deleteCall[1], "deleteCall[1]").body as string` | The code under test sends `body: JSON.stringify(...)`, so the mocked call's body is a string. |
 | `src/voice/web-speech.ts`:27 | `window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpe…` | Declares the speech-recognition constructors as optional properties of `window`; every use checks them for `undefined` first. |
-| `src/voice/floor-calls.ts`:309 | `(count ?? 8) as NonNullable<SquareCall["count"]>`, `(count ?? 4) as 1 \| 2 \| 3 \| 4` | The count comes from `HANDS`, which only holds 1 to 8, or `COUNTS`, which only holds 1 to 4. |
-| `src/voice/floor-calls.ts`:310 | `(count ?? 1) as 1 \| 2 \| 3 \| 4` | How many a Separate goes around: from `COUNTS` too, or a 1. |
+| `src/voice/floor-calls.ts`:310 | `(count ?? 8) as NonNullable<SquareCall["count"]>`, `(count ?? 4) as 1 \| 2 \| 3 \| 4` | The count comes from `HANDS`, which only holds 1 to 8, or `COUNTS`, which only holds 1 to 4. |
+| `src/voice/floor-calls.ts`:311 | `(count ?? 1) as 1 \| 2 \| 3 \| 4` | How many a Separate goes around: from `COUNTS` too, or a 1. |
 | `src/dance/star-on.ts`:25 | `(…) as NonNullable<SquareCall["count"]>` | A star that's a quarter longer, taken back by 4 once it's past 8. |
 | `src/dance/SquaresScene.tsx`:490 | `night.on as Gone` | It's counted by halves modulo 4, and only looked at when it isn't 0. |
-| `src/dance/called.ts`:412, 1361, 1553, 1581, 1593, 1621 | `….map((k) => DANCERS.indexOf(k)) as [number, number]` | One of a step's pairs, which has two in it; `map` and `sort` keep the length. |
-| `src/dance/called.ts`:1308 | `Object.assign(…) as Record<string, number>` | Every `Use`'s dials are a `Record<string, number>`, and `Object.assign` of a spread is typed `any`. |
+| `src/dance/called.ts`:414, 1364, 1556, 1584, 1596, 1624 | `….map((k) => DANCERS.indexOf(k)) as [number, number]` | One of a step's pairs, which has two in it; `map` and `sort` keep the length. |
+| `src/dance/called.ts`:1311 | `Object.assign(…) as Record<string, number>` | Every `Use`'s dials are a `Record<string, number>`, and `Object.assign` of a spread is typed `any`. |
 | `src/dance/in-star.ts`:10 | `Object.fromEntries(DANCERS.map(…)) as unknown as Placements` | One entry for every dancer, which `fromEntries` can't say. As in `get-in.ts`. |
 | `src/voice/chain.ts`:98 | `out[j] as T` | A Fisher–Yates swap: `i` runs from `length - 1` down to 1 and `j` is in `[0, i]`, so both elements exist. |
 | `src/voice/chain.ts`:98 | `out[i] as T` | A Fisher–Yates swap: `i` runs from `length - 1` down to 1 and `j` is in `[0, i]`, so both elements exist. |
