@@ -60,10 +60,12 @@ export function dizzyIn(danced: readonly Danced[]): readonly Dizzy[] {
     let [run, turned] = [0, 0];
     for (const { call, from, to, part } of momentsOf(danced, dancer)) {
       if (!settled(part, "turns")) { run = 0; continue; }
-      if (part.turns.length === 0) continue;
+      // Going round the whole set, in a Grand, a Promenade or a circle, is a walk too wide to make anybody dizzy. Ours.
+      const tight = part.turns.filter(({ round }) => round !== "set");
+      if (tight.length === 0) continue;
       if (from - turned >= STEADY) run = 0;
       turned = to;
-      for (const { by } of part.turns) {
+      for (const { by } of tight) {
         const before = Math.abs(run);
         run = run * by > 0 ? run + by : by;
         if (Math.abs(run) >= TOO_FAR && (before < TOO_FAR || run === by)) out.push({ dancer, by: run, call });

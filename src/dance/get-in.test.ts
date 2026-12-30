@@ -10,12 +10,13 @@ const lots = Array.from({ length: 4 }, (_, i) => squareOf([0, 1, 2, 3].flatMap((
 /** Everything heads or sides can go straight on to from the middle, once from each kind of square. */
 const ways: { at: Placements; now: In; next: Danced }[] = [];
 const seen = new Set<string>();
-const waiting: { at: Placements; now: In | null }[] = [{ at: SQUARED_SET, now: null }];
+const circles = offersFrom(SQUARED_SET).filter((d) => d.call.call === "circle-left" || d.call.call === "circle-right").map((d) => d.after);
+const waiting: { at: Placements; now: In | null }[] = [{ at: SQUARED_SET, now: null }, ...circles.map((at) => ({ at, now: null }))];
 for (const { at, now } of waiting) for (const d of offersFrom(at)) {
   if (now !== null && goesOn(now, d)) ways.push({ at, now, next: d });
   const { left } = drawnFrom(at, d, now !== null && goesOn(now, d) ? now : null);
   const key = `${saying(d.call)} ${d.formation} ${String(now)}`;
-  if (left !== null && !seen.has(key) && waiting.length < 60) { seen.add(key); waiting.push({ at: d.after, now: left }); }
+  if (left !== null && !seen.has(key) && waiting.length < 90) { seen.add(key); waiting.push({ at: d.after, now: left }); }
 }
 const worst = (from: Placements, d: Danced, n: number) => {
   const s = lots[n % lots.length] ?? squareOf([]);
@@ -57,4 +58,15 @@ it("backs out to their own spots", () => {
   expect(w.starts).toBeLessThan(0.01);
   expect(w.ends).toBeLessThan(0.01);
   expect(w.step).toBeLessThan(0.3);
+});
+it("stays in from a circle too, as from the square it would make", () => {
+  expect(circles).toHaveLength(8);
+  for (const at of circles) for (const who of ["heads", "sides"] as const) {
+    const pass = offersFrom(at).find((d) => d.call.call === "pass-thru" && d.call.who === who);
+    if (pass === undefined) throw new Error("no Pass Thru");
+    const one = drawnFrom(at, pass, null);
+    expect(one.left).toBe(who);
+    const w = worst(one.from, one.danced, 1);
+    expect([w.short <= 0.06, w.step <= 0.3, w.starts <= 0.01, w.ends <= 0.01], JSON.stringify(w)).toEqual([true, true, true, true]);
+  }
 });

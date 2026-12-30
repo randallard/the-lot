@@ -5765,3 +5765,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   [`journal/2026-12-29-34-staying-in.md`](journal/2026-12-29-34-staying-in.md).
 - **2026-12-29** — `#squares`: the hints, the way home and the count to an Allemande Left are worked out in a worker, so the floor doesn't
   freeze for them. See [`journal/2026-12-29-36-searches-in-a-worker.md`](journal/2026-12-29-36-searches-in-a-worker.md).
+- **2026-12-29** — `#squares`: going round the whole set doesn't count as turning in the chain review, and heads or sides stay in after a call from one. See
+  [`journal/2026-12-29-39-circles-in-the-review.md`](journal/2026-12-29-39-circles-in-the-review.md).

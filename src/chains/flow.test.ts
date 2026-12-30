@@ -43,3 +43,9 @@ it("says who, the way a caller would", () => {
   expect(whoAre(["1b"])).toBe("one of the boys");
   expect(whoAre(["1b", "2g", "3b"])).toBe("3 of the dancers");
 });
+
+it("counts going round the set as a walk, not as turning, so the usual ending is never too much by itself", () => {
+  const ending = [c("allemande-left"), c("right-and-left-grand"), c("promenade")];
+  expect(dizzyIn(danced(...ending))).toEqual([]);
+  for (const count of [1, 2, 3, 4] as const) for (const call of ["circle-left", "circle-right"] as const) expect(dizzyIn(danced(c(call, "all", { count }), ...ending)), `${call} ${String(count)}`).toEqual([]);
+});
