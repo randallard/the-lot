@@ -2,15 +2,15 @@
 import { formationOf, type SquareSet } from "square-one";
 
 /**
- * How far out a thar's checkers go, for the four in the star and the four outside it. Theirs are as big as anybody's, and drawn where they stand
+ * How far out a thar's checkers go, or a promenade's, for the four in the star or on the inside and the four outside them. Theirs are as big as anybody's, and drawn where they stand
  * the star's lie on top of each other in a wrong way thar, and in a thar one of the others is under the "?" in the corner.
  */
-const OUT = { thar: [1.1, 2.3], "wrong-way-thar": [1.65, 3.25] } as const;
+const OUT = { thar: [1.1, 2.3], "wrong-way-thar": [1.65, 3.25], promenade: [1.65, 3.25], "wrong-way-promenade": [1.65, 3.25] } as const;
 
 /** Where each one's checker goes. */
 export function checkersAt(set: SquareSet): (key: keyof SquareSet) => { readonly x: number; readonly y: number } {
   const formation = formationOf(set);
-  const out = formation === "thar" || formation === "wrong-way-thar" ? OUT[formation] : null;
+  const out = formation === "thar" || formation === "wrong-way-thar" || formation === "promenade" || formation === "wrong-way-promenade" ? OUT[formation] : null;
   return (key) => {
     const { x, y } = set[key];
     if (out === null) return { x, y };

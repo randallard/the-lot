@@ -6,7 +6,7 @@
 import { DANCERS, formationOf, slotOf, type FormationId, type SquareSet as Placements } from "square-one";
 import { inStar, isInStar } from "./in-star";
 import { gripOf, holding, type Grip } from "./in-twos";
-import { allStanding, halfOf, isThar, nth, TAGS, TIDAL, type Spot, type SquareSet } from "./square-set";
+import { allStanding, halfOf, isInPairs, isThar, nth, TAGS, TIDAL, type Spot, type SquareSet } from "./square-set";
 
 /** A hand between two of them, the lower number first, by each one's arm: 0 is their left. */
 export interface Joined { readonly pair: readonly [number, number]; readonly sides: readonly [0 | 1, 0 | 1]; readonly up: boolean; readonly grip: Grip }
@@ -56,6 +56,18 @@ function work(s: SquareSet, at: Placements): readonly Joined[] {
     const by = star === "boys" ? 0 : 1;
     const spots = allStanding(s, at);
     return DANCERS.flatMap((me, a) => DANCERS.flatMap((you, b): Joined[] => (a < b && isInStar(a, star) && isInStar(b, star) && at[me].x === -at[you].x && at[me].y === -at[you].y ? [{ pair: [a, b], sides: [by, by], up: true, grip: gripFor(s, a, b, [by, by], true, [nth(spots, a), nth(spots, b)]) }] : [])));
+  }
+  if (isInPairs(formation)) {
+    // Each couple's inside hands, down between them.
+    const spots = allStanding(s, at);
+    return DANCERS.flatMap((me, a) => DANCERS.flatMap((you, b): Joined[] => {
+      const [p, q] = [at[me], at[you]];
+      if (a >= b || Math.sign(p.x) !== Math.sign(q.x) || Math.sign(p.y) !== Math.sign(q.y)) return [];
+      // Counterclockwise the inside one's on the left, with the other by the right.
+      const left = (Math.max(Math.abs(p.x), Math.abs(p.y)) === 1) === (formation === "promenade");
+      const sides = left ? [1, 0] as const : [0, 1] as const;
+      return [{ pair: [a, b], sides, up: false, grip: gripFor(s, a, b, sides, false, [nth(spots, a), nth(spots, b)]) }];
+    }));
   }
   if (isThar(formation)) {
     // Two and two across the star, and each of them with whoever's outside, by the other hand.

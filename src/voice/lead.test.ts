@@ -56,7 +56,7 @@ describe("the log", () => {
     s = say(s, "good evening", dancing(1, 0), 5000);
     s = say(s, "touch order", dancing(1, 0), 7000);
     expect(kinds(s)[0]).toBe("taken");
-    expect(kinds(s)).toEqual(expect.arrayContaining(["not-danced", "talk", "nearly"]));
+    expect(kinds(s)).toEqual(expect.arrayContaining(["not-here", "talk", "nearly"]));
     expect(new Set(everything(s).map((x) => x.n)).size).toBe(everything(s).length);
   });
   it("names the formation a call doesn't fit", () => {

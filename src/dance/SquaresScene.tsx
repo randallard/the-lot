@@ -24,7 +24,7 @@ import { applyToRigs } from "./pose-dials";
 import { coupleKey, theQuickFloor } from "./quick-floor";
 import { beatsOf, called, callName, saying, STAR, type Called } from "./called";
 import { standingHands } from "./joined";
-import { asPicked, asTheyCame, fromHere, isSameStar, NO_TURN, settled as starSettled, starsLeft, startsAt as starFor, turnsOn } from "./star-turns";
+import { arriving, asPicked, asTheyCame, fromHere, isSameStar, settled as starSettled, starsLeft, startsAt as starFor, turnsOn } from "./star-turns";
 import type { SquareSet } from "./square-set";
 import { EDGE, halfFloor } from "./squaring-up";
 import { DEFAULT_BPM } from "./useDancePerformance";
@@ -480,7 +480,7 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
       if (night.beat < beats) return;
       const over = night.beat - beats;
       if (night.starred.has(call)) night.onBeat = [...night.onBeat, night.chain.length];
-      Object.assign(night, { stand: call.after, last: call, call: null, beat: 0, rest: 0, ...NO_TURN, on: 0, apart: neededFor(night.stand, call), in: drawn.left, chain: [...night.chain, night.on > 0 && call.call.on === undefined ? { ...call.call, on: night.on as 1 | 2 | 3 /* cast: it only counts to 3 (ADR-0071) */ } : call.call] });
+      Object.assign(night, { stand: call.after, last: call, call: null, beat: 0, rest: 0, ...arriving(call.call, call.after), on: 0, apart: neededFor(night.stand, call), in: drawn.left, chain: [...night.chain, night.on > 0 && call.call.on === undefined ? { ...call.call, on: night.on as 1 | 2 | 3 /* cast: it only counts to 3 (ADR-0071) */ } : call.call] });
       if (isHome(call.after) && drawn.left === null) homeAgain();
       join();
       // Out of a Right and Left Grand, or one with no hands, they promenade home without being told.

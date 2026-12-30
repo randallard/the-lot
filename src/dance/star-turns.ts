@@ -1,20 +1,22 @@
 /**
- * 🧪 **A thar's star backs up while they wait** (2026-12-30, exploratory), as it does on any floor: everybody goes round with it, the boys backwards and the girls forwards. Where they stand is always
+ * 🧪 **A thar's star backs up while they wait, and a promenade that's told to keep walking does** (2026-12-30, exploratory), as it does on any floor: everybody goes round with it, the boys backwards and the girls forwards. Where they stand is always
  * the nearest quarter to where they are, so what fits, the hints and the way home are from there, and the rest is only how they're drawn. A call starts on its beat, and what's left over goes as they dance it.
  * square-one keeps the quarters with the call (`on`), so a chain of calls danced again comes out where it did.
  */
-import { dance, DANCERS, formationOf, startOf, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+import { dance, DANCERS, goingRound, startOf, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 
 const QUARTER = Math.PI / 2;
 /** How long a quarter of the way round takes, and how long they are getting up to that, or losing what's left over in the next call (beats). */
 export const A_QUARTER = 4;
 const [UP_TO, LOSES] = [1, 4];
-/** Which way a star goes round: counterclockwise in a thar, clockwise in a wrong way one, or 0 if there isn't one. */
-export const starWay = (stand: Placements): 1 | -1 | 0 => { const f = formationOf(stand); return f === "thar" ? 1 : f === "wrong-way-thar" ? -1 : 0; };
+/** Which way they go round while they wait: a thar's star, or a promenade that's keeping on walking. Counterclockwise is 1, and 0 is nowhere. */
+export const starWay = goingRound;
 
 /** How far round they've gone since they got there (radians, counterclockwise from above), and how fast they're going (a beat). */
 export interface Turn { readonly turned: number; readonly turning: number }
 export const NO_TURN: Turn = { turned: 0, turning: 0 };
+/** As a call ends. Out of one that has them walk on they don't break step. */
+export const arriving = (call: SquareCall, stand: Placements): Turn => (call.into === "walking" ? { turned: 0, turning: (starWay(stand) * QUARTER) / A_QUARTER } : NO_TURN);
 /** `by` beats later. */
 export function turnsOn({ turned, turning }: Turn, by: number, stand: Placements): Turn {
   const way = starWay(stand);
@@ -23,10 +25,11 @@ export function turnsOn({ turned, turning }: Turn, by: number, stand: Placements
   const now = Math.min(most, Math.abs(turning) + (most / UP_TO) * by);
   return { turned: turned + (way * by * (Math.abs(turning) + now)) / 2, turning: way * now };
 }
-/** What's left of it `beat` beats into the next call: on as fast as they were going, and gone. */
-export function leftOver({ turned, turning }: Turn, beat: number): number {
-  const u = Math.min(1, Math.max(0, beat / LOSES));
-  return turned * (1 - u) ** 2 * (1 + 2 * u) + turning * LOSES * u * (1 - u) ** 2;
+/** What's left of it `beat` beats into the next call, that takes `beats`: on as fast as they were going, and gone. */
+export function leftOver({ turned, turning }: Turn, beat: number, beats: number): number {
+  const over = Math.min(LOSES, beats);
+  const u = Math.min(1, Math.max(0, beat / over));
+  return turned * (1 - u) ** 2 * (1 + 2 * u) + turning * over * u * (1 - u) ** 2;
 }
 /** Beats till the star's as far round as a call that says so wants it. */
 export function starsLeft({ turned }: Turn, stand: Placements, next: SquareCall | undefined): number {

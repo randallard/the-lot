@@ -58,6 +58,18 @@ describe("keeping chains", () => {
     localStorage.setItem("square-dance-chains", JSON.stringify([{ ...twice[0], calls: [{ call: "slip-the-clutch", who: "all", on: 4 }] }]));
     expect(savedChains()).toEqual([]);
   });
+  it("keeps a promenade that walked on, and what was called to people who were, and gets home by it", () => {
+    const walk = { into: "walking" } as const;
+    for (const calls of [
+      [c("promenade", "all", walk), c("wheel-around", "all", { on: 2 }), c("wrong-way-promenade")],
+      [c("wrong-way-promenade", "all", walk), c("reverse-wheel-around"), c("promenade", "all", { on: 3 })],
+      [c("single-file-promenade", "all", walk), c("backtrack", "all", { on: 1 }), c("backtrack"), c("single-file-promenade")],
+    ]) {
+      storeChains(withDanced([], calls, 120, 1));
+      expect(savedChains()[0]?.calls).toEqual(calls);
+      expect(isHome(danceChain(SQUARED_SET, calls)?.at(-1)?.after ?? { ...SQUARED_SET, "1b": SQUARED_SET["3b"] })).toBe(true);
+    }
+  });
   it("dances from home to home, and says so when a call doesn't fit", () => {
     expect(isHome(danceChain(SQUARED_SET, SQUARE_THRU)?.at(-1)?.after ?? { ...SQUARED_SET, "1b": SQUARED_SET["3b"] })).toBe(true);
     expect(danceChain(SQUARED_SET, [c("swing-thru")])).toBeNull();

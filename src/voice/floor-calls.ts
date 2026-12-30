@@ -24,8 +24,8 @@ export interface Heard {
   readonly who: Who | null;
   /** Hands of a Square Thru, or how many a Separate goes around; null when none were said. */
   readonly count: number | null;
-  /** Where a Separate ends, and the way the first couple goes, when it isn't the usual. */
-  readonly into?: "middle";
+  /** Where a Separate ends, or that a promenade doesn't; and the way the first couple goes, when it isn't the usual. */
+  readonly into?: "middle" | "walking";
   readonly way?: "left" | "right";
   /** Which way to face after a Tag the Line. */
   readonly face?: "in" | "out" | "left" | "right";
@@ -53,7 +53,7 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "single-hinge", "couples-hinge", "scoot-back", "recycle", "spin-the-top", "cast-off-three-quarters", "fold", "cross-fold", "cross-run", "centers-in",
   "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave", "circle-left", "circle-right", "alamo-style", "balance", "right-hand-star", "left-hand-star", "forward-and-back", "wrong-way-promenade", "star-promenade", "single-file-promenade", "grand-square", "weave-the-ring", "wrong-way-grand", "swing", "arm-turn", "ladies-in-men-sashay", "dosado-to-a-wave",
   "walk-and-dodge", "turn-thru", "left-turn-thru", "eight-chain-thru", "spin-chain-thru", "dixie-style",
-  "do-paso", "walk-around-the-corner", "see-saw", "allemande-thar", "wrong-way-thar", "slip-the-clutch", "shoot-the-star", "shoot-the-star-full-around",
+  "do-paso", "walk-around-the-corner", "see-saw", "allemande-thar", "wrong-way-thar", "slip-the-clutch", "shoot-the-star", "shoot-the-star-full-around", "backtrack",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -86,6 +86,9 @@ const isLeftToo = (id: string): boolean => id === "ocean-wave" || id === "touch-
 export const byQuarters = (id: string): boolean => id === "circle-left" || id === "circle-right" || id === "right-hand-star" || id === "left-hand-star" || id === "promenade" || id === "wrong-way-promenade" || id === "arm-turn";
 /** How far round to circle, to turn a star or to promenade, in quarters. */
 const AROUND = [[1, ["1/4"]], [2, ["1/2", "half", "halfway"]], [3, ["3/4"]], [4, ["full", "once"]]] as const;
+
+/** A promenade of any kind, which can keep on walking. */
+const isPromenade = (id: string): boolean => id === "promenade" || id === "wrong-way-promenade" || id === "single-file-promenade";
 
 /** Every word that counts. "To" is filler except after "square thru", where it's a two. */
 export function wordsOf(text: string): readonly string[] {
@@ -148,7 +151,7 @@ function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, l
 export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | null = null): Danced | null {
   const count = heard.count ?? (heard.id === "separate" ? 1 : handsOf(heard.id)?.usual ?? 4);
   const same = offers.filter(({ call }) => call.call === heard.id && (!(handsOf(call.call) !== null || call.call === "separate" || byQuarters(call.call)) || (call.count ?? 4) === count)
-    && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")) && ((call.call !== "arm-turn" && !isLeftToo(call.call)) || call.way === heard.way) && (call.call !== "tag-the-line" || call.face === heard.face));
+    && ((call.call !== "separate" && !isPromenade(call.call)) || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")) && ((call.call !== "arm-turn" && !isLeftToo(call.call)) || call.way === heard.way) && (call.call !== "tag-the-line" || call.face === heard.face));
   if (heard.id === "arm-turn") {
     // Face to face it has to be said who, and it's them or nobody.
     const named = same.filter(({ call }) => call.with === heard.with);
@@ -176,8 +179,17 @@ export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | nul
   return same.find(({ call }) => call.who === "all") ?? same.find(({ call }) => call.who === turn) ?? (same.length === 1 ? same[0] ?? null : null);
 }
 
+/** How many words from here say not to stop: "keep walking", "don't stop", "don't stop, don't slow down". */
+function walkingOn(said: readonly string[], from: number): number {
+  let next = from;
+  const take = (...words: readonly (readonly string[])[]) => { if (words.every((any, j) => any.includes(said[next + j] ?? ""))) { next += words.length; return true; } return false; };
+  const dont = (what: string) => take(["don"], ["t"], [what]) || take(["dont"], [what]) || take(["don"], ["t"], ["dare"], [what]) || take(["dont"], ["dare"], [what]);
+  if (!take(["keep"], ["walking", "moving", "going"]) && !dont("stop")) return 0;
+  if (dont("slow")) take(["down"]);
+  return next - from;
+}
 /** What a caller says after a Separate: how many to go around, and where to; and after the first couple's been sent, where the next goes. */
-function rest(id: string, said: readonly string[], from: number, starts: (i: number) => boolean): { readonly next: number; readonly count: number | null; readonly into?: "middle"; readonly face?: "in" | "out" | "left" | "right"; readonly with?: "partner" | "corner" } {
+function rest(id: string, said: readonly string[], from: number, starts: (i: number) => boolean): { readonly next: number; readonly count: number | null; readonly into?: "middle" | "walking"; readonly face?: "in" | "out" | "left" | "right"; readonly with?: "partner" | "corner" } {
   let next = from;
   const take = (...words: readonly (readonly string[])[]) => { if (words.every((any, j) => any.includes(said[next + j] ?? ""))) { next += words.length; return true; } return false; };
   if (id === "first-couple-go-left") {
@@ -196,6 +208,13 @@ function rest(id: string, said: readonly string[], from: number, starts: (i: num
     const told = take(["face"]) || take(["everybody"], ["face"]);
     if (told || !starts(next)) for (const face of ["in", "out", "left", "right"] as const) if (take([face])) return { next, count: null, face };
     return { next: at, count: null };
+  }
+  if (isPromenade(id)) {
+    // Only right after it: they're easy words to say to anybody.
+    const home = take(["home"]);
+    const on = walkingOn(said, next);
+    if (on > 0) return { next: next + on, count: null, into: "walking" };
+    if (home) return { next, count: null };
   }
   if (byQuarters(id)) {
     // Unless it's the start of the next call: "circle left, half sashay".
@@ -226,6 +245,9 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers, lea
   let now = offers(at);
   let here = new Set<string>(now.map(({ call }) => call.call));
   for (let i = 0; i < said.length;) {
+    // Not after a promenade, it isn't a call, and "keep walking" sounds like one.
+    const talk = walkingOn(said, i);
+    if (talk > 0) { i += talk; continue; }
     const who = whoAt(said, i);
     const from = i + (who?.n ?? 0);
     const [plain, directed] = [callAt(said, i, here, learned), who === null ? null : callAt(said, from, here, learned)];
@@ -279,7 +301,7 @@ export function nearest(words: readonly string[], among: (id: string) => boolean
 /** The call as said, for `saying`; null when the floor doesn't dance it. */
 export const asCall = ({ id, who, count, into, way, face, with: whom }: Heard): SquareCall | null =>
   !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id === "eight-chain-thru" ? { count: (count ?? 8) as NonNullable<SquareCall["count"]> /* cast: `HANDS` only holds 1 to 8 (ADR-0071) */ } : {}), ...(id.endsWith("square-thru") || (byQuarters(id) && (!id.endsWith("promenade") || who === "heads" || who === "sides")) ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}),
-    ...(id === "separate" ? { count: (count ?? 1) as 1 | 2 | 3 | 4 /* cast: as above (ADR-0071) */, ...(into === undefined ? {} : { into }) } : {}), ...(id === "first-couple-go-left" ? { way: way ?? "left" } : {}), ...(id === "arm-turn" ? { way: way ?? "right" } : {}), ...(isLeftToo(id) && way === "left" ? { way } : {}), ...(face === undefined ? {} : { face }), ...(whom === undefined ? {} : { with: whom }) };
+    ...(isPromenade(id) && into === "walking" ? { into } : {}), ...(id === "separate" ? { count: (count ?? 1) as 1 | 2 | 3 | 4 /* cast: as above (ADR-0071) */, ...(into === undefined ? {} : { into }) } : {}), ...(id === "first-couple-go-left" ? { way: way ?? "left" } : {}), ...(id === "arm-turn" ? { way: way ?? "right" } : {}), ...(isLeftToo(id) && way === "left" ? { way } : {}), ...(face === undefined ? {} : { face }), ...(whom === undefined ? {} : { with: whom }) };
 /** What a call the floor doesn't dance is called. */
 export const nameOf = (id: string): string => {
   const say = VOICE_CALLS.find((c) => c.id === id)?.say ?? id;

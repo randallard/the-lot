@@ -1,4 +1,4 @@
-import { dance, DANCERS, legalNow, SQUARED_SET, toAllemande, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+import { dance, DANCERS, formationOf, legalNow, SQUARED_SET, toAllemande, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 import { describe, expect, it } from "vitest";
 import { danceChain } from "../chains/saved-chains";
 import { samplePair } from "./body-sample";
@@ -6,7 +6,7 @@ import { beatsOf } from "./called";
 import { danceAt, type Clock } from "./party";
 import { squareOf } from "./square-set";
 import { targetsFrom } from "./towards";
-import { A_QUARTER, aQuarterOn, asPicked, asTheyCame, fromHere, isSameStar, NO_TURN, settled, starsLeft, startsAt, starWay, turnsOn, type Turn } from "./star-turns";
+import { A_QUARTER, arriving, aQuarterOn, asPicked, asTheyCame, fromHere, isSameStar, NO_TURN, settled, starsLeft, startsAt, starWay, turnsOn, type Turn } from "./star-turns";
 
 const lots = Array.from({ length: 4 }, (_, i) => squareOf([0, 1, 2, 3].flatMap((c) => samplePair(8800 + 4 * i + c).shapes)));
 const all = (call: SquareCall["call"], more: Partial<SquareCall> = {}): SquareCall => ({ call, who: "all", ...more });
@@ -54,9 +54,11 @@ describe("a thar's star, while they wait", () => {
       expect([isSameStar(at, next.stand), isSameStar(at, SQUARED_SET)]).toEqual([true, false]);
     }
   });
-  it("goes on into any call from wherever it's got to: from where they are, no faster than they can walk, to where they should be", () => {
-    for (const which of THARS) for (const wait of [0.5, 1.5, 2.4, 2.6, 3.5, 5]) {
-      const { stand, turn } = waited(thar(which), wait);
+  it("goes on into any call from wherever it's got to: from where they are, no faster than they can walk, to where they should be", { timeout: 60000 }, () => {
+    const walks = (["promenade", "wrong-way-promenade", "single-file-promenade"] as const).map((call) => danced(SQUARED_SET, all(call, { into: "walking" })).after);
+    const going: { readonly which: string; readonly at: Placements }[] = [...THARS.map((which) => ({ which, at: thar(which) })), ...walks.map((at) => ({ which: formationOf(at) ?? "", at })), { which: "clockwise", at: danced(walks[2] ?? SQUARED_SET, all("backtrack")).after }];
+    for (const { which, at } of going) for (const wait of [0.5, 1.5, 2.4, 2.6, 3.5, 5]) {
+      const { stand, turn } = waited(at, wait);
       for (const call of legalNow(stand)) for (const s of lots) {
         const beats = beatsOf(stand, call);
         for (const d of DANCERS.keys()) {
@@ -67,6 +69,21 @@ describe("a thar's star, while they wait", () => {
           expect(Math.hypot(r.x - end.x, r.z - end.z), name).toBeLessThan(1e-6);
           for (let b = 0; b < beats; b += 0.1) { const [u, v] = [danceAt(s, now(stand, call, b, turn), d), danceAt(s, now(stand, call, b + 0.1, turn), d)]; expect(Math.hypot(u.x - v.x, u.z - v.z), name).toBeLessThan(0.3); }
         }
+      }
+    }
+  });
+  it("doesn't break step from a promenade that's told to keep walking, and goes round no faster outside than they can walk", () => {
+    for (const call of ["promenade", "wrong-way-promenade", "single-file-promenade"] as const) for (const s of lots) {
+      const d = danced(SQUARED_SET, all(call, { into: "walking" }));
+      const beats = beatsOf(SQUARED_SET, d);
+      const turn = arriving(d.call, d.after);
+      for (const k of DANCERS.keys()) {
+        const far = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z);
+        const last = far(danceAt(s, now(SQUARED_SET, d, beats - 0.1, NO_TURN), k), danceAt(s, now(SQUARED_SET, d, beats, NO_TURN), k));
+        const next = turnsOn(turn, 0.1, d.after);
+        const then = far(danceAt(s, now(d.after, null, 0, turn), k), danceAt(s, now(d.after, null, 0, next), k));
+        expect(Math.abs(last - then), call).toBeLessThan(0.03);
+        expect(then).toBeLessThan(0.12);
       }
     }
   });

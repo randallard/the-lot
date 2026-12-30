@@ -100,7 +100,7 @@ export const danceAt = (s: SquareSet, now: Pick<Clock, "stand" | "call" | "beat"
   const { from, danced } = drawnNow(now);
   const spot = danced === null ? fallenBack(nth(allStanding(s, from), d), now.apart ?? 0) : called(s, from, danced).spot(d, now.beat);
   const star = { turned: now.turned ?? 0, turning: now.turning ?? 0 };
-  const by = now.call === null ? star.turned : leftOver(star, now.beat);
+  const by = now.call === null || danced === null ? star.turned : leftOver(star, now.beat, called(s, from, danced).beats);
   if (by === 0) return spot;
   // Everybody round the middle of the set.
   const [sin, cos] = [Math.sin(by), Math.cos(by)];
