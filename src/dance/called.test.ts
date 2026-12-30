@@ -700,6 +700,7 @@ describe("any call after any other", () => {
     const starts: readonly (readonly SquareCall[])[] = [
       [four, A("turn-thru")], [four, A("left-turn-thru")], [four, wave, A("turn-thru")], [{ call: "turn-thru", who: "heads" }], [four, A("eight-chain-thru")], [four, A("eight-chain-thru", { count: 4 })], [four, wave, A("spin-chain-thru")],
       [four, wave, A("walk-and-dodge")], [four, A("slide-thru"), { call: "walk-and-dodge", who: "boys" }], [four, A("dixie-style")], [four, A("slide-thru"), A("dixie-style")], [{ call: "dixie-style", who: "heads" }],
+      [A("do-paso")], [A("walk-around-the-corner")], [A("walk-around-the-corner"), A("see-saw")], [A("walk-around-the-corner"), A("do-paso")],
     ];
     for (const calls of starts) for (const s of sets) {
       const { c, name } = need(run(s, ...calls).at(-1));
