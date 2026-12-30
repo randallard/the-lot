@@ -45,6 +45,18 @@ export function nextLook(from: SquareSet, asked: number, offers: (at: SquareSet)
   }
   return [];
 }
+/** The boys or the girls the way sequence is read: by themselves, counterclockwise round the middle, from number 1. */
+export function roundOf(at: SquareSet, who: "boys" | "girls"): readonly (keyof SquareSet)[] {
+  const four = DANCERS.filter((k) => k.endsWith(who === "boys" ? "b" : "g"));
+  const first = four.find((k) => k.startsWith("1")) ?? "1b";
+  const angle = (k: keyof SquareSet) => (Math.atan2(at[k].y, at[k].x) - Math.atan2(at[first].y, at[first].x) + 4 * Math.PI) % (2 * Math.PI);
+  return [...four].sort((a, b) => angle(a) - angle(b));
+}
+/** What he says as he goes round them. */
+export function reads(at: SquareSet, who: "boys" | "girls"): string {
+  const numbers = roundOf(at, who).map((k) => k.charAt(0)).join(", ");
+  return `${who === "boys" ? "Just the boys" : "Now just the girls"}, counterclockwise from 1: ${numbers}. ${numbers === "1, 2, 3, 4" ? "In sequence." : "Out of sequence."}`;
+}
 /** Why it is or isn't an Allemande Left. */
 export const because = ({ corners, inOrder }: Stop): string =>
   corners ? (inOrder ? "They’re in sequence, and everybody’s got their corner." : "They’ve got their corners, but they’re out of sequence, so their partner wouldn’t be next.")

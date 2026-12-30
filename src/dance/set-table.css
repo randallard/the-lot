@@ -16,7 +16,9 @@
 .set-table-ask > span { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper); font-size: 13px; font-weight: 700; line-height: 17px; text-align: center; box-sizing: border-box; }
 .set-table-ask:focus-visible, .set-explained :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .set-table-checkers { display: block; width: 116px; height: 116px; }
-.set-table-checker { transition: transform 420ms cubic-bezier(0.3, 0, 0.2, 1); }
+.set-table-checker { transition: transform 420ms cubic-bezier(0.3, 0, 0.2, 1), opacity 200ms; }
+.set-table-round { fill: none; stroke: currentColor; stroke-width: 0.24; stroke-linecap: round; stroke-linejoin: round; animation: set-table-round 200ms both; }
+@keyframes set-table-round { from { opacity: 0; } }
 .set-table-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .set-table .set-table-formation { font-size: 15px; font-weight: 650; line-height: 19px; white-space: nowrap; }
 .set-table .set-table-long { font-size: 13px; line-height: 19px; }
@@ -34,7 +36,7 @@
 }
 .set-table-finish:active { filter: brightness(0.92); }
 .set-table-finish:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .set-table-checker { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .set-table-checker { transition: none; } .set-table-round { animation: none; } }
 
 .set-explained { width: 100%; max-width: 560px; max-height: 85dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 16px 16px 0 0; background: var(--paper); color: var(--ink); font-size: 15px; line-height: 1.45; overscroll-behavior: contain; }
 .set-explained::backdrop { background: rgb(0 0 0 / 0.45); }

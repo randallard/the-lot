@@ -41,7 +41,7 @@ import { findAway, findHome, findLesson, findTargets } from "./ways";
 import { SetTable } from "./SetTable";
 import { Guide, type Place, type Say } from "../guide/Guide";
 import { FIRST, HOMES, HOMEWARD, inMove, isLike, MOVES } from "../guide/moves";
-import { answered, nextLook, SPOTTED, SPOTTING, WORDS_FOR } from "../guide/picture";
+import { answered, nextLook, reads, roundOf, SPOTTED, SPOTTING, WORDS_FOR } from "../guide/picture";
 import { gotHome, HELLO, inPlucker, isNew, keepReached, knowsHim, metHim, nudge, onlyStep, PLUCKER, reached, startLearning, whyWrong, type Lesson, type Part } from "../guide/plucker";
 import { SetWords } from "../guide/SetWords";
 import { SetExplained } from "./SetExplained";
@@ -686,10 +686,12 @@ export function SquaresScene() {
   const spotting = guide?.spot ?? SPOTTING;
   const pictureRef = useRef<HTMLElement>(null);
   const [explaining, setExplaining] = useState(false);
+  /** Whose sequence he's showing on the picture, and what follows it. */
+  const [tracing, setTracing] = useState<"boys" | "girls" | null>(null);
   const spotRef = useRef<HTMLElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const turnTo = (next: Part) => { setGuide((g) => (g === null ? null : { ...g, part: next })); };
-  const knowIt = () => { metHim(); setGuide(null); };
+  const knowIt = () => { setTracing(null); metHim(); setGuide(null); };
   const tour = (next: Partial<Lesson>) => { setGuide((g) => (g === null ? null : { ...g, ...next })); };
   const at = part === "picture" ? "picture" : part === "tell" ? learn.move : null;
   useEffect(() => { if (at !== null) keepReached(at); }, [at]);
@@ -730,7 +732,7 @@ export function SquaresScene() {
     setStage("squaring");
   };
   /** From hello to the first call, whoever's still on their way in. */
-  const beginAt = (first: Partial<Lesson>) => { startLearning(); nightRef.current.arriving = null; squareUp(); tour({ homes: 0, hint: false, helped: false, ...first }); };
+  const beginAt = (first: Partial<Lesson>) => { setTracing(null); startLearning(); nightRef.current.arriving = null; squareUp(); tour({ homes: 0, hint: false, helped: false, ...first }); };
   const begin = () => { beginAt({ part: "led" }); };
   /** Met again, from the settings. */
   const meetAgain = () => { setSettings(false); setHinting(false); gather(1, dial); setGuide(HELLO); };
@@ -772,7 +774,7 @@ export function SquaresScene() {
   const bye = { name: "Show it all", go: knowIt };
   const bringHome = () => { tour({ helped: true, hint: false }); takeHome(); };
   const callOut = (calls: readonly SquareCall[]) => { const danced = danceChain(then, calls); if (danced !== null && danced.length > 0) add(danced); };
-  const look = () => { tour({ part: "spot", spot: { ...spotting, called: true, said: null } }); add(nextLook(then, spotting.asked, offers)); };
+  const look = () => { setTracing(null); tour({ part: "spot", spot: { ...spotting, called: true, said: null } }); add(nextLook(then, spotting.asked, offers)); };
   const answer = (yes: boolean) => { tour({ spot: answered(spotting, then, yes) }); if (isAllemande(then)) callOut([{ call: "allemande-left", who: "all" }, { call: "right-and-left-grand", who: "all" }]); };
   const teach = (n: number) => { if (!isHome(then)) takeHome(); tour({ part: "tell", learn: { ...FIRST, move: n }, hint: false, helped: false }); };
   const callWay = () => { turnTo("way"); if (way !== undefined) callOut(way.setup); };
@@ -782,8 +784,10 @@ export function SquaresScene() {
       { name: "Chicken Plucker", go: begin }, { name: "The set’s picture", go: () => { beginAt({ part: "picture", spot: SPOTTING }); } },
       ...(from === null || typeof from === "string" || from > 0 ? [{ name: "One move at a time", go: () => { beginAt({ part: "tell", learn: FIRST }); } }] : []), know] }
     : part === "picture" ? { text: "That’s your set from above. Squares are boys, circles are girls, and the point’s the way they face. Couples share a number.", picks: [{ name: "Got it", go: () => { turnTo("words"); } }] }
-    : part === "words" ? { text: "For an Allemande Left you want everyone in sequence, and everyone with their corner. I’ll call a few. You tell me when it’s time.", picks: [{ name: "Go ahead", go: look }, { name: "What do they mean?", go: () => { setExplaining(true); } }] }
-    : part === "spot" && spotting.said !== null ? { text: spotting.said.text + (spotting.right === WORDS_FOR && spotting.said.right ? " From here, no words. Just the picture." : ""), picks: !still ? [] : spotting.right >= SPOTTED ? [{ name: "What’s next?", go: () => { turnTo("seen"); } }] : [{ name: "Another", go: look }] }
+    : tracing !== null ? { text: reads(then, tracing), picks: [{ name: tracing === "boys" ? "And the girls?" : "I see it", go: () => { setTracing(tracing === "boys" ? "girls" : null); if (tracing === "girls" && part === "words") turnTo("corners"); } }] }
+    : part === "words" ? { text: "An Allemande Left needs two things. The first is everyone in sequence.", picks: [{ name: "Show me", go: () => { setTracing("boys"); } }] }
+    : part === "corners" ? { text: "The second is everyone with their corner: boy 1 and girl 4, boy 2 and girl 1. I’ll call a few. You tell me when it’s time.", picks: [{ name: "Go ahead", go: look }, { name: "What do they mean?", go: () => { setExplaining(true); } }] }
+    : part === "spot" && spotting.said !== null ? { text: spotting.said.text + (spotting.right === WORDS_FOR && spotting.said.right ? " From here, no words. Just the picture." : ""), picks: !still ? [] : spotting.right >= SPOTTED ? [{ name: "What’s next?", go: () => { turnTo("seen"); } }] : [{ name: "Another", go: look }, ...(isHome(then) ? [] : [{ name: "Show me why", go: () => { setTracing("boys"); } }])] }
     : part === "spot" && still && spotting.called ? { text: "Is it time for an Allemande Left?", picks: [{ name: "Yes, call it", go: () => { answer(true); } }, { name: "Not yet", go: () => { answer(false); } }] }
     : part === "seen" ? { text: "You can read a set! Now let’s take the moves one at a time: what each one does, and how to get home with it.", picks: [{ name: "Let’s go", go: () => { teach(0); } }, bye] }
     : part === "tell" && still && move !== null ? { text: move.tell, picks: [{ name: "Let’s call it", go: callWay }] }
@@ -812,7 +816,7 @@ export function SquaresScene() {
     : lessonSays;
   const speaks = wrong !== null || (theirs && still && (guide?.hint === true || (part === "free" && learn.again && isHome(then))));
   const place: Place = part === "peek" ? "peek" : part === "hello" || part === "npc" || part === "menu" ? "front" : part === null || ((part === "alone" || theirs) && !speaks) ? "away" : "beside";
-  const pictured = part === "picture" || part === "words" || part === "spot" || part === "seen" || move !== null;
+  const pictured = part === "picture" || part === "words" || part === "corners" || part === "spot" || part === "seen" || move !== null;
   /** With calling to do, how many squares and the rest of the evening go in here too. */
   const more = <button aria-expanded={settings} style={{ flex: "1 0 auto", minHeight: 44, paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>;
 
@@ -840,14 +844,14 @@ export function SquaresScene() {
         </Canvas>
       </div>
       {finding && <KeyFinder band={band} onClose={() => { setFinding(false); }} />}
-      {guide !== null && <Guide place={place} say={say} side={pictured && (speaks || steps.length === 0)} spotRef={spotRef} nextRef={part === "picture" || part === "words" ? pictureRef : nextRef} />}
+      {guide !== null && <Guide place={place} say={say} side={pictured && (speaks || steps.length === 0)} spotRef={spotRef} nextRef={part === "picture" || part === "words" || part === "corners" || tracing !== null ? pictureRef : nextRef} />}
       {guide !== null && calling && (
         <div className="r2p squares">
           <div style={{ display: "flex", gap: 6, height: 44 }}>
             <p role="status" className="strip-said">{doing}{working}.</p>
             <CallStrip session={voice.session} dancing={call} beats={beats} gone={beatNow} line={line} saying={sayingAfter} starred={starred} onBack={takeBack} doing={`${idling}${working}`} />
           </div>
-          {pictured && <SetWords set={then} colors={COLORS} pictureRef={pictureRef} words={part === "picture" ? ["Your set, from above"] : part === "spot" && spotting.right >= WORDS_FOR && spotting.said === null ? ["What do you see?"] : facts} />}
+          {pictured && <SetWords set={then} colors={COLORS} round={tracing === null || !still ? [] : roundOf(then, tracing)} pictureRef={pictureRef} words={part === "picture" ? ["Your set, from above"] : part === "spot" && spotting.right >= WORDS_FOR && spotting.said === null ? ["What do you see?"] : facts} />}
           {explaining && <SetExplained set={then} away={away ?? null} onClose={() => { setExplaining(false); }} />}
           <div className="guide-calls" data-picture={pictured}>
             <div role="group" aria-label="Call">
