@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { callsFrom, endingsFrom, STANDARD_APPLICATIONS, type ApplicationCallId, type FormationId } from "square-one";
+import { PLUS, callsFrom, endingsFrom, STANDARD_APPLICATIONS, type ApplicationCallId, type FormationId } from "square-one";
 import { VOICE_CALLS } from "./call-vocabulary";
 import { inOrder, makeChain, nextSteps, type ChainPrompt } from "./chain";
 import { matchCall, matchCalls, normalise } from "./match-call";
@@ -9,8 +9,8 @@ import {
 } from "./voice-test-session";
 
 describe("the vocabulary and square-one's Standard Applications name the same calls", () => {
-  it("every voice call has its formations in square-one, but for the five that are on no chart by themselves", () => {
-    expect(VOICE_CALLS.map((c) => c.id).sort()).toEqual([...Object.keys(STANDARD_APPLICATIONS), "allemande-right", "single-circle-to-a-wave", "balance", "single-file-promenade", "dosado-to-a-wave"].sort());
+  it("every voice call has its formations in square-one, but for the five that are on no chart by themselves and the Plus ones, which have none", () => {
+    expect(VOICE_CALLS.map((c) => c.id).sort()).toEqual([...Object.keys(STANDARD_APPLICATIONS), "allemande-right", "single-circle-to-a-wave", "balance", "single-file-promenade", "dosado-to-a-wave", ...PLUS].sort());
   });
   it("hears those two without knowing where they end", () => {
     for (const [said, id] of [["allemande right", "allemande-right"], ["single circle to a wave", "single-circle-to-a-wave"]] as const) {

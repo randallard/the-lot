@@ -8,7 +8,7 @@
  * - **Pause.** While somebody's still saying a call, the words can stand still at something else that's a call ("square thru
  *   two", then "three"). The longest of those is how long to wait.
  */
-import { SQUARED_SET } from "square-one";
+import { PLUS, SQUARED_SET } from "square-one";
 import { PAUSE } from "./calling-session";
 import { COUNTS, hearForFloor, isFloorCall, nearest, wordsOf, whoAt, type Heard, type Learned } from "./floor-calls";
 import type { Voice } from "./voice-profile";
@@ -65,7 +65,8 @@ export function spelling({ id, who, count }: Prompt, text: string): Learned | nu
     words = words.slice(0, -1);
   }
   const mine = nearest(words, (other) => other === id);
-  const other = nearest(words, (x) => x !== id && isFloorCall(x));
+  // A Plus call that only sounds a little like it is no reason not to: what's asked for is Mainstream, and "squash route" for a Square Thru is some way from Chase Right.
+  const other = nearest(words, (x) => x !== id && isFloorCall(x) && !PLUS.has(x));
   // One short word is too likely to turn up in talk, and anything that's nearer another call they dance, or has one spelled right in it, would be danced wrong.
   if (words.length === 0 || words.length > 5 || words.join("").length < 4 || mine === null || mine.d > UNLIKE) return null;
   if (other !== null && other.d <= mine.d) return null;
