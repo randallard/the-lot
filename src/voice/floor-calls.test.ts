@@ -130,6 +130,14 @@ describe("hearForFloor", () => {
       ["heads go up to the middle and back", ["Heads Forward and Back"]], ["forward and back", ["Forward and Back"]], ["up to the middle and back heads square thru four", ["Forward and Back", "Heads Square Thru 4"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
+  it("hears how far the heads or the sides promenade, four quarters and all", () => {
+    for (const [said, calls] of [
+      ["heads promenade", ["Heads Promenade"]], ["heads promenade a quarter", ["Heads Promenade a Quarter"]], ["sides promenade half", ["Sides Promenade Halfway"]], ["heads promenade halfway", ["Heads Promenade Halfway"]],
+      ["sides promenade three quarters", ["Sides Promenade Three Quarters"]], ["heads promenade 3/4", ["Heads Promenade Three Quarters"]], ["heads promenade four quarters", ["Heads Promenade"]], ["heads promenade all the way around", ["Heads Promenade"]],
+      ["heads promenade once around", ["Heads Promenade"]], ["heads promenade full", ["Heads Promenade"]], ["circle left four quarters", ["Circle Left"]], ["promenade", ["Promenade Home"]],
+      ["heads promenade halfway sides square thru four", ["Heads Promenade Halfway", "Sides Square Thru 4"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("tells an Allemande Right from an Allemande Left, and hears a Single Circle to a Wave", () => {
     const circle = after("heads square thru four allemande left");
     expect(names(take("allemande right allemande left", circle).taken)).toEqual(["Allemande Right", "Allemande Left"]);

@@ -33,3 +33,7 @@ it("gives a star for the call said on the mark, and not for one early, late, or 
   expect([got(floor(6)), got(floor(1)), got(floor(4, 1)), got(STANDING)]).toEqual([false, false, false, false]);
   expect([3, 6, 1].map((left) => tappedOnTheBeat(floor(left)))).toEqual([true, false, false]);
 });
+it("takes a promenade when it's the caller who has them home, and still dancing", () => {
+  const said = step({ ...step(NOT_CALLING, { type: "start" }) }, { type: "heard", text: "forward and back promenade", final: true, at: 0, stand: SQUARED_SET, floor: { ...STANDING, idle: false } });
+  expect(said.taken.map((d) => d.call.call)).toEqual(["forward-and-back", "promenade"]);
+});
