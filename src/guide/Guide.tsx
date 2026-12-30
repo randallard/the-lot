@@ -11,8 +11,9 @@ export interface Say { readonly text: string; /** The first is the one that goes
 /** Peeking round the edge, up close in the middle, by the buttons, or off the page. */
 export type Place = "peek" | "front" | "beside" | "away";
 interface Held { readonly dx: number; readonly dy: number; readonly at: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly moved: boolean }
-/** Half as wide as he's drawn, how near an edge he bounces, and how far his head and feet are from his middle. */
-const HALF = 90;
+/** Half of what can be touched of him, how near an edge he bounces, and how far his head and feet are from his middle. */
+const WIDE = 58;
+const HIGH = 82;
 const R = 62;
 const TALL = 74;
 const BIG = 1.5;
@@ -49,12 +50,12 @@ export function Guide({ place, say, spotRef, nextRef }: { readonly place: Place;
     const holding = held.current;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Coming in or going off he goes through the edge, and otherwise bounces off it.
-    const inside = (place === "front" || place === "beside") && was.x < w - R + 2;
-    const now = holding !== null ? hang(was, dt, holding.vx) : calm ? { ...was, ...goal, vx: 0, vy: 0, tilt: 0, spin: 0, squash: 0 } : still(was, goal) ? was : fly(was, dt, { w, h, r: inside ? R : null }, goal);
+    const inside = (place === "front" || place === "beside") && was.x < w - R * big + 2;
+    const now = holding !== null ? hang(was, dt, holding.vx) : calm ? { ...was, ...goal, vx: 0, vy: 0, tilt: 0, spin: 0, squash: 0 } : still(was, goal) ? was : fly(was, dt, { w, h, r: inside ? R * big : null }, goal);
     body.current = now;
     const speed = holding === null ? Math.hypot(now.vx, now.vy) : Math.hypot(holding.vx, holding.vy);
     const settled = holding === null && speed < 60;
-    el.style.transform = `translate(${String(now.x - HALF)}px, ${String(now.y - HALF)}px) rotate(${String(now.tilt - (place === "peek" ? 16 : 0))}deg) scale(${String(big * (1 + now.squash))}, ${String(big * (1 - now.squash))})`;
+    el.style.transform = `translate(${String(now.x - WIDE)}px, ${String(now.y - HIGH)}px) rotate(${String(now.tilt - (place === "peek" ? 16 : 0))}deg) scale(${String(big * (1 + now.squash))}, ${String(big * (1 - now.squash))})`;
     const to = next === undefined || !settled ? null : { x: next.left + next.width / 2 - now.x, y: next.top + next.height / 2 - now.y };
     const aim = to === null ? null : (Math.atan2(to.x, to.y) * 180) / Math.PI;
     doing.current = { point: aim, wave: place === "front" && settled, talk: say !== null && settled, lively: speed, look: place === "peek" ? -0.5 : to === null ? 0 : between(-0.5, to.x / 200, 0.5) };
@@ -101,7 +102,10 @@ export function Guide({ place, say, spotRef, nextRef }: { readonly place: Place;
     // Held still for a moment first, he's put down and not thrown.
     const [vx, vy] = e.timeStamp - g.at > 80 ? [0, 0] : [g.vx, g.vy];
     body.current = { ...b, vx, vy };
-    put.current = { x: between(R + 6, b.x + vx * 0.25, window.innerWidth - R - 6), y: between(R + 14, b.y + vy * 0.25, window.innerHeight - R - 14) };
+    // All of him stays on the page, and he's bigger when he says hello.
+    const big = place === "front" ? BIG : 1;
+    const [x, y] = [(R + 6) * big, (TALL + 4) * big];
+    put.current = { x: between(x, b.x + vx * 0.25, window.innerWidth - x), y: between(y, b.y + vy * 0.25, window.innerHeight - y) };
   };
   const poke = () => { if (body.current !== null) body.current = { ...body.current, squash: 0.22 }; setPoked(true); };
 

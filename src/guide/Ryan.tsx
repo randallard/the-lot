@@ -43,7 +43,7 @@ function Figure({ doing }: { readonly doing: React.RefObject<Doing> }) {
   );
 }
 export const Ryan = ({ doing }: { readonly doing: React.RefObject<Doing> }) => (
-  <Canvas camera={{ position: [0, 0.1, 3.5], fov: 30 }} gl={{ alpha: true }} dpr={[2, 3]} resize={{ offsetSize: true }} style={{ pointerEvents: "none" }}>
+  <Canvas camera={{ position: [0, 0.1, 5.44], fov: 30 }} gl={{ alpha: true }} dpr={[2, 3]} resize={{ offsetSize: true }} style={{ pointerEvents: "none" }}>
     <ambientLight intensity={1.5} /><directionalLight position={[2, 4, 5]} intensity={2.2} />
     <Figure doing={doing} />
   </Canvas>
