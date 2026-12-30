@@ -24,7 +24,7 @@ import { applyToRigs } from "./pose-dials";
 import { coupleKey, theQuickFloor } from "./quick-floor";
 import { beatsOf, called, callName, saying, STAR, type Called } from "./called";
 import { standingHands } from "./joined";
-import { fromHere, isSameStar, NO_TURN, settled as starSettled, starsLeft, startsAt as starFor, turnsOn } from "./star-turns";
+import { asPicked, asTheyCame, fromHere, isSameStar, NO_TURN, settled as starSettled, starsLeft, startsAt as starFor, turnsOn } from "./star-turns";
 import type { SquareSet } from "./square-set";
 import { EDGE, halfFloor } from "./squaring-up";
 import { DEFAULT_BPM } from "./useDancePerformance";
@@ -554,8 +554,9 @@ export function SquaresScene() {
     return { facts: now === null ? [] : [formationName(now.formation), ...inWords(now)], ready: isAllemande(then) };
   }, [then]);
   const coming = all.at(-1) ?? last;
+  const came = asTheyCame(then);
   /** How far it is from one, once that's been worked out. The way home is worked out along with it, so it's there when it's asked for. */
-  const found = useFound(useMemo(() => (ready ? null : () => findAway(then, taught).then((calls) => { void findHome(then, taught); return calls; })), [ready, then, taught]));
+  const found = useFound(useMemo(() => (ready ? null : () => findAway(came, taught).then((calls) => { void findHome(came, taught); return calls; })), [ready, came, taught]));
   const hasAllemande = knows(taught, "allemande-left");
   const away = !hasAllemande ? null : ready ? 0 : found;
   const far = lesson === null ? "A long way to go" : "No Allemande Left yet";
@@ -568,12 +569,12 @@ export function SquaresScene() {
   /** The way to a Right and Left Grand, while it's asked for. The finish has a button of its own. */
   const [hinting, setHinting] = useState(false);
   const lost = hinting && calling && finish === null;
-  const targets = useFound(useMemo(() => (lost ? () => findTargets(then, taught) : null), [lost, then, taught]));
+  const targets = useFound(useMemo(() => (lost ? () => findTargets(came, taught) : null), [lost, came, taught]));
   const danced = useMemo(() => (lost ? sinceHome([...(danceChain(SQUARED_SET, chain) ?? []), ...(call === null ? line : [call, ...line])]) : []), [lost, chain, call, line]);
   const whos = [...new Set(fits.map(({ call }) => call.who))];
   // The last people picked, if there's anything for them here.
   const to = whos.includes(who) ? who : whos.includes("all") ? "all" : whos[0];
-  const add = (picked: readonly Danced[], onBeat: readonly Danced[] = []) => { const { stand, call, line } = nightRef.current; const more = call === null && line.length === 0 ? fromHere(stand, picked) : picked; remember(more); if (onBeat.length > 0) nightRef.current.starred = new Set([...nightRef.current.starred, ...onBeat]); nightRef.current.line = [...nightRef.current.line, ...more]; setParty(hurried(party, nightRef.current)); showLine(); };
+  const add = (picked: readonly Danced[], onBeat: readonly Danced[] = []) => { const { stand, call, line } = nightRef.current; const more = fromHere(after(stand, call === null ? line : [call, ...line]), picked); remember(more); if (onBeat.length > 0) nightRef.current.starred = new Set([...nightRef.current.starred, ...more.filter((d) => onBeat.includes(asPicked(d)))]); nightRef.current.line = [...nightRef.current.line, ...more]; setParty(hurried(party, nightRef.current)); showLine(); };
   /** By a button, which can be right on the beat too. */
   const press = (more: readonly Danced[]) => { add(more, tappedOnTheBeat(floorNow(nightRef.current, null)) ? more.slice(0, 1) : []); };
   /** Where they'll be has to be the same when the way's been found, or it's the way from somewhere else. */
@@ -633,7 +634,7 @@ export function SquaresScene() {
     // They may have started it since.
     if (at < 0) return;
     nightRef.current.line = line.slice(0, at);
-    voice.back(line.slice(at));
+    voice.back(line.slice(at).map(asPicked));
     showLine();
   };
   const beatNow = useCallback(() => nightRef.current.beat, []);
@@ -698,7 +699,7 @@ export function SquaresScene() {
     : stage === "chatting" ? `${String(count * 8)} dancers and ${String(party.watchers.length)} watching`
     : `${stage !== "squaring" && call !== null ? saying(call.call) : idling}${line.length > 0 ? `, then ${line.map((d) => saying(d.call)).join(", ")}` : ""}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
 
-  const hints = !lost ? null : targets === undefined ? <p className="hints" role="status">Looking for the way…</p> : <Hints at={then} targets={targets} danced={danced} taught={taught} colors={COLORS} onCall={press} />;
+  const hints = !lost ? null : targets === undefined ? <p className="hints" role="status">Looking for the way…</p> : <Hints at={came} targets={targets} danced={danced} taught={taught} colors={COLORS} onCall={press} />;
   const picked = chosen(lessons);
   /** With calling to do, how many squares and the rest of the evening go in here too. */
   const more = <button aria-expanded={settings} style={{ flex: "1 0 auto", minHeight: 44, paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>;

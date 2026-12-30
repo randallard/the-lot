@@ -3,7 +3,7 @@
  * set first, to work the call out from, and only when it's tapped a few calls or quick chains to it, by how they'd flow and vary after
  * what's been called since home.
  */
-import { callsNow, DANCERS, fasr, isAllemande, isGrand, isHome, towardsGrand, type Danced, type SquareSet as Placements } from "square-one";
+import { callsNow, DANCERS, fasr, isAllemande, isGrand, isHome, legalNow, towardsGrand, type Danced, type SquareSet as Placements } from "square-one";
 import { relations, type Relation } from "../chains/relation";
 import { callName } from "./called";
 import { formationName, inWords } from "./fasr-words";
@@ -58,13 +58,13 @@ const keyOf = (set: Placements): string => DANCERS.map((k) => `${String(set[k].x
 /** What's been called since they were last home. */
 export const sinceHome = (danced: readonly Danced[]): readonly Danced[] => danced.slice(danced.reduce((from, d, i) => (isHome(d.after) ? i + 1 : from), 0));
 
-/** Every way there in up to {@link QUICK} calls that never comes back to where it's been, or calls the same thing twice. */
-function every(at: Placements, { facts }: Target, may: (d: Danced) => boolean): readonly (readonly Danced[])[] {
+/** Every way there in up to {@link QUICK} calls that never comes back to where it's been, or calls the same thing twice. `now` is what there is to call first. */
+function every(at: Placements, { facts }: Target, may: (d: Danced) => boolean, now: readonly Danced[]): readonly (readonly Danced[])[] {
   const there = facts.join();
   const formation = facts[0];
   const out: (readonly Danced[])[] = [];
   const go = (from: Placements, by: readonly Danced[], seen: readonly string[]) => {
-    for (const d of callsNow(from, by.at(-1))) {
+    for (const d of by.length === 0 ? now : callsNow(from, by.at(-1))) {
       if (!may(d) || (FINISHES.has(d.call.call) && d.call.who === "all") || by.some((b) => b.call.call === d.call.call)) continue;
       const key = keyOf(d.after);
       if (seen.includes(key)) continue;
@@ -86,7 +86,9 @@ export function routesTo(at: Placements, target: Target, danced: readonly Danced
   for (const d of danced) used.set(d.call.call, (used.get(d.call.call) ?? 0) + 1);
   // What's new to the chain can be told at a glance; how it flows takes working out.
   const stale = (way: readonly Danced[]) => way.reduce((sum, d) => sum + (used.get(d.call.call) ?? 0), 0) + (way.length - 1) / 2;
-  const all = every(at, target, may).map((calls) => ({ calls, stale: stale(calls) })).sort((a, b) => a.stale - b.stale);
+  // Off the charts, as in a thar, the first call's whatever's legal: that's how the target was found.
+  const standard = every(at, target, may, callsNow(at));
+  const all = (standard.length > 0 ? standard : every(at, target, may, legalNow(at))).map((calls) => ({ calls, stale: stale(calls) })).sort((a, b) => a.stale - b.stale);
   // One call by itself is always looked at.
   const close = [...all.filter((w) => w.calls.length === 1), ...all.filter((w) => w.calls.length > 1).slice(0, CLOSELY)];
   const ranked = close.map(({ calls }) => {

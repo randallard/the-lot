@@ -1,11 +1,12 @@
-import { dance, DANCERS, legalNow, SQUARED_SET, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+import { dance, DANCERS, legalNow, SQUARED_SET, toAllemande, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 import { describe, expect, it } from "vitest";
 import { danceChain } from "../chains/saved-chains";
 import { samplePair } from "./body-sample";
 import { beatsOf } from "./called";
 import { danceAt, type Clock } from "./party";
 import { squareOf } from "./square-set";
-import { A_QUARTER, aQuarterOn, fromHere, isSameStar, NO_TURN, settled, starsLeft, startsAt, starWay, turnsOn, type Turn } from "./star-turns";
+import { targetsFrom } from "./towards";
+import { A_QUARTER, aQuarterOn, asPicked, asTheyCame, fromHere, isSameStar, NO_TURN, settled, starsLeft, startsAt, starWay, turnsOn, type Turn } from "./star-turns";
 
 const lots = Array.from({ length: 4 }, (_, i) => squareOf([0, 1, 2, 3].flatMap((c) => samplePair(8800 + 4 * i + c).shapes)));
 const all = (call: SquareCall["call"], more: Partial<SquareCall> = {}): SquareCall => ({ call, who: "all", ...more });
@@ -100,5 +101,19 @@ describe("a thar's star, while they wait", () => {
     expect(now.map(({ call }) => call.call)).toEqual(["slip-the-clutch", "allemande-left"]);
     expect(now.at(-1)?.after["1b"]).not.toEqual(picked.at(-1)?.after["1b"]);
     expect(fromHere(SQUARED_SET, picked)).toBe(picked);
+  });
+  it("is as far from an Allemande Left, with the same sets nearer to one, wherever its star is", { timeout: 30_000 }, () => {
+    const near = (at: Placements) => [toAllemande(at)?.length, targetsFrom(at).map(({ facts, left, finish }) => [...facts, left, finish].join())];
+    for (const which of THARS) {
+      const at = thar(which);
+      let on = at;
+      for (let n = 0; n < 4; n++) { expect(asTheyCame(on)).toBe(at); expect(near(on)).toEqual(near(at)); on = aQuarterOn(on); }
+    }
+  });
+  it("knows a call that was worked out again for the one that was picked", () => {
+    const at = thar("allemande-thar");
+    const picked = [danced(at, all("slip-the-clutch"))];
+    expect(fromHere(aQuarterOn(at), picked).map(asPicked)).toEqual(picked);
+    expect(picked.map(asPicked)).toEqual(picked);
   });
 });

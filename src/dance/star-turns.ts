@@ -34,15 +34,18 @@ export function starsLeft({ turned }: Turn, stand: Placements, next: SquareCall 
 }
 
 const onward = new WeakMap<Placements, Placements>();
+const first = new WeakMap<Placements, Placements>();
 /** The same thar with its star a quarter further on. Four of those is where it began, and the very same set, so whatever's been worked out for it needn't be again. */
 export function aQuarterOn(stand: Placements): Placements {
   const known = onward.get(stand);
   if (known !== undefined) return known;
   const all = [stand];
   for (const on of [1, 2, 3] as const) all.push(startOf(stand, { call: "slip-the-clutch", who: "all", on }));
-  all.forEach((at, i) => { onward.set(at, all[(i + 1) % 4] ?? stand); });
+  all.forEach((at, i) => { onward.set(at, all[(i + 1) % 4] ?? stand); first.set(at, stand); });
   return onward.get(stand) ?? stand;
 }
+/** Where the star was when they got there. How far it is to an Allemande Left, and what's nearer to one, are the same from all four, so they're asked from here and don't change as it goes round. */
+export const asTheyCame = (stand: Placements): Placements => first.get(stand) ?? stand;
 /** Whether these are the same thar, however far its star's gone. */
 export const isSameStar = (a: Placements, b: Placements): boolean => starWay(a) !== 0 && [1, 2, 3].reduce<readonly Placements[]>((all) => [...all, aQuarterOn(all.at(-1) ?? a)], [a]).includes(b);
 /** Once they're nearer the next quarter, that's where they stand. */
@@ -55,17 +58,23 @@ export function startsAt(stand: Placements, call: SquareCall, { turned, turning 
   return call.on === undefined || way === 0 ? { stand, turn: { turned, turning } } : { stand: startOf(stand, call), turn: { turned: turned - way * call.on * QUARTER, turning } };
 }
 const same = (a: Placements, b: Placements): boolean => DANCERS.every((k) => a[k].x === b[k].x && a[k].y === b[k].y && (a[k].facing - b[k].facing) % 360 === 0);
-/** Calls picked a moment before the star got to the next quarter, from where it is now. */
+const picked = new WeakMap<Danced, Danced>();
+/** The call as it was picked, for whoever remembers it by that. */
+export const asPicked = (danced: Danced): Danced => picked.get(danced) ?? danced;
+/** Calls picked from another quarter of the star, from where it is now. */
 export function fromHere(stand: Placements, calls: readonly Danced[]): readonly Danced[] {
   const [first] = calls;
   if (first === undefined || starWay(stand) === 0) return calls;
   const now = dance(stand, first.call);
   if (now !== null && same(now.after, first.after)) return calls;
   const out: Danced[] = [];
-  for (const { call, picksUp, round } of calls) {
+  for (const was of calls) {
+    const { call, picksUp, round } = was;
     const made = dance(out.at(-1)?.after ?? stand, call);
     if (made === null) break;
-    out.push({ ...made, ...(picksUp === undefined ? {} : { picksUp }), ...(round === undefined ? {} : { round }) });
+    const again = { ...made, ...(picksUp === undefined ? {} : { picksUp }), ...(round === undefined ? {} : { round }) };
+    picked.set(again, was);
+    out.push(again);
   }
   return out;
 }

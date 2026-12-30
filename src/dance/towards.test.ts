@@ -55,3 +55,11 @@ it("keeps one filter for each list of moves, so that what's worked out for a cla
   expect(mayBy(["run"])).not.toBe(mayBy(["trade"]));
   expect(mayBy(null)).not.toBe(mayBy([]));
 });
+it("has a way out of a thar, which isn't on the charts", { timeout: 20000 }, () => {
+  for (const thar of ["allemande-thar", "wrong-way-thar"] as const) {
+    const { at, danced } = to(c(thar));
+    const targets = targetsFrom(at);
+    expect(targets.length).toBeGreaterThan(0);
+    for (const target of targets) expect(routesTo(at, target, danced).length).toBeGreaterThan(0);
+  }
+});

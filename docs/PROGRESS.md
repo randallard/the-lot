@@ -5809,3 +5809,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-78-the-thars-out-to-townage.md`](journal/2026-12-30-78-the-thars-out-to-townage.md).
 - **2026-12-30 (80):** a chain with an Eight Chain Thru of five hands or more isn't lost on a reload any more. On `lessons`, not released.
   See [`journal/2026-12-30-80-all-eight-hands-kept.md`](journal/2026-12-30-80-all-eight-hands-kept.md).
+- **2026-12-30 (82):** a thar's star turns while they wait, on `lessons`, with hints that stay put and have calls under them. Not released.
+  See [`journal/2026-12-30-82-hints-while-the-star-turns.md`](journal/2026-12-30-82-hints-while-the-star-turns.md).
