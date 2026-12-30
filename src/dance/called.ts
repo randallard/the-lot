@@ -111,7 +111,8 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       // A beat more than it's charted at, or they run: one end of the line goes to the far side of the other. From lines they go by each other out there, which takes one more.
       case "cross-fold": return b - a + (formationOf(from) === "lines-facing-out" ? 2 : 1);
       case "step-in": return 3;
-      case "split": case "touch": return 3;
+      case "split": return 3;
+      case "touch": return home ? 5 : 3;
       case "wheel": return call.call === "ferris-wheel" ? b - a : 5;
     }
   });

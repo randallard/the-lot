@@ -160,6 +160,13 @@ describe("hearForFloor", () => {
       ["circle left ladies in men sashay", ["Circle Left", "Ladies In, Men Sashay"]], ["circle right men in ladies sashay", ["Circle Right", "Men In, Ladies Sashay"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
+  it("hears the heads touch a quarter, and what goes on from there", () => {
+    for (const [said, calls] of [
+      ["heads touch a quarter boys run", ["Heads Touch a Quarter", "Boys Run"]],
+      ["sides touch a quarter centers circulate girls run", ["Sides Touch a Quarter", "Centers Circulate", "Girls Run"]],
+      ["heads touch a quarter centers scoot back boys run", ["Heads Touch a Quarter", "Centers Scoot Back", "Boys Run"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("hears the ends trade, and the centers run in a tidal wave", () => {
     for (const [said, calls] of [
       ["heads square thru four step to a wave ends trade", ["Heads Square Thru 4", "Step to a Wave", "Ends Trade"]],
