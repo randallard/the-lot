@@ -17,8 +17,9 @@
   <body>
     <div id="root"></div>
     <script>
+      // The debug console, but not where its gear would cover a button people need (#squares, #music).
       // Written in place so that it is there before main.tsx runs, as a plain script tag would be.
-      if (location.hash !== "#squares") document.write('<script src="https://cdn.jsdelivr.net/npm/eruda"><\/script><script>eruda.init();<\/script>');
+      if (!["#squares", "#music"].includes(location.hash)) document.write('<script src="https://cdn.jsdelivr.net/npm/eruda"><\/script><script>eruda.init();<\/script>');
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
