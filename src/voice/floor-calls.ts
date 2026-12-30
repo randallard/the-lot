@@ -52,6 +52,7 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "circle-to-a-line", "cloverleaf", "separate", "split-two",
   "single-hinge", "couples-hinge", "scoot-back", "recycle", "spin-the-top", "cast-off-three-quarters", "fold", "cross-fold", "cross-run", "centers-in",
   "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave", "circle-left", "circle-right", "alamo-style", "balance", "right-hand-star", "left-hand-star", "forward-and-back", "wrong-way-promenade", "star-promenade", "single-file-promenade", "grand-square", "weave-the-ring", "wrong-way-grand", "swing", "arm-turn", "ladies-in-men-sashay", "dosado-to-a-wave",
+  "walk-and-dodge", "turn-thru", "left-turn-thru", "eight-chain-thru", "spin-chain-thru", "dixie-style",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -69,6 +70,11 @@ const WHO: readonly (readonly [Who, readonly string[]])[] = [
 
 /** Numbers a recogniser writes as another word, where only a number makes sense. */
 export const COUNTS: Readonly<Record<string, number>> = { "1": 1, "2": 2, "3": 3, "4": 4, too: 2, tree: 3, free: 3, for: 4, fore: 4 };
+
+/** How many hands of an Eight Chain Thru, which is all of them if nobody says. */
+const HANDS: Readonly<Record<string, number>> = { ...COUNTS, "5": 5, "6": 6, "7": 7, "8": 8 };
+/** The numbers that can come after a call, and how many it is without one; null for a call that isn't counted in hands. */
+const handsOf = (id: string): { readonly said: Readonly<Record<string, number>>; readonly usual: number } | null => (id === "eight-chain-thru" ? { said: HANDS, usual: 8 } : id.endsWith("square-thru") ? { said: COUNTS, usual: 4 } : null);
 
 /** Who's named in a call that says whose arm, or who to pick up. */
 const named = (words: readonly string[]): { readonly with?: "partner" | "corner" } => (words.includes("partner") ? { with: "partner" } : words.includes("corner") ? { with: "corner" } : {});
@@ -103,7 +109,7 @@ const SPELLINGS: readonly Spelling[] = (() => {
   return VOICE_CALLS.flatMap((call) => [call.say, ...call.heard, ...(call.id === "circulate" ? ["circulate", "circulated"] : [])].flatMap((s): readonly Spelling[] => {
     let words = wordsOf(s);
     if (DIRECTED.has(call.id)) words = words.slice(whoAt(words, 0)?.n ?? 0);
-    if (call.id.endsWith("square-thru") && COUNTS[words.at(-1) ?? ""] !== undefined) words = words.slice(0, -1);
+    if (handsOf(call.id)?.said[words.at(-1) ?? ""] !== undefined) words = words.slice(0, -1);
     const key = `${call.id} ${words.join(" ")}`;
     if (words.length === 0 || seen.has(key)) return [];
     seen.add(key);
@@ -139,8 +145,8 @@ function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, l
 
 /** The call on offer that was meant, or null. Nobody named means everyone, or whose turn it still is, or whoever it is when there's only one choice. */
 export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | null = null): Danced | null {
-  const count = heard.count ?? (heard.id === "separate" ? 1 : 4);
-  const same = offers.filter(({ call }) => call.call === heard.id && (!(call.call.endsWith("square-thru") || call.call === "separate" || byQuarters(call.call)) || (call.count ?? 4) === count)
+  const count = heard.count ?? (heard.id === "separate" ? 1 : handsOf(heard.id)?.usual ?? 4);
+  const same = offers.filter(({ call }) => call.call === heard.id && (!(handsOf(call.call) !== null || call.call === "separate" || byQuarters(call.call)) || (call.count ?? 4) === count)
     && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")) && ((call.call !== "arm-turn" && !isLeftToo(call.call)) || call.way === heard.way) && (call.call !== "tag-the-line" || call.face === heard.face));
   if (heard.id === "arm-turn") {
     // Face to face it has to be said who, and it's them or nobody.
@@ -233,7 +239,7 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers, lea
       if (later !== null && (later.d < best.d || (later.d === best.d && later.exact)) && !sharesWord(begins + best.n, begins + 1, later, (j) => callAt(said, j, here, learned))) { i++; continue; }
     }
     let next = begins + best.n;
-    const count = best.s.id.endsWith("square-thru") ? COUNTS[said[next] ?? ""] ?? null : null;
+    const count = handsOf(best.s.id)?.said[said[next] ?? ""] ?? null;
     if (count !== null) next++;
     const more = rest(best.s.id, said, next, (j) => callAt(said, j, here, learned)?.exact === true);
     next = more.next;
@@ -267,7 +273,7 @@ export function nearest(words: readonly string[], among: (id: string) => boolean
 
 /** The call as said, for `saying`; null when the floor doesn't dance it. */
 export const asCall = ({ id, who, count, into, way, face, with: whom }: Heard): SquareCall | null =>
-  !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id.endsWith("square-thru") || (byQuarters(id) && (!id.endsWith("promenade") || who === "heads" || who === "sides")) ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}),
+  !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id === "eight-chain-thru" ? { count: (count ?? 8) as NonNullable<SquareCall["count"]> /* cast: `HANDS` only holds 1 to 8 (ADR-0071) */ } : {}), ...(id.endsWith("square-thru") || (byQuarters(id) && (!id.endsWith("promenade") || who === "heads" || who === "sides")) ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}),
     ...(id === "separate" ? { count: (count ?? 1) as 1 | 2 | 3 | 4 /* cast: as above (ADR-0071) */, ...(into === undefined ? {} : { into }) } : {}), ...(id === "first-couple-go-left" ? { way: way ?? "left" } : {}), ...(id === "arm-turn" ? { way: way ?? "right" } : {}), ...(isLeftToo(id) && way === "left" ? { way } : {}), ...(face === undefined ? {} : { face }), ...(whom === undefined ? {} : { with: whom }) };
 /** What a call the floor doesn't dance is called. */
 export const nameOf = (id: string): string => {

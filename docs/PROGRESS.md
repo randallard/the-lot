@@ -5787,5 +5787,11 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-69-legal-starts-out-to-townage.md`](journal/2026-12-30-69-legal-starts-out-to-townage.md).
 - **2026-12-30** — `#squares` uses the phone's own font on the live site, and leaves out the debug console, whose gear covered Settings.
   See [`journal/2026-12-30-70-the-squares-page-in-the-phones-font.md`](journal/2026-12-30-70-the-squares-page-in-the-phones-font.md).
+- **2026-12-30 (71):** six older calls: Walk and Dodge, Turn Thru, Left Turn Thru, Eight Chain Thru, Spin Chain Thru and Dixie Style. **Next:** Do Paso, Walk Around the Corner, See Saw, then the thars.
+  See [`journal/2026-12-30-71-six-older-calls.md`](journal/2026-12-30-71-six-older-calls.md).
+- **2026-12-30** — `#squares`, on branch `lessons`: one button for an Eight Chain Thru, which asks how many hands.
+  See [`journal/2026-12-30-73-how-many-hands.md`](journal/2026-12-30-73-how-many-hands.md).
 - **2026-12-30** — the debug console is off `#music` too, where its gear covered the Next button.
   See [`journal/2026-12-30-72-no-gear-on-the-music-page.md`](journal/2026-12-30-72-no-gear-on-the-music-page.md).
+- **2026-12-30** — the six older calls go out to townage.app on square-one `v0.20.0`.
+  See [`journal/2026-12-30-75-older-calls-out-to-townage.md`](journal/2026-12-30-75-older-calls-out-to-townage.md).

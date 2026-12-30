@@ -70,7 +70,19 @@ describe("hearForFloor", () => {
     ] as const) expect(names(take(said, eight).taken), said).toEqual(calls);
     for (const [said, call] of [["heads lead right", "Heads Lead Right"], ["sides lead left", "Sides Lead Left"], ["heads pass the ocean", "Heads Pass the Ocean"], ["half sashay", "Half Sashay"], ["rollaway", "Rollaway"], ["heads you turn back", "Heads U-Turn Back"]] as const) expect(names(take(said).taken), said).toEqual([call]);
     for (const [said, call] of [["dive through", "Dive Thru"], ["box the nat", "Box the Gnat"], ["box the gnat", "Box the Gnat"]] as const) expect(names(take(said, eight).taken), said).toEqual([call]);
-    expect(take("eight chain thru", eight).note).toMatchObject({ kind: "not-danced" });
+    expect(take("shoot the star", eight).note).toMatchObject({ kind: "not-danced" });
+  });
+  it("hears the older calls, with who walks and how many hands", () => {
+    // Couples who are normal once they've pulled by, as an Eight Chain Thru needs.
+    const box = after("heads square through four");
+    const lines = after("heads square through four slide through");
+    for (const [said, calls] of [
+      ["turn through", ["Turn Thru"]], ["left turn through", ["Left Turn Thru"]], ["spin chain through", ["Spin Chain Thru"]], ["dixie style to a wave", ["Dixie Style to a Wave"]], ["dixie style", ["Dixie Style to a Wave"]],
+      ["eight chain through", ["Eight Chain Thru"]], ["eight chain four", ["Eight Chain Four"]], ["eight chain two", ["Eight Chain Two"]], ["eight chain six", ["Eight Chain Six"]], ["step to a wave walk and dodge", ["Step to a Wave", "Walk and Dodge"]],
+    ] as const) expect(names(take(said, box).taken), said).toEqual(calls);
+    for (const [said, call] of [["boys walk girls dodge", "Boys Walk, Girls Dodge"], ["ladies walk men dodge", "Girls Walk, Boys Dodge"], ["boys walk and dodge", "Boys Walk, Girls Dodge"]] as const) expect(names(take(said, lines).taken), said).toEqual([call]);
+    expect(take("walk and dodge", lines).note).toMatchObject({ kind: "who" });
+    expect(names(take("heads turn through").taken)).toEqual(["Heads Turn Thru"]);
   });
   it("hears where a Separate goes, which way the first couple does, and whose chain it is", () => {
     const out = after("heads pass thru");
