@@ -1,7 +1,7 @@
 /** 🧪 Tunes kept on this device, by name (2026-12-29). Anything that isn't a tune any more is left out. */
 import { arrayOf, isBoolean, isNumber, isRecord, isString, readStoredJson } from "../services/json-guards";
 import { inBounds } from "./beat-clock";
-import { BARS, chordsIn, PHRASE, SLOTS, TOP, type Beat, type Played, type Song } from "./song";
+import { BARS, chordsIn, PHRASE, phraseNotes, SLOTS, TOP, type Beat, type Played, type Song } from "./song";
 
 const WHERE = "square-dance-tunes";
 export interface Saved { readonly name: string; readonly song: Song }
@@ -14,6 +14,14 @@ export const isSong = (x: unknown): x is Song =>
   isRecord(x) && isNumber(x.key) && Number.isInteger(x.key) && x.key >= 0 && x.key < 12 && isBoolean(x.minor) && listOf(x.chords, BARS, oneOf(chordsIn(x.minor))) && isBeat(x.beat)
   && isNumber(x.bpm) && inBounds(x.bpm) === x.bpm && Array.isArray(x.melody) && x.melody.every(isPlayed)
   && isRecord(x.tidy) && oneOf([0, 1, 0.5, 0.25])(x.tidy.grid) && isBoolean(x.tidy.tight) && isBoolean(x.tidy.fit) && listOf(x.slots, SLOTS, oneOf(["tune", "home", "high", "band"]));
+/**
+ * A tune as text, for sending to somebody who can look into how it sounds: everything it's made of, and what comes out in each quarter.
+ * `beat` is where it was in the 64 when this was asked for, if it was playing.
+ */
+export const asText = (name: string, song: Song, beat: number | null): string => JSON.stringify({
+  tune: name === "" ? "no name" : name, beat, song,
+  heard: song.slots.map((slot) => ({ slot, notes: phraseNotes(song, slot).filter((n) => n.part === "melody").map(({ beat: at, long, pitch, loud }) => [at, long, pitch, loud].map((n) => Math.round((n ?? 0) * 100) / 100)) })),
+});
 const isSaved = (x: unknown): x is Saved => isRecord(x) && isString(x.name) && x.name !== "" && isSong(x.song);
 
 export const savedSongs = (): readonly Saved[] => arrayOf(readStoredJson(WHERE), isSaved);
