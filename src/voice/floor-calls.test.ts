@@ -117,6 +117,12 @@ describe("hearForFloor", () => {
       ["heads square through four step to a wave balance", ["Heads Square Thru 4", "Step to a Wave", "Balance"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
+  it("hears a star by either name, and how far to turn it", () => {
+    for (const [said, calls] of [
+      ["heads star right", ["Heads Right Hand Star"]], ["heads right hand star halfway", ["Heads Right Hand Star Halfway"]], ["four boys star left three quarters", ["Boys Left Hand Star Three Quarters"]], ["heads star left heads star thru", ["Heads Left Hand Star", "Heads Star Thru"]],
+      ["heads square thru four star right halfway veer left", ["Heads Square Thru 4", "Right Hand Star Halfway", "Veer Left"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("tells an Allemande Right from an Allemande Left, and hears a Single Circle to a Wave", () => {
     const circle = after("heads square thru four allemande left");
     expect(names(take("allemande right allemande left", circle).taken)).toEqual(["Allemande Right", "Allemande Left"]);

@@ -221,3 +221,35 @@ export function flutterWalk(who: "lead" | "other", { lead, other, middle: [c0, c
     return { x: center.x + wait.dx * back * (1 - i) + now.x * i, z: center.z + wait.dz * back * (1 - i) + now.z * i, dx: now.dx * i, dz: now.dz * i, yaw: lead[0].yaw - s * mix(2 * Q, now.yaw, i) };
   };
 }
+
+/** How far round the middle each of these four has to go for them to be evenly round it, in the order they're in. */
+export function evenly(four: readonly Place[], middle: Place): readonly number[] {
+  const angles = four.map((p) => Math.atan2(p.x - middle.x, p.z - middle.z));
+  const order = [...angles.keys()].sort((a, b) => (angles[a] ?? 0) - (angles[b] ?? 0));
+  const off = order.map((k, i) => (angles[k] ?? 0) - (i * Math.PI) / 2);
+  const mean = off.reduce((a, b) => a + b, 0) / off.length;
+  return angles.map((_, k) => mean - (off[order.indexOf(k)] ?? 0));
+}
+/**
+ * Round a star with that hand in the middle of it, `quarters` of the way: in, turning to go round it, and out again to face as they did. `tight` is how far from the middle they go round, and
+ * `enter` how much of the time (0–1) it takes to get there, and to get out again. `spread` is how far round each has to move, before and after, for the four of them to be evenly round it.
+ */
+export function starWalk({ from, to, middle: [c0, c1], hand, quarters, tight, enter, spread }: { readonly from: Spot; readonly to: Spot; readonly middle: readonly [Place, Place]; readonly hand: "left" | "right"; readonly quarters: number; readonly tight: number; readonly enter: number; readonly spread: readonly [number, number] }): (u: number) => Middle {
+  // By the right is clockwise, with the middle on their right.
+  const way = hand === "right" ? -1 : 1;
+  const [a0, a1] = [Math.atan2(from.x - c0.x, from.z - c0.z), Math.atan2(to.x - c1.x, to.z - c1.z)];
+  const [r0, r1] = [Math.hypot(from.x - c0.x, from.z - c0.z), Math.hypot(to.x - c1.x, to.z - c1.z)];
+  const sweep = (way * quarters * Math.PI) / 2 + short(a0 + (way * quarters * Math.PI) / 2, a1);
+  const along = (way * Math.PI) / 2;
+  const [turnIn, turnOut] = [short(from.yaw, a0 + along), short(a1 + along, to.yaw)];
+  return (u) => {
+    const g = Math.min(1, Math.max(0, (u - 0.25 * enter) / (1 - 0.5 * enter)));
+    const [inside, out] = [ease(u / enter), ease((u - 1 + enter) / enter)];
+    const [fan0, fan1] = [ease((1.25 * u) / enter), ease((1.25 * (1 - u)) / enter)];
+    // From where they came in to where they'll go out, evenly round it between.
+    const by = spread[0] * fan0 * (1 - g) + spread[1] * fan1 * g + sweep * mix(g, ease(g), 0.5);
+    const r = mix(mix(r0, tight, inside), r1, out);
+    const e = ease(u);
+    return { x: mix(c0.x, c1.x, e), z: mix(c0.z, c1.z, e), dx: r * Math.sin(a0 + by), dz: r * Math.cos(a0 + by), yaw: from.yaw + turnIn * inside + by + turnOut * out };
+  };
+}

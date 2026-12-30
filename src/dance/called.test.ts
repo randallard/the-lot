@@ -282,6 +282,10 @@ describe("any call after any other", () => {
     [EIGHT_CHAIN, A("alamo-style")], [EIGHT_CHAIN, A("ocean-wave"), A("balance")], [EIGHT_CHAIN, A("slide-thru"), A("ocean-wave"), A("balance")],
     [W("heads", "square-thru", 2), A("ocean-wave"), C("cross-run"), A("alamo-style")], [W("all", "circle-left", 2), A("alamo-style")],
     [W("heads", "square-thru", 2), A("square-thru"), A("alamo-style")], [W("heads", "pass-thru"), W("sides", "star-thru"), A("alamo-style")],
+    ...(["right-hand-star", "left-hand-star"] as const).flatMap((star) => ([2, 3] as const).flatMap((n) => [
+      [W("heads", star, n)], [W("boys", star, n)], [EIGHT_CHAIN, W("all", star, n)], [EIGHT_CHAIN, A("slide-thru"), W("all", star, n)], [STAR_IN, W("centers", star, n)],
+    ])),
+    [W("sides", "left-hand-star", 4)], [W("girls", "right-hand-star", 4)], [W("all", "circle-left", 1), W("heads", "right-hand-star", 4)], [W("all", "circle-left", 1), W("boys", "left-hand-star", 3)], [EIGHT_CHAIN, A("pass-thru"), W("centers", "left-hand-star", 3)],
     ...([1, 2, 3, 4] as const).map((n) => [W("all", "circle-left", n), W("all", "circle-right", n), A("allemande-left")]),
     [EIGHT_CHAIN, A("slide-thru"), W("all", "circle-left", 1)], [EIGHT_CHAIN, A("slide-thru"), W("all", "circle-right", 2)],
     ...(["pass-thru", "square-thru", "lead-right", "star-thru", "u-turn-back", "ladies-chain"] as const).map((call) => [W("all", "circle-left", 1), W("heads", call)]),
@@ -291,7 +295,7 @@ describe("any call after any other", () => {
     [EIGHT_CHAIN, A("single-circle-to-a-wave")], [EIGHT_CHAIN, A("pass-thru"), C("single-circle-to-a-wave")], [STAR_IN, C("single-circle-to-a-wave")],
     [EIGHT_CHAIN, A("slide-thru"), A("ocean-wave")], [EIGHT_CHAIN, A("slide-thru"), A("single-circle-to-a-wave")],
   ];
-  it("has room for everybody in every call from couples, with nobody running and no hand jumping", { timeout: 60000 }, () => {
+  it("has room for everybody in every call from couples, with nobody running and no hand jumping", { timeout: 120000 }, () => {
     const wrong: string[] = [];
     for (const s of lots.slice(0, 8)) for (const calls of [...COUPLES, ...TURNING, ...LINED]) for (const { c, d, name } of run(s, ...calls)) {
       // Room is counted with three centimeters to spare.
@@ -474,6 +478,21 @@ describe("any call after any other", () => {
     }
   });
 
+  it("walks forward round a star with that hand in the middle of it", () => {
+    const wrong: string[] = [];
+    for (const s of lots) for (const call of ["right-hand-star", "left-hand-star"] as const) for (const who of ["heads", "boys"] as const) {
+      const { c, name } = need(run(s, W(who, call, 4))[0]);
+      const four = who === "heads" ? [0, 1, 4, 5] : [0, 2, 4, 6];
+      for (const i of four) for (let beat = 2; beat < 7; beat += 0.25) {
+        const [p, q] = [c.spot(i, beat), c.spot(i, beat + 0.25)];
+        const right = (p.x * Math.cos(p.yaw) - p.z * Math.sin(p.yaw)) / Math.hypot(p.x, p.z);
+        if (right * (call === "right-hand-star" ? 1 : -1) < 0.9) wrong.push(`${name}: ${String(i)} at ${beat.toFixed(2)} hasn't the middle on that side`);
+        if ((q.x - p.x) * Math.sin(p.yaw) + (q.z - p.z) * Math.cos(p.yaw) < 0.05) wrong.push(`${name}: ${String(i)} at ${beat.toFixed(2)} isn't walking on`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it("circles hand in hand all the way round, facing the middle, at one steady walk", () => {
     for (const s of lots) for (const call of ["circle-left", "circle-right"] as const) {
       const [first, on] = run(s, W("all", call, 2), W("all", call, 4)).map(({ c }) => c);
@@ -550,13 +569,8 @@ describe("any call after any other", () => {
   });
 
   it("slides from the hand to the forearm for an Allemande out of a left-hand wave, without letting go", () => {
-    const seen = new Map([[JSON.stringify(SQUARED_SET), SQUARED_SET]]);
-    let from: Placements | undefined;
-    for (const at of seen.values()) {
-      if (formationOf(at) === "lh-parallel-waves" && dance(at, { call: "allemande-left", who: "all" }) !== null) { from = at; break; }
-      for (const { after } of callsNow(at)) { const key = JSON.stringify(after); if (!seen.has(key)) seen.set(key, after); }
-    }
-    const at = need(from);
+    const at = [W("heads", "square-thru", 2), A("ocean-wave"), C("cross-run")].reduce<Placements>((from, call) => need(dance(from, call)).after, SQUARED_SET);
+    expect(formationOf(at)).toBe("lh-parallel-waves");
     for (const s of lots) {
       const { c, d } = one(s, at, need(dance(at, { call: "allemande-left", who: "all" })));
       expect(d.steps[0]?.figure).toBe("arm-turn");

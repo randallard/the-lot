@@ -1,11 +1,11 @@
 /**
  * 🧪 The calls that fit, as buttons (`#squares`). A circle goes by quarters, and four buttons each way was too many for Ryan (2026-12-29): there's
- * one each way, which asks how far.
+ * one each way, which asks how far. A star's the same.
  */
 import { useEffect, useRef, useState } from "react";
 import type { Danced } from "square-one";
 import { callName, saying } from "./called";
-import { isCircle } from "./offers";
+import { byQuarters } from "./offers";
 
 const FAR = ["A quarter", "Halfway", "Three quarters", "All the way"] as const;
 /** All the way is what it means with nothing said. */
@@ -33,7 +33,7 @@ export function CallButtons({ fits, who, onCall }: { readonly fits: readonly Dan
   );
   return (
     <div role="group" aria-label="Call" style={box}>
-      {calls.filter((d) => !isCircle(d) || farOf(d) === 4).map((d) => <button key={saying(d.call)} aria-haspopup={isCircle(d) ? true : undefined} style={style} onClick={() => { if (isCircle(d)) setAsked({ fits, who, call: d.call.call }); else onCall(d); }}>{callName(d.call)}{isCircle(d) ? "…" : ""}</button>)}
+      {calls.filter((d) => !byQuarters(d) || farOf(d) === 4).map((d) => <button key={saying(d.call)} aria-haspopup={byQuarters(d) ? true : undefined} style={style} onClick={() => { if (byQuarters(d)) setAsked({ fits, who, call: d.call.call }); else onCall(d); }}>{callName(d.call)}{byQuarters(d) ? "…" : ""}</button>)}
     </div>
   );
 }

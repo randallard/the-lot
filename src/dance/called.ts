@@ -19,7 +19,7 @@ import { courtesyHold } from "./courtesy";
 import { asTheyAre, boxLift, boxWalk, lifted, strain, topOf, twirlWalk, type Lift } from "./under";
 import { growBody } from "./accommodation";
 import { foldWalk, inFolds } from "./folds";
-import { flutterWalk, inRounds, roundWalk } from "./rounds";
+import { evenly, flutterWalk, inRounds, roundWalk, starWalk } from "./rounds";
 import { closeOf, joinedIn, standingHands, type Joined } from "./joined";
 import { passingClearance } from "./passing";
 import { pullArm, pullBy, type PullBy } from "./pull-by";
@@ -98,6 +98,8 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       case "dive": return 4;
       case "box": return home ? 6 : 5;
       case "star": return 6;
+      // A square's four have further to come in, and the boys or the girls to go out again too.
+      case "hand-star": return b - a + (home || call.who === "boys" || call.who === "girls" ? 2 : 0);
       case "sweep": return home ? 4 : 3;
       case "flutter": case "wheel-around": case "go": case "circle": case "open-out": case "clover": case "separate": case "make-room": case "single-circle": case "ring": case "balance": return b - a;
       case "hinge": case "cast": case "orbit": case "couples-hinge": case "cast-couple": case "scoot": case "flip": case "fold": case "cross-run": case "recycle": case "face-in": return b - a;
@@ -113,7 +115,7 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
 const FLUTTERS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["flutterwheel", "reverse-flutterwheel"]);
 /** Whether two going from place to place, or fewer, is all there is in a call: it's worked out a step at a time (`twos`), and not as one walk.
  * Two boys or two girls trade in a line with others close beside them, so they go round each other as a Twirl does. */
-const byTwos = ({ call: { call, who }, steps }: Danced): boolean => steps.every((step) => partsOf(step).every(({ figure }) => inTwos(figure) || inCouples(figure) || inRounds(figure) || inFolds(figure) || figure === "hinge" || figure === "cast" || figure === "cast-couple" || figure === "step-in" || figure === "back-out" || figure === "box" || (figure === "trade" && (call === "california-twirl" || (call === "partner-trade" && (who === "boys" || who === "girls")))) || figure === "go" || figure === "flutter"
+const byTwos = ({ call: { call, who }, steps }: Danced): boolean => steps.every((step) => partsOf(step).every(({ figure }) => inTwos(figure) || inCouples(figure) || inRounds(figure) || figure === "hand-star" || inFolds(figure) || figure === "hinge" || figure === "cast" || figure === "cast-couple" || figure === "step-in" || figure === "back-out" || figure === "box" || (figure === "trade" && (call === "california-twirl" || (call === "partner-trade" && (who === "boys" || who === "girls")))) || figure === "go" || figure === "flutter"
   || (figure === "arm-turn" && FLUTTERS.has(call)) || (figure === "courtesy-turn" && call === "chain-down-the-line")));
 
 /** Where they are; `open` is how far those dancing open out, and `aside` how far anyone standing still does. */
@@ -369,6 +371,17 @@ function twos(s: SquareSet, { call, steps }: Danced, { start, end, at, beats }: 
       });
       return (x) => walk(Math.min(1, Math.max(0, (x - a) / (b - a))));
     }
+    if (figure === "hand-star" && other !== undefined) {
+      // Their own star's the two across from each other, and the two whose middle's nearest.
+      const mid = (two: readonly number[]) => ({ x: two.reduce((n, k) => n + nth(from, k).x / 2, 0), z: two.reduce((n, k) => n + nth(from, k).z / 2, 0) });
+      const mine = mid([d, other]);
+      const them = pairs.filter((two) => !two.includes(nth(DANCERS, d))).map((two) => two.map((k) => DANCERS.indexOf(k))).sort((x, y) => apart(mid(x), mine) - apart(mid(y), mine))[0] ?? [];
+      const star = [d, other, ...them];
+      const center = (spots: readonly Spot[]) => ({ x: star.reduce((n, k) => n + nth(spots, k).x / star.length, 0), z: star.reduce((n, k) => n + nth(spots, k).z / star.length, 0) });
+      const tight = Math.max(...star.flatMap((k) => star.filter((m) => m !== k).map((m) => nth(nth(s.need, k), m)))) / Math.SQRT2 + 0.05;
+      const walk = starWalk({ from: p, to: q, middle: [center(from), center(to)], hand: hand === "left" ? "left" : "right", quarters: call.count ?? 4, tight, enter: STAR_IN / (b - a), spread: [nth(evenly(star.map((k) => nth(from, k)), center(from)), 0), nth(evenly(star.map((k) => nth(to, k)), center(to)), 0)] });
+      return (x) => walk(Math.min(1, Math.max(0, (x - a) / (b - a))));
+    }
     if (inRounds(figure) && moves(step, d) || figure === "courtesy-turn" || figure === "cast-couple") {
       const walk = roundWalk(figure === "courtesy-turn" || figure === "cast-couple" ? "wheel-around" : inRounds(figure) ? figure : "sweep", {
         from: p, to: q, mate: other === undefined ? null : { from: nth(from, other), to: nth(to, other) }, first, call, middle: [middleOf(from), middleOf(to)],
@@ -486,6 +499,8 @@ function alamo(s: SquareSet, [a, b]: readonly [number, number], { start, end, be
 const ROCK = 0.22;
 /** Up and back where they stand, hands joined. */
 const rocked = (p: Spot, beats: number): Way => ({ walk: (beat) => { const by = ROCK * Math.sin(Math.PI * ease(Math.min(1, Math.max(0, beat / beats)))); return { x: p.x + by * Math.sin(p.yaw), z: p.z + by * Math.cos(p.yaw), yaw: p.yaw }; } });
+/** Beats to get into a star, and to get out of it. */
+const STAR_IN = 1.6;
 /** Beats to get to the ring. */
 const RINGED = 2;
 
@@ -975,6 +990,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
         arch([a, mate], sides, two, (b) => ({ x: (spot(a, b).x + spot(mate, b).x) / 2, z: (spot(a, b).z + spot(mate, b).z) / 2 }), { take: UP, up: 1.3, down: 2.8, leave: 4 - UP }, [false, false], () => { /* nothing to let go of */ });
       }
     }
+    if (now.figure === "hand-star") { const by = now.hand === "left" ? 0 : 1; for (const [k, l] of now.pairs) hold(DANCERS.indexOf(k), DANCERS.indexOf(l), [by, by], true, nth(at, i) + STAR_IN, nth(at, i + 1) - STAR_IN + 0.2); }
     if (now.figure === "star") for (const [k, l] of now.pairs) hold(DANCERS.indexOf(k), DANCERS.indexOf(l), [1, 1], true, nth(at, i) + 2.4, nth(at, i + 1) - 2);
     if (now.figure === "arm-turn" && FLUTTERS.has(danced.call.call)) {
       // By that arm all the way round, and whoever they've picked up by the other hand.
@@ -1046,11 +1062,12 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   "tag-the-line": "Tag the Line", "three-quarter-tag": "Three-Quarter Tag", "half-tag": "Half Tag", "quarter-tag": "Quarter Tag",
   "allemande-right": "Allemande Right", "single-circle-to-a-wave": "Single Circle to a Wave", "circle-left": "Circle Left", "circle-right": "Circle Right",
   "alamo-style": "Allemande Left, Alamo Style", balance: "Balance",
+  "right-hand-star": "Right Hand Star", "left-hand-star": "Left Hand Star",
 };
 const QUARTERS = ["", " a Quarter", " Halfway", " Three Quarters", ""] as const;
 const FACE = { in: "Face In", out: "Face Out", left: "Face Left", right: "Face Right" } as const;
 export const callName = ({ call, count, way, into, face }: SquareCall): string => call === "tag-the-line" && face !== undefined ? `${NAMES[call]}, ${FACE[face]}` : call === "separate" ? `Separate, Around ${String(count ?? 1)} to ${into === undefined ? "a Line" : "the Middle"}`
-  : call === "first-couple-go-left" ? (way === "right" ? "First Couple Go Right, Next Go Left" : "First Couple Go Left, Next Go Right") : `${NAMES[call]}${call === "square-thru" || call === "left-square-thru" ? ` ${String(count ?? 4)}` : call === "circle-left" || call === "circle-right" ? nth(QUARTERS, count ?? 4) : ""}`;
+  : call === "first-couple-go-left" ? (way === "right" ? "First Couple Go Right, Next Go Left" : "First Couple Go Left, Next Go Right") : `${NAMES[call]}${call === "square-thru" || call === "left-square-thru" ? ` ${String(count ?? 4)}` : call === "circle-left" || call === "circle-right" || call === "right-hand-star" || call === "left-hand-star" ? nth(QUARTERS, count ?? 4) : ""}`;
 /** A call as the caller says it. */
 /** In a line the outsides are the ends. */
 const whose = ({ call, who }: SquareCall) => ((call === "circulate" || call === "fold" || call === "cross-fold") && who === "outsides" ? "ends" : who);

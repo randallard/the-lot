@@ -50,8 +50,8 @@ can replace is replaced instead. Like casts share a row; one-offs have their own
 | `src/voice/web-speech.ts`:27 | `window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpe…` | Declares the speech-recognition constructors as optional properties of `window`; every use checks them for `undefined` first. |
 | `src/voice/floor-calls.ts`:235 | `(count ?? 4) as 1 \| 2 \| 3 \| 4` | The count comes from `COUNTS`, which only holds 1 to 4. |
 | `src/voice/floor-calls.ts`:236 | `(count ?? 1) as 1 \| 2 \| 3 \| 4` | How many a Separate goes around: from `COUNTS` too, or a 1. |
-| `src/dance/called.ts`:338, 945, 953 | `….map((k) => DANCERS.indexOf(k)) as [number, number]` | One of a step's pairs, which has two in it; `map` and `sort` keep the length. |
-| `src/dance/called.ts`:764 | `Object.assign(…) as Record<string, number>` | Every `Use`'s dials are a `Record<string, number>`, and `Object.assign` of a spread is typed `any`. |
+| `src/dance/called.ts`:340, 960, 968 | `….map((k) => DANCERS.indexOf(k)) as [number, number]` | One of a step's pairs, which has two in it; `map` and `sort` keep the length. |
+| `src/dance/called.ts`:779 | `Object.assign(…) as Record<string, number>` | Every `Use`'s dials are a `Record<string, number>`, and `Object.assign` of a spread is typed `any`. |
 | `src/voice/chain.ts`:98 | `out[j] as T` | A Fisher–Yates swap: `i` runs from `length - 1` down to 1 and `j` is in `[0, i]`, so both elements exist. |
 | `src/voice/chain.ts`:98 | `out[i] as T` | A Fisher–Yates swap: `i` runs from `length - 1` down to 1 and `j` is in `[0, i]`, so both elements exist. |
 | `src/voice/voice-test.test.ts`:243 | `step.id as ApplicationCallId` | The chain's steps are built from `STANDARD_APPLICATIONS`, so each id is an `ApplicationCallId`. |

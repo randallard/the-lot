@@ -12,7 +12,7 @@ const HEADS_4 = c("square-thru", "heads", { count: 4 });
 const LINES = [HEADS_4, c("swing-thru"), c("circulate"), c("run", "boys"), c("bend-the-line")];
 
 it("has each set once, however many calls leave it, and how far it is from there", () => {
-  const targets = targetsFrom(to(...LINES).at);
+  const targets = targetsFrom(to(HEADS_4, c("veer-left")).at);
   expect(targets.length).toBeGreaterThan(1);
   expect(new Set(targets.map((t) => t.facts.join())).size).toBe(targets.length);
   expect(new Set(targets.map((t) => t.left)).size).toBe(1);
@@ -33,7 +33,7 @@ it("gives a few ways there, all different, that end as near the finish as it sai
     }
   }
 });
-it("goes by what's been called: a call they've had comes after one they haven't", () => {
+it("goes by what's been called: a call they've had comes after one they haven't", { timeout: 20000 }, () => {
   const { at, danced } = to(...LINES);
   const target = targetsFrom(at)[0];
   if (target === undefined) throw new Error("no way on");

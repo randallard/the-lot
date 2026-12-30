@@ -52,7 +52,7 @@ import { MusicSheet, Notes } from "./MusicSheet";
 import { startsAt, stepOn } from "./floor-music";
 import { drawnFrom, drawnNow, goesOn, lengthsIn, OUT, sayingAfter } from "./get-in";
 import { CallButtons } from "./CallButtons";
-import { isCircle, offersFrom, remember, turnOf } from "./offers";
+import { byQuarters, offersFrom, remember, turnOf } from "./offers";
 import { useBand } from "./use-band";
 import { KeyFinder } from "../key/KeyFinder";
 import "./review2-phone.css";
@@ -724,7 +724,7 @@ export function SquaresScene() {
             {!settings && learning && <TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); if (trouble !== undefined) voice.fail(trouble); }}
               onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); mic(true); voice.start(); }} />}
             {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} session={voice.session} beats={beats} gone={beatNow} beat={60 / bpm} waiting={line.length} saying={saying} hints={hints}
-              next={whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w && !(isCircle(d) && (d.call.count ?? 4) < 4)).map((d) => callName(d.call)) }))} />}
+              next={whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w && !(byQuarters(d) && (d.call.count ?? 4) < 4)).map((d) => callName(d.call)) }))} />}
             {!settings && !listening && !learning && hints === null && whos.length > 0 && (
               <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
                 {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 4px", fontSize: whos.length > 4 ? 13 : undefined }} onClick={() => { setWho(w); }}>{nameWho(w)}</button>)}
