@@ -39,6 +39,8 @@ import { sinceHome } from "./towards";
 import { useFound } from "./use-found";
 import { findAway, findHome, findTargets } from "./ways";
 import { SetTable } from "./SetTable";
+import { Guide, type Place, type Say } from "../guide/Guide";
+import { gotHome, HELLO, inPlucker, isNew, metHim, nudge, onlyStep, PLUCKER, startLearning, whyWrong, type Lesson, type Part } from "../guide/plucker";
 import { useMedia } from "./use-media";
 import { CallingPanel, Mic } from "../voice/CallingPanel";
 import { CallsList } from "../voice/CallsList";
@@ -554,9 +556,13 @@ export function SquaresScene() {
   const [lessonsKept, setLessonsKept] = useState(true);
   const [teachingSheet, setTeachingSheet] = useState(false);
   const changeLessons = (next: Lessons) => { setLessons(next); setLessonsKept(saveLessons(next)); };
-  const lesson = inClass(lessons);
+  /** NPC Ryan leading somebody new in, a part of the page at a time, or null once they know their way about. */
+  const [guide, setGuide] = useState<Lesson | null>(() => (isNew(loadLessons().classes.length > 0 || savedChains().length > 0 || loadVoices().all.length > 0) ? HELLO : null));
+  const part = guide?.part ?? null;
+  const lesson = guide === null ? inClass(lessons) : null;
   const taught = useMemo(() => taughtTo(lesson), [lesson]);
-  const offersNow = useMemo(() => { const may = allowed(taught); return (at: Placements) => offers(at).filter(may); }, [taught]);
+  const guided = guide !== null;
+  const offersNow = useMemo(() => { const may = allowed(taught); return (at: Placements) => (guided ? inPlucker(at, offers(at)) : offers(at).filter(may)); }, [taught, guided]);
   /** Where they'll be when they've danced everything that's been called, and what fits there. */
   const then = after(stand, all);
   const fits = useMemo(() => offersNow(then), [offersNow, then]);
@@ -649,6 +655,19 @@ export function SquaresScene() {
     voice.back(line.slice(at).map(asPicked));
     showLine();
   };
+  // While he's leading they do one at a time, and he says what's next once they're there.
+  const steps = part === "led" ? (all.length > 0 ? [] : onlyStep(chain.length, fits)) : part === "alone" || part === "nudged" ? fits : [];
+  const wrong = part === "alone" && all.length === 0 ? whyWrong(last) : null;
+  const spotRef = useRef<HTMLElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const turnTo = (next: Part) => { setGuide((g) => (g === null ? null : { ...g, part: next })); };
+  const knowIt = () => { metHim(); setGuide(null); };
+  const peeking = part === "peek";
+  useEffect(() => {
+    if (!peeking) return;
+    const id = setTimeout(() => { setGuide((g) => (g?.part === "peek" ? { ...g, part: "hello" } : g)); }, 2300);
+    return () => { clearTimeout(id); };
+  }, [peeking]);
   const beatNow = useCallback(() => nightRef.current.beat, []);
 
   /** Off the floor and chatting, with this many squares and this much room between them; anyone who has to move does. */
@@ -679,6 +698,10 @@ export function SquaresScene() {
     setParty(squared(party));
     setStage("squaring");
   };
+  /** From hello to the first call, whoever's still on their way in. */
+  const begin = () => { startLearning(); nightRef.current.arriving = null; squareUp(); turnTo("led"); };
+  /** Met again, from the settings. */
+  const meetAgain = () => { setSettings(false); setHinting(false); gather(1, dial); setGuide(HELLO); };
   const skip = () => {
     const next = party.up === undefined ? squared(party) : party;
     nightRef.current.since = next.up?.settled ?? 0;
@@ -713,6 +736,17 @@ export function SquaresScene() {
 
   const hints = !lost ? null : targets === undefined ? <p className="hints" role="status">Looking for the way…</p> : <Hints at={came} targets={targets} danced={danced} taught={taught} colors={COLORS} onCall={press} />;
   const picked = chosen(lessons);
+  const know = { name: "I know my way around", go: knowIt };
+  const help = part === "nudged" ? nudge(then, offers) : null;
+  const say: Say | null = wrong !== null ? { text: wrong, picks: [{ name: "Get them home", go: takeHome }] }
+    : part === "hello" ? { text: "Oh, hi there! I’m NPC Ryan. Want to call a square dance?", picks: [{ name: "Let’s go", go: begin }, { name: "What’s an NPC?", go: () => { turnTo("npc"); } }, know] }
+    : part === "npc" ? { text: "A non-player character: I live in here, and I’m made of code. The real Ryan built me.", picks: [{ name: "Let’s go", go: begin }, know] }
+    : part === "led" && all.length === 0 ? { text: PLUCKER[chain.length]?.say ?? "", picks: [] }
+    : part === "turn" ? { text: "You just called a Chicken Plucker! Now get them home twice by yourself, and Allemande when it’s right.", picks: [{ name: "My turn", go: () => { turnTo("alone"); } }] }
+    : part === "nudged" && all.length === 0 ? { text: help === null ? "I’m stuck too. Let’s get them home." : isHome(then) ? "Start with a Square Thru 4, for the heads or the sides." : `From here I’d call ${help.call.call === "allemande-left" ? "the Allemande Left. They’ve got their corners, in order" : saying(help.call)}.`, picks: [{ name: "Got it", go: () => { turnTo("alone"); } }] }
+    : part === "ready" ? { text: "Home twice, by yourself! That’s all I teach for now. Want the rest of the page?", picks: [{ name: "Show it all", go: knowIt }, { name: "More practice", go: () => { setGuide({ part: "alone", homes: 0 }); } }] }
+    : null;
+  const place: Place = part === "peek" ? "peek" : part === "hello" || part === "npc" ? "front" : part === null || (part === "alone" && wrong === null) ? "away" : "beside";
   /** With calling to do, how many squares and the rest of the evening go in here too. */
   const more = <button aria-expanded={settings} style={{ flex: "1 0 auto", minHeight: 44, paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>;
 
@@ -730,7 +764,7 @@ export function SquaresScene() {
           <gridHelper args={[FLOOR, 80, hall.lines, hall.lines]} position={[-FLOOR / 2, 0, FLOOR / 2]} />
           <Walls hall={hall} />
           <CameraCrew half={half} at={middle} cue={cue} />
-          <Caller nightRef={nightRef} party={party} music={band.beat} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} onChain={keepChain} />
+          <Caller nightRef={nightRef} party={party} music={band.beat} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} onChain={(calls, onBeat) => { keepChain(calls, onBeat); setGuide((g) => (g === null ? null : gotHome(g, calls))); }} />
           {party.sets.map((set, i) => <Square key={`${String(party.first)}-${String(i)}`} set={set} square={i} party={party} nightRef={nightRef} />)}
           {party.watchers.map((shape, i) => <Person key={`${String(party.first)}-w${String(i)}`} shape={shape} color={WATCHERS_WEAR[i % WATCHERS_WEAR.length]} at={() => bodyAt(party, nightRef.current, { watcher: i })} />)}
           {stage === "arriving" && party.change?.leaving.map(({ shape, who }, k) => {
@@ -740,7 +774,27 @@ export function SquaresScene() {
         </Canvas>
       </div>
       {finding && <KeyFinder band={band} onClose={() => { setFinding(false); }} />}
-      <div className="r2p squares">
+      {guide !== null && <Guide place={place} say={say} spotRef={spotRef} nextRef={nextRef} />}
+      {guide !== null && calling && (
+        <div className="r2p squares">
+          <div style={{ display: "flex", gap: 6, height: 44 }}>
+            <p role="status" className="strip-said">{doing}{working}.</p>
+            <CallStrip session={voice.session} dancing={call} beats={beats} gone={beatNow} line={line} saying={sayingAfter} starred={starred} onBack={takeBack} doing={`${idling}${working}`} />
+          </div>
+          <div className="guide-calls">
+            <div role="group" aria-label="Call">
+              {steps.map((d) => <button key={saying(d.call)} ref={part === "led" ? nextRef : undefined} className={part === "led" ? "is-next" : undefined} onClick={() => { press([d]); }}>{saying(d.call)}</button>)}
+            </div>
+            <i ref={spotRef} />
+          </div>
+          <div style={{ display: "flex", gap: 6, minHeight: 44 }}>
+            {(part === "alone" || part === "nudged") && <button disabled={part === "nudged" || all.length > 0 || wrong !== null} style={{ flex: 1, minHeight: 44 }} onClick={() => { turnTo("nudged"); }}>What’s next?</button>}
+            {(part === "alone" || part === "nudged") && <span style={{ flex: 1, alignSelf: "center", textAlign: "center" }}>Home {guide.homes} of 2</span>}
+            {part !== "ready" && <button style={{ flex: 1, minHeight: 44 }} onClick={knowIt}>Skip the tour</button>}
+          </div>
+        </div>
+      )}
+      {guide === null && <div className="r2p squares">
         {choosing && <MusicSheet band={band} onClose={() => { setChoosing(false); }} onFindKey={() => { voice.stop(); band.stop(); setFinding(true); }} />}
         {showCalls && <CallsList said={said} voice={mine} saying={saying} onClear={voice.clearLog} onClose={() => { setShowCalls(false); }} />}
         {looking !== null && <ChainsSheet chains={chains} open={looking === "last" ? chains[0]?.id ?? null : null} kept={kept} untaught={(chain) => chain.calls.some((c) => !knows(taught, c.call))} onChange={changeChains} onClose={() => { setLooking(null); }}
@@ -782,6 +836,7 @@ export function SquaresScene() {
               <button style={{ flex: 1, minHeight: 44, padding: "0 6px" }} onClick={() => { setLooking("list"); }}>Your chains: {chains.length === 0 ? "none yet" : chains.length}</button>
               <button style={{ flex: 1, minHeight: 44, padding: "0 6px" }} onClick={() => { setCue((k) => k + 1); }}>View from the stage</button>
             </div>
+            <button style={{ minHeight: 44 }} onClick={meetAgain}>Learn to call with NPC Ryan</button>
           </div>
         )}
         {calling && (
@@ -829,7 +884,7 @@ export function SquaresScene() {
             </div>
           </>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

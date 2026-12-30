@@ -1,0 +1,77 @@
+/**
+ * 🧪 **NPC Ryan's first lesson: the Chicken Plucker** (2026-12-30, exploratory). Somebody learning to call has nearly always danced these, so it's
+ * the calling that's new. He leads them through it once, then they do it by themselves. Nothing's drawn in here, and the words are his.
+ */
+import { DANCERS, formationOf, isAllemande, isGrand, type Danced, type SquareCall, type SquareSet } from "square-one";
+
+interface Step { readonly call: SquareCall; readonly say: string }
+const step = (say: string, call: SquareCall["call"], who: SquareCall["who"] = "all", count?: 4): Step => ({ say, call: { call, who, ...(count === undefined ? {} : { count }) } });
+export const PLUCKER: readonly Step[] = [
+  step("You’ve danced a Chicken Plucker. Now you get to call one! Start with the heads.", "square-thru", "heads", 4),
+  step("Everybody’s got their corner, so you could Allemande Left right now. Let’s take the long way instead.", "right-and-left-thru"),
+  step("Now the outsides arch and the centers dive.", "dive-thru"),
+  step("Send the centers across.", "pass-thru", "centers"),
+  step("Halfway. The boys have their right-hand girl now, not their corner. So we do it all again.", "right-and-left-thru"),
+  step("Dive again.", "dive-thru"),
+  step("And across. Watch who they meet.", "pass-thru", "centers"),
+  step("Corners again, and everybody’s in order. That’s your Allemande Left!", "allemande-left"),
+  step("And there’s their partner. After this they promenade home on their own.", "right-and-left-grand"),
+];
+const isLike = (a: SquareCall, b: SquareCall): boolean => a.call === b.call && a.count === b.count && (a.who === b.who || (b.who === "heads" && a.who === "sides"));
+
+/** Out of what's legal, the calls of a Chicken Plucker. They may Allemande when it's wrong, and find out, but not from home, where it's no lesson. */
+export function inPlucker(at: SquareSet, legal: readonly Danced[]): readonly Danced[] {
+  const home = formationOf(at) === "squared-set";
+  return legal.filter(({ call }) => PLUCKER.some((p) => isLike(call, p.call)) && (home ? call.call === "square-thru" : call.call !== "right-and-left-grand" || isGrand(at)));
+}
+/** Only the one he's pointing at. */
+export const onlyStep = (n: number, legal: readonly Danced[]): readonly Danced[] => legal.filter(({ call }) => { const s = PLUCKER[n]; return s !== undefined && isLike(call, s.call) && call.who === s.call.who; });
+
+const keyOf = (at: SquareSet): string => DANCERS.map((k) => `${String(at[k].x)} ${String(at[k].y)} ${String(((at[k].facing % 360) + 360) % 360)}`).join();
+/** What to call next to get them home the shortest way, or null if there's none in a Chicken Plucker. */
+export function nudge(at: SquareSet, offers: (at: SquareSet) => readonly Danced[]): Danced | null {
+  const seen = new Set([keyOf(at)]);
+  let edge: readonly { readonly first: Danced | null; readonly at: SquareSet }[] = [{ first: null, at }];
+  while (edge.length > 0) {
+    const next: { readonly first: Danced; readonly at: SquareSet }[] = [];
+    for (const from of edge) for (const d of inPlucker(from.at, offers(from.at))) {
+      const first = from.first ?? d;
+      if (d.call.call === "right-and-left-grand" || (d.call.call === "allemande-left" && isAllemande(from.at))) return first;
+      if (d.call.call === "allemande-left" || seen.has(keyOf(d.after))) continue;
+      seen.add(keyOf(d.after));
+      next.push({ first, at: d.after });
+    }
+    edge = next;
+  }
+  return null;
+}
+/** Why the call they've just done was the wrong Allemande Left, or null if it wasn't one. */
+export function whyWrong(last: Danced | null): string | null {
+  if (last?.call.call !== "allemande-left" || isGrand(last.after)) return null;
+  // "1b" is the first boy, and his corner's the fourth girl.
+  const corners = last.steps[0]?.pairs.every((two) => { const [boy, girl] = [...two].sort((a, b) => a.charCodeAt(1) - b.charCodeAt(1)); return (Number(boy?.[0]) + 3) % 4 === Number(girl?.[0]) % 4; }) ?? false;
+  return corners
+    ? "They had their corners, but the couples were out of order, so that’s not their partner. Happens to us all."
+    : "Those weren’t their corners, so there’s no Right and Left Grand from here. Happens to us all.";
+}
+
+/** Meeting him, then being led, their turn, and what may come up in it. */
+export type Part = "peek" | "hello" | "npc" | "led" | "turn" | "alone" | "nudged" | "wrong" | "ready";
+export interface Lesson { readonly part: Part; /** How many times they've got them home by themselves. */ readonly homes: number }
+export const HELLO: Lesson = { part: "peek", homes: 0 };
+export const ENOUGH = 2;
+/** Everybody's home, by these calls. It only counts as one if it was a Chicken Plucker's, start to finish. */
+export function gotHome(l: Lesson, calls: readonly SquareCall[]): Lesson {
+  if (l.part === "led") return { ...l, part: "turn" };
+  if (l.part !== "alone" && l.part !== "nudged") return l;
+  const theirs = calls.every((c) => c.call === "promenade" || PLUCKER.some((p) => isLike(c, p.call))) && calls.some((c) => c.call === "right-and-left-grand");
+  const homes = l.homes + (theirs ? 1 : 0);
+  return { part: homes >= ENOUGH ? "ready" : "alone", homes };
+}
+
+const WHERE = "square-dance-guide";
+/** He says hello to somebody who's never been here, and again if they left before he was done: `been` is whether there's anything of theirs already. */
+export const isNew = (been: boolean): boolean => { try { const met = localStorage.getItem(WHERE); return met === "learning" || (met === null && !been); } catch { return false; } };
+const write = (how: "learning" | "met"): void => { try { localStorage.setItem(WHERE, how); } catch { /* He'll go by what else is kept. */ } };
+export const startLearning = (): void => { write("learning"); };
+export const metHim = (): void => { write("met"); };
