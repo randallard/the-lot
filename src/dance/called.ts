@@ -19,6 +19,7 @@ import { courtesyHold } from "./courtesy";
 import { asTheyAre, boxLift, boxWalk, lifted, strain, topOf, twirlWalk, type Lift } from "./under";
 import { growBody } from "./accommodation";
 import { foldWalk, inFolds } from "./folds";
+import { fallenBack, fallsBack, THREE_STEPS } from "./fall-back";
 import { evenly, flutterWalk, inRounds, roundWalk, starWalk } from "./rounds";
 import { closeOf, joinedIn, standingHands, type Joined } from "./joined";
 import { passingClearance } from "./passing";
@@ -101,7 +102,7 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       // A square's four have further to come in, and the boys or the girls to go out again too.
       case "hand-star": return b - a + (home || call.who === "boys" || call.who === "girls" ? 2 : 0);
       case "sweep": return home ? 4 : 3;
-      case "flutter": case "wheel-around": case "go": case "circle": case "open-out": case "clover": case "separate": case "make-room": case "single-circle": case "ring": case "balance": return b - a;
+      case "flutter": case "wheel-around": case "go": case "circle": case "open-out": case "clover": case "separate": case "make-room": case "single-circle": case "ring": case "balance": case "up-and-back": return b - a;
       case "hinge": case "cast": case "orbit": case "couples-hinge": case "cast-couple": case "scoot": case "flip": case "fold": case "cross-run": case "recycle": case "face-in": return b - a;
       // A beat more than it's charted at, or they run: one end of the line goes to the far side of the other. From lines they go by each other out there, which takes one more.
       case "cross-fold": return b - a + (formationOf(from) === "lines-facing-out" ? 2 : 1);
@@ -495,6 +496,23 @@ function alamo(s: SquareSet, [a, b]: readonly [number, number], { start, end, be
     };
   };
 }
+/**
+ * Forward and Back: up in three beats, a touch, and back in three. Facing lines wait three steps back (`fall-back.ts`), so there it starts and ends there, and nose to nose is as far as
+ * they come. Anybody else comes up as far as there's room for, three steps at most.
+ */
+function upAndBack(s: SquareSet, from: Placements, { call: { who } }: Danced, { start, beats }: Stops): readonly Way[] {
+  const lines = fallsBack(from);
+  const goes = DANCERS.map((k) => who === "all" || (Math.abs(from[k].y) === 3) === (who === "heads"));
+  const up = (d: number, by: number): Spot => { const p = nth(start, d); return nth(goes, d) ? { x: p.x + by * Math.sin(p.yaw), z: p.z + by * Math.cos(p.yaw), yaw: p.yaw } : p; };
+  const fits = (by: number) => start.every((p, i) => start.every((q, j) => j <= i || apart(up(i, by), up(j, by)) >= Math.min(apart(p, q), nth(nth(s.need, i), j) + 0.03) - 1e-6));
+  let far = 0;
+  if (!lines) while (far < THREE_STEPS && fits(far + 0.02)) far += 0.02;
+  return start.map((p, d) => ({ walk: (beat) => {
+    const b = Math.min(beats, Math.max(0, beat));
+    const near = ease(b / 3) * ease((7 - b) / 3);
+    return lines ? fallenBack(p, 1 - near) : up(d, far * near);
+  } }));
+}
 /** How far up they go in a Balance (m). */
 const ROCK = 0.22;
 /** Up and back where they stand, hands joined. */
@@ -799,7 +817,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   const uses: Use[][] = all.map(() => []);
   const stars: Star[] = [];
   const pulls: { who: readonly [number, number]; pull: PullBy }[] = [];
-  const ways: Way[] = all.map((d) => (TAG_CALLS.has(danced.call.call) ? tagged(s, danced, stops, d) : step.figure === "ring" ? ringed(s, danced, stops, d) : step.figure === "balance" ? rocked(nth(start, d), beats) : byTwos(danced) ? twos(s, danced, stops, d, from) : danced.call.call === "double-pass-thru" ? files(s, stops, d) : (danced.call.call === "right-and-left-grand" ? grand : straight)(s, from, danced, stops, d)));
+  const ways: Way[] = step.figure === "up-and-back" ? [...upAndBack(s, from, danced, stops)] : all.map((d) => (TAG_CALLS.has(danced.call.call) ? tagged(s, danced, stops, d) : step.figure === "ring" ? ringed(s, danced, stops, d) : step.figure === "balance" ? rocked(nth(start, d), beats) : byTwos(danced) ? twos(s, danced, stops, d, from) : danced.call.call === "double-pass-thru" ? files(s, stops, d) : (danced.call.call === "right-and-left-grand" ? grand : straight)(s, from, danced, stops, d)));
   const give = (a: number, b: number, [ua, ub]: readonly [readonly Use[], readonly Use[]]) => { uses[a]?.push(...ua); uses[b]?.push(...ub); };
   const pathOf = (a: number, b: number, of: (beau: boolean) => Walk) => { ways[a] = { walk: of(true) }; ways[b] = { walk: of(false) }; };
   /** The hands they have before it, and the ones they have after: the call's own carry on from the one and into the other. */
@@ -936,11 +954,17 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
     }
   } });
   // All the way round a circle, or in a Balance, they have both hands, from when they're in reach; and into an Alamo ring the left, and the right as they get there.
-  if (step.figure === "ring" || step.figure === "balance" || danced.call.call === "alamo-style") for (const j of [...after]) {
+  if (step.figure === "ring" || step.figure === "balance" || step.figure === "up-and-back" || danced.call.call === "alamo-style") for (const j of [...after]) {
     const had = [...before].find(({ pair, sides }) => pair[0] === j.pair[0] && pair[1] === j.pair[1] && sides[0] === j.sides[0] && sides[1] === j.sides[1]);
     if (had) before.delete(had);
     after.delete(j);
     hold(j.pair[0], j.pair[1], j.sides, j.up, had ? -Infinity : danced.call.call === "alamo-style" && j.sides[0] === 1 ? beats - 0.5 : 1.5, Infinity, j.grip);
+  }
+  // Couples, and whole lines, go up hand in hand.
+  if (step.figure === "up-and-back" && was !== "circle") for (const a of all) for (const b of all) {
+    const [p, q] = [nth(start, a), nth(start, b)];
+    const left = (q.x - p.x) * Math.cos(p.yaw) - (q.z - p.z) * Math.sin(p.yaw);
+    if (left > 0 && left < 2.2 * s.near && Math.abs((q.x - p.x) * Math.sin(p.yaw) + (q.z - p.z) * Math.cos(p.yaw)) < 0.1 && Math.cos(p.yaw - q.yaw) > 0.9 && moves(step, a)) hold(a, b, [0, 1], false, 0.9, beats - 0.9);
   }
   // The rest they let go of as it starts, or take as it ends.
   // A Grand's first hand from a wave is the one they have, until they're round and stepping by.
@@ -1062,7 +1086,7 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   "tag-the-line": "Tag the Line", "three-quarter-tag": "Three-Quarter Tag", "half-tag": "Half Tag", "quarter-tag": "Quarter Tag",
   "allemande-right": "Allemande Right", "single-circle-to-a-wave": "Single Circle to a Wave", "circle-left": "Circle Left", "circle-right": "Circle Right",
   "alamo-style": "Allemande Left, Alamo Style", balance: "Balance",
-  "right-hand-star": "Right Hand Star", "left-hand-star": "Left Hand Star",
+  "right-hand-star": "Right Hand Star", "left-hand-star": "Left Hand Star", "forward-and-back": "Forward and Back",
 };
 const QUARTERS = ["", " a Quarter", " Halfway", " Three Quarters", ""] as const;
 const FACE = { in: "Face In", out: "Face Out", left: "Face Left", right: "Face Right" } as const;

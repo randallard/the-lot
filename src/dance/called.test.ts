@@ -6,6 +6,7 @@ import { samplePair } from "./body-sample";
 import { beatsOf, called, drawn, saying, STAR, toss, type Called } from "./called";
 import { joinedIn, standingHands } from "./joined";
 import { armPoints, bodyOf, fromDials, wornBody } from "./whole-move";
+import { fallenBack, fallsBack } from "./fall-back";
 import { newParty } from "./party";
 import { homeOf, squareOf, standing, type SquareSet } from "./square-set";
 
@@ -37,7 +38,9 @@ describe("any call after any other", () => {
     for (const steps of evenings) for (const { s, from, d, c, name } of steps) for (let i = 0; i < 8; i++) {
       expect(c.beats).toBeCloseTo(beatsOf(from, d), 9);
       for (const [beat, at, formation] of [[0, from, need(formationOf(from))], [c.beats, d.after, d.formation]] as const) {
-        const [p, q] = [c.spot(i, beat), standing(s, at, formation, i)];
+        const there = standing(s, at, formation, i);
+        // Facing lines wait three steps back, and go forward and back from there.
+        const [p, q] = [c.spot(i, beat), d.call.call === "forward-and-back" ? fallenBack(there, fallsBack(at) ? 1 : 0) : there];
         expect(Math.hypot(p.x - q.x, p.z - q.z), `${name}, dancer ${String(i)} at ${String(beat)}`).toBeLessThan(1e-6);
         expect(Math.cos(p.yaw - q.yaw), `${name}, dancer ${String(i)} at ${String(beat)}`).toBeCloseTo(1, 6);
       }
@@ -282,6 +285,7 @@ describe("any call after any other", () => {
     [EIGHT_CHAIN, A("alamo-style")], [EIGHT_CHAIN, A("ocean-wave"), A("balance")], [EIGHT_CHAIN, A("slide-thru"), A("ocean-wave"), A("balance")],
     [W("heads", "square-thru", 2), A("ocean-wave"), C("cross-run"), A("alamo-style")], [W("all", "circle-left", 2), A("alamo-style")],
     [W("heads", "square-thru", 2), A("square-thru"), A("alamo-style")], [W("heads", "pass-thru"), W("sides", "star-thru"), A("alamo-style")],
+    [A("forward-and-back"), W("heads", "forward-and-back"), W("sides", "forward-and-back")], [W("all", "circle-left", 1), A("forward-and-back")], [W("all", "circle-left", 1), W("heads", "forward-and-back")], [EIGHT_CHAIN, A("slide-thru"), A("forward-and-back")],
     ...(["right-hand-star", "left-hand-star"] as const).flatMap((star) => ([2, 3] as const).flatMap((n) => [
       [W("heads", star, n)], [W("boys", star, n)], [EIGHT_CHAIN, W("all", star, n)], [EIGHT_CHAIN, A("slide-thru"), W("all", star, n)], [STAR_IN, W("centers", star, n)],
     ])),
