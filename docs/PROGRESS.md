@@ -1,6 +1,6 @@
 # Progress & Status
 
-_Last updated: 2026-12-29_
+_Last updated: 2026-12-30_
 
 ## Status / next
 
@@ -5783,3 +5783,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-29-58-home-from-a-weave.md`](journal/2026-12-29-58-home-from-a-weave.md).
 - **2026-12-29** — the promenades, Grand Square, Weave the Ring and Swing go out to townage.app on square-one `v0.18.0`.
   See [`journal/2026-12-29-60-promenades-out-to-townage.md`](journal/2026-12-29-60-promenades-out-to-townage.md).
+- **2026-12-30** — the rest of the legal starts, and room in a Ladies Chain, go out to townage.app on square-one `v0.19.0`.
+  See [`journal/2026-12-30-69-legal-starts-out-to-townage.md`](journal/2026-12-30-69-legal-starts-out-to-townage.md).
