@@ -19,7 +19,7 @@ const TALL = 74;
 const BIG = 1.5;
 const between = (low: number, x: number, high: number): number => Math.max(low, Math.min(high, x));
 
-export function Guide({ place, say, spotRef, nextRef }: { readonly place: Place; readonly say: Say | null; /** Where he stands by the buttons. */ readonly spotRef: RefObject<HTMLElement | null>; /** What he points at. */ readonly nextRef: RefObject<HTMLElement | null> }) {
+export function Guide({ place, say, side = false, spotRef, nextRef }: { readonly place: Place; /** What he says goes to the left of him, clear of what's above. */ readonly side?: boolean; readonly say: Say | null; /** Where he stands by the buttons. */ readonly spotRef: RefObject<HTMLElement | null>; /** What he points at. */ readonly nextRef: RefObject<HTMLElement | null> }) {
   const him = useRef<HTMLButtonElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
   const doing = useRef<Doing>({ point: null, wave: false, talk: false, lively: 0, look: 0 });
@@ -43,7 +43,7 @@ export function Guide({ place, say, spotRef, nextRef }: { readonly place: Place;
     const big = place === "peek" || place === "front" ? BIG : 1;
     const spot = spotRef.current?.getBoundingClientRect();
     const next = place === "beside" ? nextRef.current?.getBoundingClientRect() : undefined;
-    const usual: Spot = place === "peek" ? { x: w - 6, y: h * 0.5 } : place === "front" ? { x: w / 2, y: h * 0.62 }
+    const usual: Spot = place === "peek" ? { x: w - 6, y: h * 0.5 } : place === "front" ? { x: w / 2, y: Math.max(h * 0.62, Math.min(h - TALL * BIG - 10, (bubble.current?.offsetHeight ?? 0) + TALL * BIG + 26)) }
       : place === "away" ? { x: w + 110, y: h * 0.62 } : spot === undefined ? { x: w - 80, y: h * 0.6 } : { x: spot.left + spot.width / 2, y: spot.top + spot.height / 2 };
     const goal = place === "front" || place === "beside" ? put.current ?? usual : usual;
     const was = body.current ?? { x: w + 110, y: h * 0.5, vx: 0, vy: 0, tilt: 0, spin: 0, squash: 0 };
@@ -62,6 +62,16 @@ export function Guide({ place, say, spotRef, nextRef }: { readonly place: Place;
     const u = bubble.current;
     if (u === null) return;
     const { offsetWidth: bw, offsetHeight: bh } = u;
+    // Dragged too far over for that, it goes where it does the rest of the time.
+    const by = now.x - WIDE - bw - 10;
+    if (side && by >= 4) {
+      const top = between(8, now.y - TALL, h - bh - 8);
+      u.style.transform = `translate(${String(by)}px, ${String(top)}px)`;
+      u.dataset.below = "side";
+      u.style.setProperty("--tail", `${String(between(22, now.y - 30 - top, bh - 22))}px`);
+      u.dataset.shown = String(settled);
+      return;
+    }
     const left = between(12, now.x - bw * 0.62, w - bw - 12);
     const over = now.y - TALL * big - bh - 14;
     // By the buttons it goes under him, where it doesn't hide the dancers.
@@ -112,7 +122,7 @@ export function Guide({ place, say, spotRef, nextRef }: { readonly place: Place;
   return (
     <div className="guide">
       {say !== null && (
-        <div className="guide-bubble" ref={bubble} role="group" aria-label="NPC Ryan says">
+        <div className={`guide-bubble${side ? " is-side" : ""}`} ref={bubble} role="group" aria-label="NPC Ryan says">
           <p role="status">{poked ? "Hey, that tickles!" : say.text}</p>
           {say.picks.length > 0 && <div>{say.picks.map(({ name, go }, i) => <button key={name} className={i === 0 ? "is-main" : undefined} onClick={go}>{name}</button>)}</div>}
         </div>

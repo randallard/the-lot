@@ -5831,3 +5831,6 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   Ryan's first lesson (86). See [`journal/2026-12-30-90-the-count-stays-up.md`](journal/2026-12-30-90-the-count-stays-up.md).
 - **2026-12-30 (91):** NPC Ryan's hands are no longer cut off. On `lessons`, not released; Ryan is trying his first lesson. See
   [`journal/2026-12-30-91-his-hands.md`](journal/2026-12-30-91-his-hands.md).
+- **2026-12-30 (94):** NPC Ryan teaches the set's picture, then Square Thru, Right and Left Thru, Dive Thru and Pass Thru, one at a time. On `lessons`, not released,
+  with the call levels (92) merged. **Next:** his music, voice and review steps. See
+  [`journal/2026-12-30-94-the-picture-and-the-moves.md`](journal/2026-12-30-94-the-picture-and-the-moves.md).

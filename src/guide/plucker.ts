@@ -3,6 +3,8 @@
  * the calling that's new. He leads them through it once, then they do it by themselves. Nothing's drawn in here, and the words are his.
  */
 import { DANCERS, formationOf, isAllemande, isGrand, type Danced, type SquareCall, type SquareSet } from "square-one";
+import { FIRST, HOMES, homeWith, MOVES, type Learning } from "./moves";
+import type { Spotting } from "./picture";
 
 interface Step { readonly call: SquareCall; readonly say: string }
 const step = (say: string, call: SquareCall["call"], who: SquareCall["who"] = "all", count?: 4): Step => ({ say, call: { call, who, ...(count === undefined ? {} : { count }) } });
@@ -55,14 +57,36 @@ export function whyWrong(last: Danced | null): string | null {
     : "Those weren’t their corners, so there’s no Right and Left Grand from here. Happens to us all.";
 }
 
-/** Meeting him, then being led, their turn, and what may come up in it. */
-export type Part = "peek" | "hello" | "npc" | "led" | "turn" | "alone" | "nudged" | "wrong" | "ready";
-export interface Lesson { readonly part: Part; /** How many times they've got them home by themselves. */ readonly homes: number }
+/**
+ * Meeting him, then being led, their turn, and what may come up in it. Then the set's picture, what its words are, and looking for an Allemande Left in it.
+ * Then a move at a time: what it's for, calling it a `way`, getting home from there (`own`), the `next` way, and home with it by themselves (`free`).
+ */
+export type Part = "peek" | "hello" | "menu" | "npc" | "led" | "turn" | "alone" | "nudged" | "ready" | "picture" | "words" | "spot" | "seen" | "tell" | "way" | "own" | "next" | "mine" | "free" | "moved" | "finished";
+export interface Lesson {
+  readonly part: Part;
+  /** How many times they've got them home by themselves. */
+  readonly homes: number;
+  readonly spot?: Spotting;
+  readonly learn?: Learning;
+  /** They've asked what's next, and he's saying. */
+  readonly hint?: boolean;
+  /** He got them home, so it isn't one of theirs. */
+  readonly helped?: boolean;
+}
 export const HELLO: Lesson = { part: "peek", homes: 0 };
 export const ENOUGH = 2;
 /** Everybody's home, by these calls. It only counts as one if it was a Chicken Plucker's, start to finish. */
 export function gotHome(l: Lesson, calls: readonly SquareCall[]): Lesson {
   if (l.part === "led") return { ...l, part: "turn" };
+  if (l.part === "own" || l.part === "free") {
+    const { helped = false, hint: _, ...rest } = l;
+    const was = l.learn ?? FIRST;
+    // From a way he's shown them, however they got home, they've called it and seen where it goes.
+    if (l.part === "free" && helped) return { ...rest, helped: false };
+    const learn = homeWith(was, calls);
+    if (l.part === "free") return { ...rest, helped: false, learn, part: learn.homes.length >= HOMES ? "moved" : "free" };
+    return { ...rest, helped: false, learn, part: learn.way >= (MOVES[learn.move]?.ways.length ?? 0) ? "mine" : "next" };
+  }
   if (l.part !== "alone" && l.part !== "nudged") return l;
   const theirs = calls.every((c) => c.call === "promenade" || PLUCKER.some((p) => isLike(c, p.call))) && calls.some((c) => c.call === "right-and-left-grand");
   const homes = l.homes + (theirs ? 1 : 0);
@@ -75,3 +99,11 @@ export const isNew = (been: boolean): boolean => { try { const met = localStorag
 const write = (how: "learning" | "met"): void => { try { localStorage.setItem(WHERE, how); } catch { /* He'll go by what else is kept. */ } };
 export const startLearning = (): void => { write("learning"); };
 export const metHim = (): void => { write("met"); };
+
+/** How far through they'd got, for when they're back: the picture, or which move. */
+export type Reached = "picture" | number;
+const REACHED = "square-dance-guide-at";
+export const reached = (): Reached | null => { try { const at = localStorage.getItem(REACHED); return at === "picture" ? at : at !== null && /^\d$/.test(at) && Number(at) < MOVES.length ? Number(at) : null; } catch { return null; } };
+export const keepReached = (at: Reached): void => { try { localStorage.setItem(REACHED, String(at)); } catch { /* They can pick it from the menu. */ } };
+/** Whether he's somebody they know, so he asks where to start in place of saying who he is. */
+export const knowsHim = (): boolean => { try { return localStorage.getItem(WHERE) === "met" || reached() !== null; } catch { return false; } };

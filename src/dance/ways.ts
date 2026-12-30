@@ -11,12 +11,15 @@ import { mayBy, olderToo, routesTo, targetsFrom, type Route, type Target } from 
 export type Ask = { readonly taught?: Taught } & (
   | { readonly what: "away"; readonly at: Placements }
   | { readonly what: "home"; readonly at: Placements }
+  | { readonly what: "lesson"; readonly at: Placements }
   | { readonly what: "targets"; readonly at: Placements }
   | { readonly what: "routes"; readonly at: Placements; readonly target: Target; readonly danced: readonly Danced[] });
 export interface Answers {
   /** How many calls to an Allemande Left, or null if there's no way. */
   readonly away: number | null;
   readonly home: readonly Danced[];
+  /** As a teacher would: to an Allemande Left that's right, or straight home if that's as near. */
+  readonly lesson: readonly Danced[];
   readonly targets: readonly Target[];
   readonly routes: readonly Route[];
 }
@@ -30,6 +33,11 @@ export function work(ask: Ask): Answer {
   switch (ask.what) {
     case "away": return knows(taught, "allemande-left") ? toAllemande(ask.at, 12, mayBy(taught), olderToo(taught))?.length ?? null : null;
     case "home": return wayHome(ask.at, 12, mayBy(taught), olderToo(taught)) ?? [];
+    case "lesson": {
+      const may = mayBy(taught);
+      const [straight, corners] = [wayHome(ask.at, 8, may), toAllemande(ask.at, 8, may)];
+      return (straight !== null && (corners === null || straight.length <= corners.length) ? straight : corners) ?? [];
+    }
     case "targets": return targetsFrom(ask.at, taught);
     case "routes": return routesTo(ask.at, ask.target, ask.danced, taught);
   }
@@ -85,7 +93,7 @@ export function ways(make: () => Worker): Ways {
 }
 const theWays = ways(() => new Worker(new URL("./ways.worker.ts", import.meta.url), { type: "module" }));
 
-const nothing = () => ({ away: new WeakMap<Placements, Promise<number | null>>(), home: new WeakMap<Placements, Promise<readonly Danced[]>>(), targets: new WeakMap<Placements, Promise<readonly Target[]>>() });
+const nothing = () => ({ away: new WeakMap<Placements, Promise<number | null>>(), home: new WeakMap<Placements, Promise<readonly Danced[]>>(), lesson: new WeakMap<Placements, Promise<readonly Danced[]>>(), targets: new WeakMap<Placements, Promise<readonly Target[]>>() });
 /** What's been found with every move there is, and with each list of moves a class has been taught. */
 const withAll = nothing();
 const withTaught = new WeakMap<readonly string[], ReturnType<typeof nothing>>();
@@ -102,5 +110,6 @@ const once = <T>(all: WeakMap<Placements, Promise<T>>, at: Placements, find: () 
 };
 export const findAway = (at: Placements, taught: Taught) => once(found(taught).away, at, () => theWays.find<"away">({ what: "away", at, taught }));
 export const findHome = (at: Placements, taught: Taught) => once(found(taught).home, at, () => theWays.find<"home">({ what: "home", at, taught }));
+export const findLesson = (at: Placements, taught: Taught) => once(found(taught).lesson, at, () => theWays.find<"lesson">({ what: "lesson", at, taught }));
 export const findTargets = (at: Placements, taught: Taught) => once(found(taught).targets, at, () => theWays.find<"targets">({ what: "targets", at, taught }));
 export const findRoutes = (at: Placements, target: Target, danced: readonly Danced[], taught: Taught) => theWays.find<"routes">({ what: "routes", at, target, danced, taught });
