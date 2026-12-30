@@ -28,6 +28,17 @@ it("has one button for each way round, and asks how far", () => {
   expect(called.map((d) => [d.call.call, d.call.count])).toEqual([["circle-right", 2]]);
   expect(names()).toContain("Rollaway");
 });
+it("asks how far the heads promenade, and just sends everybody round", () => {
+  const called: Danced[] = [];
+  const fits = offersFrom(SQUARED_SET);
+  const { rerender } = render(<CallButtons fits={fits} who="heads" onCall={(d) => { called.push(d); }} />);
+  tap("Promenade…");
+  expect(names()).toEqual(["A quarter", "Halfway", "Three quarters", "All the way", "Other calls"]);
+  tap("Three quarters");
+  rerender(<CallButtons fits={fits} who="all" onCall={(d) => { called.push(d); }} />);
+  tap("Promenade Home");
+  expect(called.map((d) => [d.call.who, d.call.count, d.beats])).toEqual([["heads", 3, 12], ["all", undefined, 16]]);
+});
 it("asks how far to turn a star, and only as far as there is", () => {
   const called: Danced[] = [];
   render(<CallButtons fits={offersFrom(SQUARED_SET)} who="heads" onCall={(d) => { called.push(d); }} />);

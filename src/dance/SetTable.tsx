@@ -46,6 +46,8 @@ export interface SetTableProps {
   /** Calls to an Allemande Left, or null when it's further than anybody looked. */
   /** How many calls to an Allemande Left, null if there's no way, undefined while that's being worked out. */
   readonly away: number | null | undefined;
+  /** What to say when there's no way to one. */
+  readonly far: string;
   /** Whether the way to a Right and Left Grand is being shown, and how to have it shown or not. */
   readonly hinting: boolean;
   readonly onHint: () => void;
@@ -53,7 +55,7 @@ export interface SetTableProps {
   readonly finish: Finish | null;
 }
 
-export function SetTable({ set, colors, coming, facts: [formation, ...facts], away, hinting, onHint, finish }: SetTableProps) {
+export function SetTable({ set, colors, coming, facts: [formation, ...facts], away, far, hinting, onHint, finish }: SetTableProps) {
   const [asked, setAsked] = useState(false);
   return (
     <section className="set-table" aria-label="Where the set stands">
@@ -68,7 +70,7 @@ export function SetTable({ set, colors, coming, facts: [formation, ...facts], aw
         {finish === null ? (
           <div className="set-table-away">
             <button aria-pressed={hinting} onClick={onHint}>Hint</button>
-            <span>{away === undefined ? "Counting the calls…" : away === null ? "A long way to go" : `${String(away)} ${away === 1 ? "call" : "calls"} to Allemande Left`}</span>
+            <span>{away === undefined ? "Counting the calls…" : away === null ? far : `${String(away)} ${away === 1 ? "call" : "calls"} to Allemande Left`}</span>
           </div>
         ) : <button className="set-table-finish" onClick={finish.call}>{finish.say}</button>}
       </div>

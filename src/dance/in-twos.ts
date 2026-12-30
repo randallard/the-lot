@@ -15,6 +15,9 @@ const FIGURES = ["step-to-wave", "touch", "wave-turn", "run", "bend", "wheel", "
 export type InTwos = (typeof FIGURES)[number];
 export const inTwos = (figure: Figure): figure is InTwos => FIGURES.some((f) => f === figure);
 
+/** A Wheel and Deal from facing lines, for the couple who end in front and the one behind: when they start for where they'll be and how long that takes, the same for the turn (0–1 of the call), and how far they
+ * back off on the way (m). Found by trying them on dancers of all sizes, as nose to nose there's no room to step forward. */
+const CROWDED = { front: { go: 0.2, going: 0.43, turn: 0.21, turning: 0.79, back: 0.74 }, behind: { go: 0.4, going: 0.4, turn: 0.16, turning: 0.63, back: 0.87 } } as const;
 /** How far out somebody goes who turns back in from facing out, `far` being half the way across (m): the ends go well outside the centers, and nobody as far as a round half-circle, which is a long way in four beats. */
 const bulge = (far: number) => Math.max(0.2, 0.9 * far - 0.12);
 /** One place on round the set: straight ahead, or from facing out round to the far side, facing in. Which way that turns them, too. */
@@ -77,16 +80,22 @@ export function twoWalk(figure: InTwos, hand: "left" | "right" | "none", from: r
     const sweep = round(out, Math.atan2(to[end].x - c1.x, to[end].z - c1.z), way);
     const [far0, far1] = [Math.hypot(e0.x - c0.x, e0.z - c0.z), Math.hypot(to[end].x - c1.x, to[end].z - c1.z)];
     const outward = Math.hypot(c1.x, c1.z) > Math.hypot(c0.x, c0.z);
+    const ahead = (p: Spot) => p.x * Math.sin(from[0].yaw) + p.z * Math.cos(from[0].yaw);
+    // In lines that face each other everybody turns into the same space, so they back away from each other as they wheel. `CROWDED` has when.
+    const crowded = ahead(c0) < 0 && ahead(c1) - ahead(c0) < 0.3;
+    const backs = crowded && ahead(c1) - ahead(c0) < -0.3;
     return (who, u) => {
       // The couple going out goes first, and the one coming in follows them round, clear of the other line's.
-      const [go, g] = [ease(outward ? 1.6 * u : 2.8 * u - 1.8), ease((u - 0.12) / 0.88)];
+      const t = backs ? CROWDED.front : CROWDED.behind;
+      const [go, g] = crowded ? [ease((u - t.go) / t.going), ease((u - t.turn) / t.turning)] : [ease(outward ? 1.6 * u : 2.8 * u - 1.8), ease((u - 0.12) / 0.88)];
+      const step = crowded ? -t.back * Math.sin(Math.PI * Math.min(1, Math.max(0, u))) : 0;
       const angle = out + sweep * g;
       const far = mix(mix(far0, far1, g), close, Math.sin(Math.PI * g) ** 2);
       const [cx, cz] = [mix(c0.x, c1.x, go), mix(c0.z, c1.z, go)];
       // From their middle, so that opening out keeps the two of them hand in hand.
       const [hx, hz] = [(far / 2) * Math.sin(angle), (far / 2) * Math.cos(angle)];
       const side = who === pivot ? -1 : 1;
-      return { x: cx + hx, z: cz + hz, dx: side * hx, dz: side * hz, yaw: from[who].yaw + turned(who, way) * g };
+      return { x: cx + hx + step * Math.sin(from[0].yaw), z: cz + hz + step * Math.cos(from[0].yaw), dx: side * hx, dz: side * hz, yaw: from[who].yaw + turned(who, way) * g };
     };
   }
 

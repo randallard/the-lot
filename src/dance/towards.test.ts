@@ -1,6 +1,6 @@
 import { dance, isAllemande, isGrand, SQUARED_SET, type Danced, type SquareCall, type SquareSet } from "square-one";
 import { expect, it } from "vitest";
-import { routeSays, routesTo, sinceHome, targetsFrom } from "./towards";
+import { mayBy, routeSays, routesTo, sinceHome, targetsFrom } from "./towards";
 
 const c = (call: SquareCall["call"], who: SquareCall["who"] = "all", rest: Partial<SquareCall> = {}): SquareCall => ({ call, who, ...rest });
 function to(...calls: readonly SquareCall[]): { at: SquareSet; danced: readonly Danced[] } {
@@ -49,4 +49,9 @@ it("starts again from home", () => {
   const twice = to(c("right-and-left-thru", "heads"), c("right-and-left-thru", "heads"), HEADS_4, c("swing-thru")).danced;
   expect(routeSays(sinceHome(twice))).toBe("Heads Square Thru 4, Swing Thru");
   expect(sinceHome(twice.slice(0, 2))).toEqual([]);
+});
+it("keeps one filter for each list of moves, so that what's worked out for a class is worked out once", () => {
+  expect(mayBy(["run", "trade"])).toBe(mayBy(["trade", "run"]));
+  expect(mayBy(["run"])).not.toBe(mayBy(["trade"]));
+  expect(mayBy(null)).not.toBe(mayBy([]));
 });

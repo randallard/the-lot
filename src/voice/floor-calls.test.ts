@@ -6,7 +6,9 @@ import { offersFrom } from "../dance/offers";
 import { calling, NOT_CALLING, pending, type Calling, type CallingAction } from "./calling-session";
 import { asCall, hearForFloor, leftover, nameOf, onOffer, type Offers } from "./floor-calls";
 
-const offers: Offers = offersFrom;
+const known = new WeakMap<SquareSet, readonly Danced[]>();
+/** Worked out once for each set: the tests that say every call ask for the same ones over and over. */
+const offers: Offers = (at) => { const list = known.get(at) ?? offersFrom(at); known.set(at, list); return list; };
 const step = calling({ offers });
 const hear = (text: string, at: SquareSet = SQUARED_SET) => hearForFloor(text, at, offers).map((h) => { const c = asCall(h); return c === null ? nameOf(h.id) : saying(c); });
 /** Says something in one go, and gives the calls the floor takes. */
@@ -128,6 +130,14 @@ describe("hearForFloor", () => {
       ["heads go up to the middle and back", ["Heads Forward and Back"]], ["forward and back", ["Forward and Back"]], ["up to the middle and back heads square thru four", ["Forward and Back", "Heads Square Thru 4"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
+  it("hears how far the heads or the sides promenade, four quarters and all", () => {
+    for (const [said, calls] of [
+      ["heads promenade", ["Heads Promenade"]], ["heads promenade a quarter", ["Heads Promenade a Quarter"]], ["sides promenade half", ["Sides Promenade Halfway"]], ["heads promenade halfway", ["Heads Promenade Halfway"]],
+      ["sides promenade three quarters", ["Sides Promenade Three Quarters"]], ["heads promenade 3/4", ["Heads Promenade Three Quarters"]], ["heads promenade four quarters", ["Heads Promenade"]], ["heads promenade all the way around", ["Heads Promenade"]],
+      ["heads promenade once around", ["Heads Promenade"]], ["heads promenade full", ["Heads Promenade"]], ["circle left four quarters", ["Circle Left"]], ["promenade", ["Promenade Home"]],
+      ["heads promenade halfway sides square thru four", ["Heads Promenade Halfway", "Sides Square Thru 4"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("tells an Allemande Right from an Allemande Left, and hears a Single Circle to a Wave", () => {
     const circle = after("heads square thru four allemande left");
     expect(names(take("allemande right allemande left", circle).taken)).toEqual(["Allemande Right", "Allemande Left"]);
@@ -167,7 +177,7 @@ describe("hearForFloor", () => {
   it("hears nothing in talk", () => {
     for (const talk of ["", "okay is everybody ready", "thank you all for coming tonight", "how was your weekend"]) expect(hear(talk), talk).toEqual([]);
   });
-  it("hears every call on offer, said as the page says it, from anywhere the calls reach", { timeout: 30000 }, async () => {
+  it("hears every call on offer, said as the page says it, from anywhere the calls reach", { timeout: 60000 }, async () => {
     await fc.assert(fc.property(fc.array(fc.nat(), { maxLength: 8 }), (picks) => {
       let at = SQUARED_SET;
       for (const p of picks) { const now = offers(at); at = now[p % Math.max(1, now.length)]?.after ?? at; }

@@ -70,7 +70,10 @@ export interface Around {
 
 /** Where they are, `u` (0–1) of the way through. */
 export function roundWalk(figure: Rounds, g: Around): (u: number) => Middle {
-  const { from, to, near, home, room } = g;
+  const { to, near, home, room } = g;
+  // Somebody who separates from facing in turns away from whoever's beside them first, and it's as if they'd faced out.
+  const turnsOut = figure === "separate" && g.from.x * Math.sin(g.from.yaw) + g.from.z * Math.cos(g.from.yaw) < 0;
+  const from = turnsOut ? { ...g.from, yaw: g.from.yaw + Math.PI } : g.from;
   const [sin, cos] = [Math.sin(from.yaw), Math.cos(from.yaw)];
   switch (figure) {
     case "wheel-around": {
@@ -160,7 +163,7 @@ export function roundWalk(figure: Rounds, g: Around): (u: number) => Middle {
           : into === "middle" ? [corner, place(home * 0.6, lane), place(-home * 0.6, lane), place(-(home + 1.1 * room), home * 0.7)] : [corner, place(home * 0.6, lane), place(-home * 0.6, lane), place(-home, home * 0.9)];
       }
       const walk = route([from, ...places, to], from.yaw, to.yaw);
-      return (u) => ({ ...walk(u), ...still });
+      return (u) => { const at = walk(u); return { ...at, yaw: at.yaw + (turnsOut ? side * Math.PI * (1 - ease(u / 0.16)) : 0), ...still }; };
     }
   }
 }

@@ -5773,3 +5773,9 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   [`journal/2026-12-29-43-up-to-the-middle.md`](journal/2026-12-29-43-up-to-the-middle.md).
 - **2026-12-29** — Everything up to here goes to townage.app, on square-one `v0.16.0`. **Next:** every call checked against its legal starts. See
   [`journal/2026-12-29-45-out-to-townage.md`](journal/2026-12-29-45-out-to-townage.md).
+- **2026-12-29** — `#squares`, on branch `legal`: every legal call is offered, not only the usual ones. See
+  [`journal/2026-12-29-46-whatever-is-legal.md`](journal/2026-12-29-46-whatever-is-legal.md).
+- **2026-12-29** — `#squares`, on branch `lessons`: lessons mode. Several classes, each with a list of the moves taught, and only those are there to call.
+  See [`journal/2026-12-29-48-lessons.md`](journal/2026-12-29-48-lessons.md).
+- **2026-12-29** — lessons mode, Heads and Sides Promenade, quicker hints and more legal starts go out to townage.app on square-one `v0.17.0`.
+  See [`journal/2026-12-29-53-lessons-out-to-townage.md`](journal/2026-12-29-53-lessons-out-to-townage.md).

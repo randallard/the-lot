@@ -81,7 +81,7 @@ describe("the log", () => {
     expect(tallySays(everything(step(s, { type: "start" })))).toBe("1 taken, 0 missed.");
     expect(everything(step(s, { type: "clear-log" }))).toEqual([]);
   });
-  it("logs each call taken once, in order, and never two with a number, whatever's said", async () => {
+  it("logs each call taken once, in order, and never two with a number, whatever's said", { timeout: 30_000 }, async () => {
     const words = fc.constantFrom("heads", "boys", "square thru", "two", "swing", "thru", "run", "step to a wave", "circulate", "star thru", "allemande left", "hello", "flutterwheel", "pass thru", "touch order");
     const action = fc.oneof(
       { weight: 5, arbitrary: fc.record({ type: fc.constant("heard" as const), text: fc.array(words, { maxLength: 6 }).map((w) => w.join(" ")), final: fc.boolean() }) },

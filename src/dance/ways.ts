@@ -4,14 +4,15 @@
  * worker does them in turn. What's asked is remembered for as long as anybody holds on to the set it was asked about.
  */
 import { toAllemande, wayHome, type Danced, type SquareSet as Placements } from "square-one";
-import { offered } from "./offers";
-import { routesTo, targetsFrom, type Route, type Target } from "./towards";
+import { knows, type Taught } from "../lessons/classes";
+import { mayBy, routesTo, targetsFrom, type Route, type Target } from "./towards";
 
-export type Ask =
+/** `taught` is the only moves there are, while a class is being taught. */
+export type Ask = { readonly taught?: Taught } & (
   | { readonly what: "away"; readonly at: Placements }
   | { readonly what: "home"; readonly at: Placements }
   | { readonly what: "targets"; readonly at: Placements }
-  | { readonly what: "routes"; readonly at: Placements; readonly target: Target; readonly danced: readonly Danced[] };
+  | { readonly what: "routes"; readonly at: Placements; readonly target: Target; readonly danced: readonly Danced[] });
 export interface Answers {
   /** How many calls to an Allemande Left, or null if there's no way. */
   readonly away: number | null;
@@ -25,11 +26,12 @@ export interface WayReply { readonly id: number; readonly answer: Answer }
 
 /** The work itself, wherever it's done. */
 export function work(ask: Ask): Answer {
+  const { taught = null } = ask;
   switch (ask.what) {
-    case "away": return toAllemande(ask.at, 12, offered)?.length ?? null;
-    case "home": return wayHome(ask.at, 12, offered) ?? [];
-    case "targets": return targetsFrom(ask.at);
-    case "routes": return routesTo(ask.at, ask.target, ask.danced);
+    case "away": return knows(taught, "allemande-left") ? toAllemande(ask.at, 12, mayBy(taught))?.length ?? null : null;
+    case "home": return wayHome(ask.at, 12, mayBy(taught)) ?? [];
+    case "targets": return targetsFrom(ask.at, taught);
+    case "routes": return routesTo(ask.at, ask.target, ask.danced, taught);
   }
 }
 
@@ -83,13 +85,22 @@ export function ways(make: () => Worker): Ways {
 }
 const theWays = ways(() => new Worker(new URL("./ways.worker.ts", import.meta.url), { type: "module" }));
 
-const known = { away: new WeakMap<Placements, Promise<number | null>>(), home: new WeakMap<Placements, Promise<readonly Danced[]>>(), targets: new WeakMap<Placements, Promise<readonly Target[]>>() };
+const nothing = () => ({ away: new WeakMap<Placements, Promise<number | null>>(), home: new WeakMap<Placements, Promise<readonly Danced[]>>(), targets: new WeakMap<Placements, Promise<readonly Target[]>>() });
+/** What's been found with every move there is, and with each list of moves a class has been taught. */
+const withAll = nothing();
+const withTaught = new WeakMap<readonly string[], ReturnType<typeof nothing>>();
+const found = (taught: Taught) => {
+  if (taught === null) return withAll;
+  const mine = withTaught.get(taught) ?? nothing();
+  withTaught.set(taught, mine);
+  return mine;
+};
 const once = <T>(all: WeakMap<Placements, Promise<T>>, at: Placements, find: () => Promise<T>): Promise<T> => {
   const mine = all.get(at) ?? find();
   all.set(at, mine);
   return mine;
 };
-export const findAway = (at: Placements) => once(known.away, at, () => theWays.find<"away">({ what: "away", at }));
-export const findHome = (at: Placements) => once(known.home, at, () => theWays.find<"home">({ what: "home", at }));
-export const findTargets = (at: Placements) => once(known.targets, at, () => theWays.find<"targets">({ what: "targets", at }));
-export const findRoutes = (at: Placements, target: Target, danced: readonly Danced[]) => theWays.find<"routes">({ what: "routes", at, target, danced });
+export const findAway = (at: Placements, taught: Taught) => once(found(taught).away, at, () => theWays.find<"away">({ what: "away", at, taught }));
+export const findHome = (at: Placements, taught: Taught) => once(found(taught).home, at, () => theWays.find<"home">({ what: "home", at, taught }));
+export const findTargets = (at: Placements, taught: Taught) => once(found(taught).targets, at, () => theWays.find<"targets">({ what: "targets", at, taught }));
+export const findRoutes = (at: Placements, target: Target, danced: readonly Danced[], taught: Taught) => theWays.find<"routes">({ what: "routes", at, target, danced, taught });
