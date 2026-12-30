@@ -17,7 +17,7 @@ it("starts a class, ticks moves with today beside them, and takes back a whole p
   render(<Page />);
   start("  Tuesday  ");
   expect(last()).toMatchObject({ on: true, classes: [{ name: "Tuesday", taught: {} }] });
-  fireEvent.click(screen.getByLabelText(/^Dosado/));
+  fireEvent.click(screen.getByLabelText(/^Dosado(?! to)/));
   expect(Object.keys(last().classes[0]?.taught ?? {})).toEqual(["dosado"]);
   expect(screen.getByText("Today")).toBeTruthy();
   expect(screen.getByText(`1 of ${String(MOVES.length)} moves taught`)).toBeTruthy();
@@ -29,7 +29,7 @@ it("starts a class, ticks moves with today beside them, and takes back a whole p
 it("has a second class with ticks of its own, and asks twice before it deletes one", () => {
   render(<Page />);
   start("Tuesday");
-  fireEvent.click(screen.getByLabelText(/^Dosado/));
+  fireEvent.click(screen.getByLabelText(/^Dosado(?! to)/));
   fireEvent.click(screen.getByText("New class"));
   start("Thursday");
   expect(last().classes.map((c) => Object.keys(c.taught).length)).toEqual([1, 0]);

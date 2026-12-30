@@ -199,8 +199,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       square-one:
-        specifier: github:randallard/square-one#v0.18.0
-        version: https://codeload.github.com/randallard/square-one/tar.gz/7e0f4effb7cb40ccf3b42e02a3bc3bfd008cc156
+        specifier: github:randallard/square-one#v0.19.0
+        version: https://codeload.github.com/randallard/square-one/tar.gz/2f123c71b32021fec2932c827a75d80e9f73eb93
       three:
         specifier: 0.187.0
         version: 0.187.0
@@ -2031,9 +2031,9 @@ packages:
   spdx-satisfies@6.0.1:
     resolution: {integrity: sha512-j1+sFBqFNeTp6E0PP7EFGMguo63B0IY4kkK0YQ4RnFwGQ8/+mIctCZQmHc0swRN04WUpq3gfzP/pWp4EsCNnRQ==}
 
-  square-one@https://codeload.github.com/randallard/square-one/tar.gz/7e0f4effb7cb40ccf3b42e02a3bc3bfd008cc156:
-    resolution: {gitHosted: true, integrity: sha512-qolcpOkoQGS71b1ZmMgcNyAJenFqLLlsl+Rue8GFvA1jlAopzVan3z11OW4jUaosiWSleTRfDFFywG9i1Bl1Sw==, tarball: https://codeload.github.com/randallard/square-one/tar.gz/7e0f4effb7cb40ccf3b42e02a3bc3bfd008cc156}
-    version: 0.18.0
+  square-one@https://codeload.github.com/randallard/square-one/tar.gz/2f123c71b32021fec2932c827a75d80e9f73eb93:
+    resolution: {gitHosted: true, integrity: sha512-YhcSl20EItYH9IRzZ4SwOzl/L5JB3cjQ3MPTcapj3Q4l6Gs7B+HNc9/s3kGUDy8dCWdG/p9FwsvVNBhXI3Qj8Q==, tarball: https://codeload.github.com/randallard/square-one/tar.gz/2f123c71b32021fec2932c827a75d80e9f73eb93}
+    version: 0.19.0
     engines: {node: '>=26.0.0'}
 
   ssri@13.0.1:
@@ -4161,7 +4161,7 @@ snapshots:
       spdx-expression-parse: 3.0.1
       spdx-ranges: 2.1.1
 
-  square-one@https://codeload.github.com/randallard/square-one/tar.gz/7e0f4effb7cb40ccf3b42e02a3bc3bfd008cc156: {}
+  square-one@https://codeload.github.com/randallard/square-one/tar.gz/2f123c71b32021fec2932c827a75d80e9f73eb93: {}
 
   ssri@13.0.1:
     dependencies:

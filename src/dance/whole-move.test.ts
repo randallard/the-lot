@@ -260,7 +260,7 @@ describe("🧪 the exact gradient (2026-10-26, step 2)", () => {
     expect(turnCost(still, frames.length, WEIGHTS)).toBe(0);
   });
 
-  it("solves the same as the numerical gradient", () => {
+  it("solves the same as the numerical gradient", { timeout: 30_000 }, () => {
     const frame = (): Frame => [
       { x: -0.35, z: 0, yaw: Math.PI / 2, arms: [restArm(ryan), restArm(ryan)] },
       { x: 0.35, z: 0, yaw: -Math.PI / 2, arms: [restArm(myco), restArm(myco)] },

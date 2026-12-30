@@ -8,6 +8,8 @@ import { callName, saying } from "./called";
 import { byQuarters } from "./offers";
 
 const FAR = ["A quarter", "Halfway", "Three quarters", "All the way"] as const;
+/** What there's one button for: a call, and by which hand if it's an Arm Turn. */
+const kindOf = ({ call: { call, way } }: Danced): string => [call, way].join(" ");
 /** All the way is what it means with nothing said. */
 const farOf = (d: Danced): number => d.call.count ?? 4;
 
@@ -21,7 +23,7 @@ export function CallButtons({ fits, who, onCall, foot }: { readonly fits: readon
   const asking = asked !== null && !old ? asked.call : null;
   useEffect(() => { if (asking !== null) firstRef.current?.focus({ preventScroll: true }); }, [asking]);
   const style = { flex: "1 1 auto", minHeight: 44, padding: "0 7px", fontSize: 13, whiteSpace: "nowrap", outlineOffset: -3 } as const;
-  const each = calls.filter((d) => d.call.call === asking).sort((a, b) => farOf(a) - farOf(b));
+  const each = calls.filter((d) => kindOf(d) === asking).sort((a, b) => farOf(a) - farOf(b));
   const first = each[0];
   const box = { display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 6, height: 172, overflowY: "auto" } as const;
   if (first !== undefined) return (
@@ -33,7 +35,7 @@ export function CallButtons({ fits, who, onCall, foot }: { readonly fits: readon
   );
   return (
     <div role="group" aria-label="Call" style={box}>
-      {calls.filter((d) => !byQuarters(d) || farOf(d) === 4).map((d) => <button key={saying(d.call)} aria-haspopup={byQuarters(d) ? true : undefined} style={style} onClick={() => { if (byQuarters(d)) setAsked({ fits, who, call: d.call.call }); else onCall(d); }}>{callName(d.call)}{byQuarters(d) ? "…" : ""}</button>)}
+      {calls.filter((d) => !byQuarters(d) || farOf(d) === 4).map((d) => <button key={saying(d.call)} aria-haspopup={byQuarters(d) ? true : undefined} style={style} onClick={() => { if (byQuarters(d)) setAsked({ fits, who, call: kindOf(d) }); else onCall(d); }}>{callName(d.call)}{byQuarters(d) ? "…" : ""}</button>)}
       {foot}
     </div>
   );

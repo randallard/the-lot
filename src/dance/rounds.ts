@@ -58,6 +58,8 @@ export interface Around {
   readonly mate: { readonly from: Spot; readonly to: Spot } | null;
   readonly first: boolean;
   readonly hand: "left" | "right" | "none";
+  /** How many quarters a circle goes, if that's been said. */
+  readonly quarters?: number;
   readonly call: SquareCall;
   /** The middle of their four, before and after. */
   readonly middle: readonly [Place, Place];
@@ -97,8 +99,10 @@ export function roundWalk(figure: Rounds, g: Around): (u: number) => Middle {
       const way = g.hand === "right" ? 1 : -1;
       const [a0, a1] = [Math.atan2(from.x - c0.x, from.z - c0.z), Math.atan2(to.x - c1.x, to.z - c1.z)];
       const [r0, r1] = [Math.hypot(from.x - c0.x, from.z - c0.z), Math.hypot(to.x - c1.x, to.z - c1.z)];
-      const sweep = round(a0, a1, way);
-      const turn = round(from.yaw, to.yaw, way);
+      // Told how many quarters, it's that far and whatever else gets them to where they end: in from home, the two alone can't tell all the way from nowhere.
+      const told = g.quarters === undefined ? null : (way * g.quarters * Math.PI) / 2;
+      const sweep = told === null ? round(a0, a1, way) : told + short(a0 + told, a1);
+      const turn = told === null ? round(from.yaw, to.yaw, way) : told + short(from.yaw + told, to.yaw);
       // In a ring everybody faces the middle of it.
       const inward = short(from.yaw, a0 + Math.PI);
       return (u) => {

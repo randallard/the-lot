@@ -8,7 +8,7 @@ import type { Middle } from "./in-twos";
 import { route } from "./rounds";
 import type { Spot } from "./square-set";
 
-const FIGURES = ["fold", "cross-fold", "cross-run", "recycle", "flip", "couples-hinge", "orbit", "scoot"] as const satisfies readonly CallStep["figure"][];
+const FIGURES = ["fold", "cross-fold", "cross-run", "trade-over", "recycle", "flip", "couples-hinge", "orbit", "scoot"] as const satisfies readonly CallStep["figure"][];
 export type Folds = (typeof FIGURES)[number];
 export const inFolds = (figure: CallStep["figure"]): figure is Folds => FIGURES.some((f) => f === figure);
 
@@ -53,6 +53,16 @@ function hook(from: Spot, to: Spot, way: 1 | -1, deep: number, lead = 1): (u: nu
   };
 }
 
+/** Half round to where somebody else was, `deep` out at the most: a rounder path than {@link hook}'s, to clear whoever's between. */
+function over(from: Spot, to: Spot, way: 1 | -1, deep: number, flat: number): (u: number) => Middle {
+  const [sin, cos] = [Math.sin(from.yaw), Math.cos(from.yaw)];
+  return (u) => {
+    const t = (ease(u) + u) / 2;
+    const [along, f] = [(1 - Math.cos(Math.PI * t)) / 2, deep * Math.sin(Math.PI * t) ** flat];
+    return { x: mix(from.x, to.x, along), z: mix(from.z, to.z, along), dx: f * sin, dz: f * cos, yaw: from.yaw + way * Math.PI * ease((u - 0.05) / 0.9) };
+  };
+}
+
 /** Where they are, `u` (0–1) of the way through. How far out they go, and when, are what leaves the most room, found by trying them on dancers of all sizes. */
 export function foldWalk(figure: Folds, g: Folding): (u: number) => Middle {
   const { from, to, near, room } = g;
@@ -63,7 +73,13 @@ export function foldWalk(figure: Folds, g: Folding): (u: number) => Middle {
   const slide = (u: number): Middle => ({ x: mix(from.x, to.x, ease(u)), z: mix(from.z, to.z, ease(u)), ...still, yaw: from.yaw });
   switch (figure) {
     case "fold": return g.first ? hook(from, to, toward, 0.9 * near) : slide;
-    case "cross-run": return g.first ? hook(from, to, toward, 1.1 * room) : slide;
+    case "cross-run":
+      if (!g.first) return slide;
+      // Two of a line going the same way meet, as in a Trade.
+      return g.meets ? over(from, to, toward, (toward < 0 ? 2.4 : 1.1) * room, 0.7) : hook(from, to, toward, 1.1 * room);
+    case "trade-over":
+      // Both of them, over whoever's between. Facing the same way they meet, so whoever's going to their right is further out for right shoulders.
+      return g.meets ? over(from, to, toward, (toward < 0 ? 2.29 : 1.06) * room, 1.27) : over(from, to, toward, 1.05 * room, 1);
     case "cross-fold":
       // Whoever's going to their right is the further out, so they go by with right shoulders.
       return g.first ? hook(from, to, toward, (g.inward ? 0.41 : 1.03) * room + (g.meets ? (toward < 0 ? 0.8 : -0.1) * room : 0), 0.61) : slide;

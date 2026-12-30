@@ -10,7 +10,7 @@ const lots = Array.from({ length: 4 }, (_, i) => squareOf([0, 1, 2, 3].flatMap((
 /** Everything heads or sides can go straight on to from the middle, once from each kind of square. */
 const ways: { at: Placements; now: In; next: Danced }[] = [];
 const seen = new Set<string>();
-const circles = offersFrom(SQUARED_SET).filter((d) => d.call.call === "circle-left" || d.call.call === "circle-right").map((d) => d.after);
+const circles = offersFrom(SQUARED_SET).filter((d) => (d.call.call === "circle-left" || d.call.call === "circle-right") && d.call.who === "all").map((d) => d.after);
 const waiting: { at: Placements; now: In | null }[] = [{ at: SQUARED_SET, now: null }, ...circles.map((at) => ({ at, now: null }))];
 for (const { at, now } of waiting) for (const d of offersFrom(at)) {
   if (now !== null && goesOn(now, d)) ways.push({ at, now, next: d });

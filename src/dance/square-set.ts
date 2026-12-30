@@ -81,11 +81,15 @@ export function onGrid(s: SquareSet, at: Placements, d: number): Spot {
   const out = (v: number) => Math.sign(v) * (Math.abs(v) === 1 ? s.near : s.home);
   return { x: out(p.x), z: -out(p.y), yaw: yawOf(p) };
 }
-const SQUARES: ReadonlySet<FormationId> = new Set<FormationId>(["squared-set", "inverted-square", "out-facing-square"]);
+// In a 1/4 box half of them are at home yet.
+const SQUARES: ReadonlySet<FormationId> = new Set<FormationId>(["squared-set", "inverted-square", "out-facing-square", "rh-quarter-box", "lh-quarter-box"]);
 
 /** How far apart a column stands, in times what a line does. */
 const COLUMN_GAP = 1.45;
+const BOX_GAP = 1.35;
 const IN_LINE: ReadonlySet<FormationId> = new Set<FormationId>(["rh-parallel-waves", "lh-parallel-waves", "rh-two-faced-lines", "lh-two-faced-lines"]);
+/** How far apart inverted lines stand, in times what the grid has: between facing lines and waves. */
+const INVERTED_GAP = 1.6;
 
 export const TIDAL: ReadonlySet<FormationId> = new Set<FormationId>(["rh-tidal-wave", "lh-tidal-wave", "rh-tidal-two-faced-line", "lh-tidal-two-faced-line"]);
 export const TAGS: ReadonlySet<FormationId> = new Set<FormationId>(["rh-quarter-tag", "lh-quarter-tag", "rh-three-quarter-tag", "lh-three-quarter-tag"]);
@@ -123,6 +127,11 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
     const [x, z] = alongX ? [p.x, -2 * p.y] : [2 * p.x, -p.y];
     return { x: x * s.near, z: z * s.near, yaw: yawOf(p) };
   }
+  if (formation === "inverted-lines-ends-in" || formation === "inverted-lines-ends-out") {
+    const alongX = DANCERS.some((k) => Math.abs(at[k].x) === 3);
+    const [x, z] = alongX ? [p.x, -INVERTED_GAP * p.y] : [INVERTED_GAP * p.x, -p.y];
+    return { x: x * s.near, z: z * s.near, yaw: yawOf(p) };
+  }
   if (formation === "rh-columns" || formation === "lh-columns") {
     // Hand in hand across the column, and further apart along it: a Run goes through the gap from both sides.
     const alongX = DANCERS.some((k) => Math.abs(at[k].x) === 3);
@@ -137,6 +146,8 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
   // The wave across the middle is as close as any other, and the couples outside it are where they'd be anyway.
   if (TAGS.has(formation) && (p.x === 0 || p.y === 0)) return { x: p.x * s.near, z: -p.y * s.near, yaw: yawOf(p) };
   const spot = onGrid(s, at, d);
+  // Hand in hand across the box, and a little further apart along it, as in columns: two of them run through there.
+  if ((formation === "rh-quarter-box" || formation === "lh-quarter-box") && Math.abs(p.x) === 1 && Math.abs(p.y) === 1) return p.facing % 180 === 0 ? { ...spot, x: BOX_GAP * spot.x } : { ...spot, z: BOX_GAP * spot.z };
   const beside = SQUARES.has(formation) ? besideOf(at, key) : null;
   // In the middle there's as much room as in lines, to dance past each other from there.
   if (beside === null || (Math.abs(p.x) === 1 && Math.abs(p.y) === 1)) return spot;
