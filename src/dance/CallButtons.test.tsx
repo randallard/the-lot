@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { SQUARED_SET, type Danced } from "square-one";
+import { dance, SQUARED_SET, type Danced } from "square-one";
 import { afterEach, expect, it } from "vitest";
 import { CallButtons } from "./CallButtons";
 import { offersFrom } from "./offers";
@@ -52,9 +52,31 @@ it("asks how many hands of an Eight Chain Thru", () => {
   const called: Danced[] = [];
   const box = offersFrom(SQUARED_SET).find((d) => d.call.call === "square-thru" && d.call.who === "heads" && d.call.count === 4)?.after ?? SQUARED_SET;
   render(<CallButtons fits={offersFrom(box)} who="all" onCall={(d) => { called.push(d); }} />);
+  // It isn't in the 2026 program.
+  fireEvent.click(screen.getByRole("tab", { name: /Older/ }));
   expect(names().filter((n) => n.startsWith("Eight Chain"))).toEqual(["Eight Chain Thru…"]);
   tap("Eight Chain Thru…");
   expect(names()).toEqual(["Two", "Three", "Four", "Five", "Six", "Seven", "All eight", "Other calls"]);
   tap("Four");
   expect(called.map((d) => [d.call.call, d.call.count, d.beats])).toEqual([["eight-chain-thru", 4, 10]]);
+});
+it("shows a level at a time when there's more than one here, and no levels when there's one", () => {
+  const box = dance(SQUARED_SET, { call: "square-thru", who: "heads", count: 4 })?.after ?? SQUARED_SET;
+  const wave = dance(box, { call: "ocean-wave", who: "all" })?.after ?? SQUARED_SET;
+  const fits = offersFrom(wave);
+  const { rerender } = render(<CallButtons fits={fits} who="all" onCall={() => undefined} />);
+  const tabs = () => screen.queryAllByRole("tab").map((t) => [t.textContent.replace(/ \d+$/, ""), t.getAttribute("aria-selected")]);
+  expect(tabs()).toEqual([["Mainstream", "true"], ["Older", "false"]]);
+  expect(names()).toContain("Swing Thru");
+  expect(names()).not.toContain("Spin Chain Thru");
+  fireEvent.keyDown(screen.getByRole("tab", { selected: true }), { key: "ArrowRight" });
+  expect(tabs()).toEqual([["Mainstream", "false"], ["Older", "true"]]);
+  expect(names()).toContain("Spin Chain Thru");
+  expect(names()).not.toContain("Swing Thru");
+  // The boys have only Mainstream calls here, so there's nothing to pick between; and it's where it was for everybody.
+  rerender(<CallButtons fits={fits} who="boys" onCall={() => undefined} />);
+  expect(tabs()).toEqual([]);
+  expect(names()).toContain("Run");
+  rerender(<CallButtons fits={fits} who="all" onCall={() => undefined} />);
+  expect(tabs()[1]).toEqual(["Older", "true"]);
 });

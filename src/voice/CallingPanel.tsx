@@ -23,18 +23,18 @@ export interface CallingPanelProps {
   /** How many calls are waiting. With one, there's nothing to say yet. */
   readonly waiting: number;
   /** What can be called next, by who it's to. */
-  readonly next: readonly { readonly who: string; readonly calls: readonly string[] }[];
+  readonly next: readonly { readonly who: string; readonly calls: readonly string[]; /** A level's own line, after everybody's Mainstream calls. */ readonly level?: true }[];
   /** The way to a Right and Left Grand, when it's been asked for, in place of that. */
   readonly hints: ReactNode;
   readonly saying: (call: SquareCall) => string;
   /** Whose voice it's hearing, if it's learned one. */
   readonly voice: Voice | null;
   readonly onTeach: () => void;
-  /** Whether the class, if there is one, has been taught a call. */
-  readonly taught: (id: string) => boolean;
+  /** Why these dancers don't know a call, to go after its name; null if they do. */
+  readonly whyNot: (id: string) => string | null;
 }
 
-export function CallingPanel({ session, beats, gone, beat, waiting, next, hints, saying, voice, onTeach, taught }: CallingPanelProps) {
+export function CallingPanel({ session, beats, gone, beat, waiting, next, hints, saying, voice, onTeach, whyNot }: CallingPanelProps) {
   const say = (h: Heard): string => { const call = asCall(h); return call === null ? nameOf(h.id) : saying(call); };
   const { now, note, taken } = session;
   const last = taken.at(-1);
@@ -49,10 +49,10 @@ export function CallingPanel({ session, beats, gone, beat, waiting, next, hints,
     <section className="calling" aria-label="Calling by voice">
       <p className={`calling-words${forming !== "" || quiet ? " is-forming" : ""}`} style={{ fontSize: `clamp(15px, ${(165 / words.length).toFixed(1)}cqi, 27px)` }}>{words}</p>
       <Beats beats={beats} gone={gone} covered={waiting > 0} on={callOn(beats, voice, beat)} />
-      <p className="calling-note" role="status">{note === null ? (stacked !== null ? aheadSays(stacked.by) : quiet ? "Listening. Your browser may send what it hears to Apple or Google to turn it into words." : "") : noteSays(note, say, saying, taught)}</p>
+      <p className="calling-note" role="status">{note === null ? (stacked !== null ? aheadSays(stacked.by) : quiet ? "Listening. Your browser may send what it hears to Apple or Google to turn it into words." : "") : noteSays(note, say, saying, whyNot)}</p>
       {quiet && voice === null && <button className="calling-teach" onClick={onTeach}>Teach it your voice, about a minute</button>}
       {hints ?? <dl className="calling-next" aria-label="Calls that fit next" tabIndex={0}>
-        {next.map(({ who, calls }) => <div key={who}><dt>{who}</dt><dd>{calls.join(", ")}</dd></div>)}
+        {next.map(({ who, calls, level }) => <div key={who} className={level && "is-level"}><dt>{who}</dt><dd>{calls.join(", ")}</dd></div>)}
       </dl>}
     </section>
   );

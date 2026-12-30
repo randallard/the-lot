@@ -58,8 +58,9 @@ import { startsAt, stepOn } from "./floor-music";
 import { between, fallsBack, neededFor, waitedOn } from "./fall-back";
 import { drawnFrom, drawnNow, goesOn, lengthsIn, OUT, sayingAfter } from "./get-in";
 import { CallButtons } from "./CallButtons";
-import { allowed, chosen, howMany, inClass, knows, loadLessons, saveLessons, taughtTo, type Lessons, type Taught } from "../lessons/classes";
+import { allowed, inClass, knows, loadLessons, saveLessons, type Lessons, type Taught } from "../lessons/classes";
 import { LessonsSheet } from "../lessons/LessonsSheet";
+import { hasAny, knownTo, levelOf, whyNot } from "../levels/levels";
 import { isPart, offersFrom, remember, turnOf } from "./offers";
 import { useBand } from "./use-band";
 import { KeyFinder } from "../key/KeyFinder";
@@ -560,7 +561,8 @@ export function SquaresScene() {
   const [guide, setGuide] = useState<Lesson | null>(() => (isNew(loadLessons().classes.length > 0 || savedChains().length > 0 || loadVoices().all.length > 0) ? HELLO : null));
   const part = guide?.part ?? null;
   const lesson = guide === null ? inClass(lessons) : null;
-  const taught = useMemo(() => taughtTo(lesson), [lesson]);
+  /** What the dancers know: a class what it's been taught, or a level. Everything, while he's leading. */
+  const taught = useMemo(() => (guide === null ? knownTo(lessons) : null), [guide, lessons]);
   const guided = guide !== null;
   const offersNow = useMemo(() => { const may = allowed(taught); return (at: Placements) => (guided ? inPlucker(at, offers(at)) : offers(at).filter(may)); }, [taught, guided]);
   /** Where they'll be when they've danced everything that's been called, and what fits there. */
@@ -740,7 +742,6 @@ export function SquaresScene() {
     : `${stage !== "squaring" && call !== null ? saying(call.call) : idling}${line.length > 0 ? `, then ${line.map((d) => saying(d.call)).join(", ")}` : ""}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
 
   const hints = !lost ? null : targets === undefined ? <p className="hints" role="status">Looking for the way…</p> : <Hints at={came} targets={targets} danced={danced} taught={taught} colors={COLORS} onCall={press} />;
-  const picked = chosen(lessons);
   const know = { name: "I know my way around", go: knowIt };
   const help = part === "nudged" ? nudge(then, offers) : null;
   const say: Say | null = wrong !== null ? { text: wrong, picks: [{ name: "Get them home", go: takeHome }] }
@@ -822,9 +823,21 @@ export function SquaresScene() {
               <input type="range" disabled={calling || stage === "arriving"} min={AISLE.min} max={AISLE.max} step={0.1} value={dial} aria-valuetext={`${dial.toFixed(1)} meters`} style={{ flex: 1, minWidth: 0, minHeight: 44 }} onChange={(e) => { setDial(Number(e.target.value)); }} />
               <span style={{ fontVariantNumeric: "tabular-nums" }}>{dial.toFixed(1)} m</span>
             </label>
-            <div className="lessons-row">
-              <button aria-pressed={lesson !== null} onClick={() => { if (chosen(lessons) === null) setTeachingSheet(true); else changeLessons({ ...lessons, on: !lessons.on }); }} aria-label="Lessons mode">Lessons</button>
-              <button onClick={() => { setTeachingSheet(true); }}>{picked === null ? "Start a class" : <><span>{picked.name}</span>: {howMany(picked)} {howMany(picked) === 1 ? "move" : "moves"}</>}</button>
+            <div className="crowd-row">
+              <label htmlFor="crowd">Who’s dancing?</label>
+              <select id="crowd" value={inClass(lessons) !== null ? String(lessons.using) : lessons.crowd ?? "anyone"} onChange={(e) => {
+                const { crowd: _, ...was } = lessons;
+                const to = e.target.value;
+                if (to === "anyone") changeLessons({ ...was, on: false });
+                else if (to === "mainstream" || to === "plus") changeLessons({ ...was, on: false, crowd: to });
+                else changeLessons({ ...lessons, on: true, using: Number(to) });
+              }}>
+                <option value="anyone">Anyone</option>
+                <option value="mainstream">Mainstream</option>
+                {hasAny("plus") && <option value="plus">Plus</option>}
+                {lessons.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <button onClick={() => { setTeachingSheet(true); }}>Classes</button>
             </div>
             <div className="voice-row">
               {voices.all.length > 0 && <>
@@ -849,8 +862,11 @@ export function SquaresScene() {
             {/* Room for three rows of calls and the top of a fourth, which says there are more, so that the picture stays the size it is. Settings go in their place. */}
             {!settings && learning && <TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); if (trouble !== undefined) voice.fail(trouble); }}
               onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); mic(true); voice.start(); }} />}
-            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} taught={(id) => knows(taught, id)} session={voice.session} beats={beats} gone={beatNow} beat={60 / bpm} waiting={line.length} saying={saying} hints={hints}
-              next={whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w && !isPart(d)).map((d) => callName(d.call)) }))} />}
+            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} whyNot={(id) => whyNot(taught, lesson !== null, id)} session={voice.session} beats={beats} gone={beatNow} beat={60 / bpm} waiting={line.length} saying={saying} hints={hints}
+              next={[
+                ...whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w && !isPart(d) && levelOf(d.call.call) === "mainstream").map((d) => callName(d.call)) })),
+                ...(["plus", "older"] as const).map((level) => ({ who: level === "plus" ? "Plus" : "Older", level: true as const, calls: fits.filter((d) => !isPart(d) && levelOf(d.call.call) === level).map((d) => saying(d.call)) })),
+              ].filter(({ calls }) => calls.length > 0)} />}
             {!settings && !listening && !learning && hints === null && whos.length > 0 && (
               <div role="group" aria-label="Who" style={{ display: "flex", gap: 6 }}>
                 {whos.map((w) => <button key={w} aria-pressed={to === w} style={{ flex: "1 1 auto", minHeight: 44, padding: "0 4px", fontSize: whos.length > 4 ? 13 : undefined }} onClick={() => { setWho(w); }}>{nameWho(w)}</button>)}
@@ -859,7 +875,7 @@ export function SquaresScene() {
             {!settings && !listening && !learning && hints}
             {!settings && !listening && !learning && hints === null && <CallButtons fits={fits} who={to} onCall={(d) => { press([d]); }} foot={lesson === null ? undefined
               : <button className="lessons-only" onClick={() => { setTeachingSheet(true); }}>{fits.length === 0 ? "Nothing they’ve been taught fits here. " : "Only what they’ve been taught: "}<b>{lesson.name}</b></button>} />}
-            {!settings && stuck && <div className="lessons-stuck" role="alert"><span>{lesson === null ? "There’s no way home from here." : "No way home with the moves they’ve been taught."}</span><button onClick={() => { gather(count, dial); }}>Back to chatting</button></div>}
+            {!settings && stuck && <div className="lessons-stuck" role="alert"><span>{lesson === null ? (taught === null ? "There’s no way home from here." : "No way home with the calls they know.") : "No way home with the moves they’ve been taught."}</span><button onClick={() => { gather(count, dial); }}>Back to chatting</button></div>}
             <div className="calling-row" style={{ display: "flex", gap: 6 }}>
               {deaf !== null && <p className="calling-deaf" role="alert">{deaf}</p>}
               <button className="calling-mic" aria-label="Call by voice" aria-pressed={listening} disabled={learning} onClick={() => { if (listening) voice.stop(); else { mic(true); voice.start(); } }}><Mic /></button>

@@ -12,6 +12,7 @@
 .lessons-part { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; min-height: 52px; background: light-dark(#fff, #161b21); }
 .r2p .lessons h3 { margin: 0; color: var(--ink); font-size: 18px; font-weight: 700; }
 .r2p.squares .lessons-part button { padding: 0 14px; font-size: 15px; }
+.lessons .lessons-older { margin: -6px 0 10px; color: var(--quiet); font-size: 14px; }
 .lessons ul { margin: 0; padding: 0; list-style: none; }
 .r2p .lessons li { display: block; min-height: 0; padding: 0; border-top: 1px solid var(--rail); scroll-margin-top: 60px; }
 .lessons li label { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 14px; min-height: 52px; padding: 4px 0; cursor: pointer; touch-action: manipulation; }

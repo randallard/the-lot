@@ -51,7 +51,7 @@ can replace is replaced instead. Like casts share a row; one-offs have their own
 | `src/voice/floor-calls.ts`:308 | `(count ?? 8) as NonNullable<SquareCall["count"]>`, `(count ?? 4) as 1 \| 2 \| 3 \| 4` | The count comes from `HANDS`, which only holds 1 to 8, or `COUNTS`, which only holds 1 to 4. |
 | `src/voice/floor-calls.ts`:309 | `(count ?? 1) as 1 \| 2 \| 3 \| 4` | How many a Separate goes around: from `COUNTS` too, or a 1. |
 | `src/dance/star-on.ts`:25 | `(…) as NonNullable<SquareCall["count"]>` | A star that's a quarter longer, taken back by 4 once it's past 8. |
-| `src/dance/SquaresScene.tsx`:489 | `night.on as Gone` | It's counted by halves modulo 4, and only looked at when it isn't 0. |
+| `src/dance/SquaresScene.tsx`:490 | `night.on as Gone` | It's counted by halves modulo 4, and only looked at when it isn't 0. |
 | `src/dance/called.ts`:409, 1333, 1525, 1553, 1565, 1593 | `….map((k) => DANCERS.indexOf(k)) as [number, number]` | One of a step's pairs, which has two in it; `map` and `sort` keep the length. |
 | `src/dance/called.ts`:1280 | `Object.assign(…) as Record<string, number>` | Every `Use`'s dials are a `Record<string, number>`, and `Object.assign` of a spread is typed `any`. |
 | `src/dance/in-star.ts`:10 | `Object.fromEntries(DANCERS.map(…)) as unknown as Placements` | One entry for every dancer, which `fromEntries` can't say. As in `get-in.ts`. |

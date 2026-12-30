@@ -14,7 +14,7 @@ export interface Class {
   /** The moves it's been taught, each with the day it was ("2026-12-29"). */
   readonly taught: Readonly<Record<string, string>>;
 }
-export interface Lessons { readonly on: boolean; readonly using: number | null; readonly classes: readonly Class[] }
+export interface Lessons { readonly on: boolean; readonly using: number | null; readonly classes: readonly Class[]; /** Which level the dancers know while it isn't a class that's dancing (`levels.ts`); left out when they know every call. */ readonly crowd?: "mainstream" | "plus" }
 export const NO_LESSONS: Lessons = { on: false, using: null, classes: [] };
 
 /** Where what's written isn't what a caller would look for on a list. */
@@ -24,9 +24,9 @@ const TITLES: Readonly<Record<string, string>> = {
 };
 const SMALL = new Set(["a", "the", "to", "and", "by", "in", "of"]);
 const titleOf = ({ id, say }: VoiceCall): string => TITLES[id] ?? say.split(" ").map((w, i) => (i > 0 && SMALL.has(w) ? w : `${w[0]?.toUpperCase() ?? ""}${w.slice(1)}`)).join(" ");
-export interface Move { readonly id: string; readonly name: string; readonly program: VoiceCall["program"]; /** Whether the dancers can do it yet. */ readonly danced: boolean }
+export interface Move { readonly id: string; readonly name: string; /** Whether the dancers can do it yet. */ readonly danced: boolean }
 /** Every move there is to teach, in the order of the lists they come from. */
-export const MOVES: readonly Move[] = VOICE_CALLS.map((c) => ({ id: c.id, name: titleOf(c), program: c.program, danced: isFloorCall(c.id) }));
+export const MOVES: readonly Move[] = VOICE_CALLS.map((c) => ({ id: c.id, name: titleOf(c), danced: isFloorCall(c.id) }));
 export const moveName = (id: string): string => MOVES.find((m) => m.id === id)?.name ?? id;
 
 /** The day it is here, not in Greenwich. */
@@ -38,13 +38,13 @@ export const howMany = ({ taught }: Class): number => MOVES.filter((m) => taught
 
 export const withClass = (l: Lessons, name: string, now = Date.now()): Lessons => {
   const id = Math.max(now, ...l.classes.map((c) => c.id + 1));
-  return { on: true, using: id, classes: [...l.classes, { id, name, taught: {} }] };
+  return { ...l, on: true, using: id, classes: [...l.classes, { id, name, taught: {} }] };
 };
 export const changed = (l: Lessons, next: Class): Lessons => ({ ...l, classes: l.classes.map((c) => (c.id === next.id ? next : c)) });
 /** Without the last class there's nobody to teach, so lessons mode goes off. */
 export const without = (l: Lessons, id: number): Lessons => {
   const classes = l.classes.filter((c) => c.id !== id);
-  return { on: l.on && classes.length > 0, using: l.using === id ? classes.at(-1)?.id ?? null : l.using, classes };
+  return { ...l, on: l.on && classes.length > 0, using: l.using === id ? classes.at(-1)?.id ?? null : l.using, classes };
 };
 /** These ticked, the ones that were already keeping their day; or, with no day, not ticked. */
 export const ticked = (c: Class, ids: readonly string[], day: string | null): Class => ({
@@ -67,7 +67,7 @@ export function readLessons(stored: unknown): Lessons {
   if (!isRecord(stored)) return NO_LESSONS;
   const classes = arrayOf(stored.classes, (x): x is { id: number; name: string; taught: unknown } => isRecord(x) && isNumber(x.id) && isString(x.name) && x.name !== "").map((c) => ({ id: c.id, name: c.name, taught: recordOf(c.taught, isDay) }));
   const using = classes.find((c) => c.id === stored.using)?.id ?? null;
-  return { on: stored.on === true && using !== null, using, classes };
+  return { on: stored.on === true && using !== null, using, classes, ...(stored.crowd === "mainstream" || stored.crowd === "plus" ? { crowd: stored.crowd } : {}) };
 }
 const WHERE = "square-dance-classes";
 export const loadLessons = (): Lessons => readLessons(readStoredJson(WHERE));

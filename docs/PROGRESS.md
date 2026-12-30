@@ -5809,6 +5809,8 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-87-two-circles.md`](journal/2026-12-30-87-two-circles.md).
 - **2026-12-30 (88):** the boys' and girls' stars turn while they wait, and a Star Promenade waits for whoever's named, on `legal-starts`, not released. Ryan's picks are all built.
   See [`journal/2026-12-30-88-stars-that-keep-turning.md`](journal/2026-12-30-88-stars-that-keep-turning.md).
+- **2026-12-30 (92):** call levels: who's dancing is picked once, and the buttons, voice, hints and lessons go by it. On `legal-starts`, not released. **Next:** the Plus calls, by the definitions of 2025-08-20.
+  See [`journal/2026-12-30-92-call-levels.md`](journal/2026-12-30-92-call-levels.md).
 - **2026-12-30 (77):** the thars are on `lessons`, with their checkers drawn apart. Not released. **Next:** Ryan's look, then what he picks.
   See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
 - **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.

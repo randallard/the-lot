@@ -5,7 +5,7 @@
  */
 import { toAllemande, wayHome, type Danced, type SquareSet as Placements } from "square-one";
 import { knows, type Taught } from "../lessons/classes";
-import { mayBy, routesTo, targetsFrom, type Route, type Target } from "./towards";
+import { mayBy, olderToo, routesTo, targetsFrom, type Route, type Target } from "./towards";
 
 /** `taught` is the only moves there are, while a class is being taught. */
 export type Ask = { readonly taught?: Taught } & (
@@ -28,8 +28,8 @@ export interface WayReply { readonly id: number; readonly answer: Answer }
 export function work(ask: Ask): Answer {
   const { taught = null } = ask;
   switch (ask.what) {
-    case "away": return knows(taught, "allemande-left") ? toAllemande(ask.at, 12, mayBy(taught))?.length ?? null : null;
-    case "home": return wayHome(ask.at, 12, mayBy(taught)) ?? [];
+    case "away": return knows(taught, "allemande-left") ? toAllemande(ask.at, 12, mayBy(taught), olderToo(taught))?.length ?? null : null;
+    case "home": return wayHome(ask.at, 12, mayBy(taught), olderToo(taught)) ?? [];
     case "targets": return targetsFrom(ask.at, taught);
     case "routes": return routesTo(ask.at, ask.target, ask.danced, taught);
   }

@@ -3,7 +3,7 @@
  * set first, to work the call out from, and only when it's tapped a few calls or quick chains to it, by how they'd flow and vary after
  * what's been called since home.
  */
-import { callsNow, DANCERS, fasr, isAllemande, isGrand, isHome, legalNow, towardsGrand, type Danced, type SquareSet as Placements } from "square-one";
+import { callsNow, DANCERS, fasr, isAllemande, isGrand, isHome, legalNow, OLDER, towardsGrand, type Danced, type SquareSet as Placements } from "square-one";
 import { relations, type Relation } from "../chains/relation";
 import { callName } from "./called";
 import { formationName, inWords } from "./fasr-words";
@@ -31,11 +31,13 @@ export function mayBy(taught: Taught): (d: Danced) => boolean {
   mays.set(key, mine);
   return mine;
 }
+/** Whether the older calls can be hinted: only to dancers who've been taught one, and never when nobody's said who's dancing. */
+export const olderToo = (taught: Taught): boolean => taught?.some((id) => [...OLDER].some((older) => older === id)) ?? false;
 /** The sets one call nearer. Two calls that leave the same one are one target, and nothing here says which calls they are. */
 export function targetsFrom(at: Placements, taught: Taught = null): readonly Target[] {
   const found = new Map<string, Target>();
   if (!knows(taught, "right-and-left-grand")) return [];
-  for (const { next, then } of towardsGrand(at, 12, mayBy(taught))) {
+  for (const { next, then } of towardsGrand(at, 12, mayBy(taught), olderToo(taught))) {
     const facts = factsOf(next.after);
     if (!found.has(facts.join())) found.set(facts.join(), { set: next.after, facts, left: then.length, finish: isAllemande((then.at(-1) ?? next).after) ? "Allemande Left" : "Right and Left Grand" });
   }
@@ -59,12 +61,12 @@ const keyOf = (set: Placements): string => DANCERS.map((k) => `${String(set[k].x
 export const sinceHome = (danced: readonly Danced[]): readonly Danced[] => danced.slice(danced.reduce((from, d, i) => (isHome(d.after) ? i + 1 : from), 0));
 
 /** Every way there in up to {@link QUICK} calls that never comes back to where it's been, or calls the same thing twice. `now` is what there is to call first. */
-function every(at: Placements, { facts }: Target, may: (d: Danced) => boolean, now: readonly Danced[]): readonly (readonly Danced[])[] {
+function every(at: Placements, { facts }: Target, may: (d: Danced) => boolean, now: readonly Danced[], older: boolean): readonly (readonly Danced[])[] {
   const there = facts.join();
   const formation = facts[0];
   const out: (readonly Danced[])[] = [];
   const go = (from: Placements, by: readonly Danced[], seen: readonly string[]) => {
-    for (const d of by.length === 0 ? now : callsNow(from, by.at(-1))) {
+    for (const d of by.length === 0 ? now : callsNow(from, by.at(-1), older)) {
       if (!may(d) || (FINISHES.has(d.call.call) && d.call.who === "all") || by.some((b) => b.call.call === d.call.call)) continue;
       const key = keyOf(d.after);
       if (seen.includes(key)) continue;
@@ -77,18 +79,18 @@ function every(at: Placements, { facts }: Target, may: (d: Danced) => boolean, n
   return out;
 }
 /** Whether it's as near the finish as the target is, which the words alone don't promise. */
-const asNear = (set: Placements, left: number, may: (d: Danced) => boolean): boolean => (left === 0 ? isAllemande(set) || isGrand(set) : towardsGrand(set, left, may)[0]?.then.length === left - 1);
+const asNear = (set: Placements, left: number, may: (d: Danced) => boolean, older: boolean): boolean => (left === 0 ? isAllemande(set) || isGrand(set) : towardsGrand(set, left, may, older)[0]?.then.length === left - 1);
 
 /** A few ways to a target, the ones that would go best after `danced` first: that's everything since home, up to `at`. */
 export function routesTo(at: Placements, target: Target, danced: readonly Danced[], taught: Taught = null): readonly Route[] {
-  const may = mayBy(taught);
+  const [may, older] = [mayBy(taught), olderToo(taught)];
   const used = new Map<string, number>();
   for (const d of danced) used.set(d.call.call, (used.get(d.call.call) ?? 0) + 1);
   // What's new to the chain can be told at a glance; how it flows takes working out.
   const stale = (way: readonly Danced[]) => way.reduce((sum, d) => sum + (used.get(d.call.call) ?? 0), 0) + (way.length - 1) / 2;
   // Off the charts, as in a thar, the first call's whatever's legal: that's how the target was found.
-  const standard = every(at, target, may, callsNow(at));
-  const all = (standard.length > 0 ? standard : every(at, target, may, legalNow(at))).map((calls) => ({ calls, stale: stale(calls) })).sort((a, b) => a.stale - b.stale);
+  const standard = every(at, target, may, callsNow(at, undefined, older), older);
+  const all = (standard.length > 0 ? standard : every(at, target, may, legalNow(at), older)).map((calls) => ({ calls, stale: stale(calls) })).sort((a, b) => a.stale - b.stale);
   // One call by itself is always looked at.
   const close = [...all.filter((w) => w.calls.length === 1), ...all.filter((w) => w.calls.length > 1).slice(0, CLOSELY)];
   const ranked = close.map(({ calls }) => {
@@ -100,7 +102,7 @@ export function routesTo(at: Placements, target: Target, danced: readonly Danced
   for (const way of ranked) {
     if (few.length === FEW) break;
     // Different from each other from the first call on, so there's a choice.
-    if (few.some((f) => f.calls[0]?.call.call === way.calls[0]?.call.call) || !asNear(way.calls.at(-1)?.after ?? at, target.left, may)) continue;
+    if (few.some((f) => f.calls[0]?.call.call === way.calls[0]?.call.call) || !asNear(way.calls.at(-1)?.after ?? at, target.left, may, older)) continue;
     few.push(way);
   }
   return few.map(({ calls, how }) => {

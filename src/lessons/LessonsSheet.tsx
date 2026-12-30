@@ -4,9 +4,9 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { changed, chosen, dayOf, howMany, MOVES, ticked, withClass, without, type Class, type Lessons, type Move } from "./classes";
+import { hasAny, LEVEL_NAMES, LEVELS, levelOf, type Level } from "../levels/levels";
 import "./lessons.css";
 
-const PARTS = [["basic", "Basic"], ["mainstream", "Mainstream"]] as const;
 const dayName = (day: string, today: string): string => (day === today ? "Today" : new Date(`${day}T12:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) }));
 
 function NameForm({ name, does, onName, onCancel }: { readonly name: string; readonly does: string; readonly onName: (name: string) => void; readonly onCancel: (() => void) | null }) {
@@ -19,15 +19,16 @@ function NameForm({ name, does, onName, onCancel }: { readonly name: string; rea
   );
 }
 
+const movesAt = (level: Level): readonly Move[] => MOVES.filter((m) => levelOf(m.id) === level);
 function Moves({ of, today, onChange }: { readonly of: Class; readonly today: string; readonly onChange: (next: Class) => void }) {
   /** As it was before a whole part was ticked, for as long as nothing else has been. */
-  const [undo, setUndo] = useState<{ readonly part: Move["program"]; readonly was: Class; readonly now: Class } | null>(null);
+  const [undo, setUndo] = useState<{ readonly part: Level; readonly was: Class; readonly now: Class } | null>(null);
   const nextRef = useRef<HTMLLIElement>(null);
   // Only when the sheet's opened, not at every tick.
   useEffect(() => { nextRef.current?.scrollIntoView({ block: "center" }); }, []);
-  const [first] = useState(() => (howMany(of) === 0 ? undefined : MOVES.find((m) => of.taught[m.id] === undefined)?.id));
-  return PARTS.map(([part, name]) => {
-    const moves = MOVES.filter((m) => m.program === part);
+  const [first] = useState(() => (howMany(of) === 0 ? undefined : LEVELS.flatMap(movesAt).find((m) => of.taught[m.id] === undefined)?.id));
+  return LEVELS.filter(hasAny).map((part) => {
+    const [name, moves] = [LEVEL_NAMES[part], movesAt(part)];
     const left = moves.filter((m) => of.taught[m.id] === undefined).map((m) => m.id);
     return (
       <section key={part} aria-label={name}>
@@ -36,6 +37,7 @@ function Moves({ of, today, onChange }: { readonly of: Class; readonly today: st
           {undo?.part === part && undo.now === of ? <button onClick={() => { onChange(undo.was); }}>Undo</button>
             : left.length > 0 && <button onClick={() => { const now = ticked(of, left, today); setUndo({ part, was: of, now }); onChange(now); }}>{left.length === moves.length ? "Tick all" : "Tick the rest"}</button>}
         </div>
+        {part === "older" && <p className="lessons-older">Danced here, and not in CALLERLAB’s 2026 Mainstream.</p>}
         <ul>
           {moves.map((m) => {
             const day = of.taught[m.id];

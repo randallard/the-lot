@@ -1,11 +1,13 @@
 /**
  * 🧪 The calls that fit, as buttons (`#squares`). A circle goes by quarters, and four buttons each way was too many for Ryan (2026-12-29): there's
- * one each way, which asks how far. A star's the same, and an Eight Chain Thru asks how many hands.
+ * one each way, which asks how far. A star's the same, and an Eight Chain Thru asks how many hands. When there's more than one level of call that fits, they're a level at a time.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Danced } from "square-one";
 import { callName, saying } from "./called";
+import { LEVEL_NAMES, LEVELS, levelOf, type Level } from "../levels/levels";
 import { byHands, byQuarters, isPart, muchOf } from "./offers";
+import "./call-levels.css";
 
 const FAR = ["A quarter", "Halfway", "Three quarters", "All the way"] as const;
 const HANDS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "All eight"] as const;
@@ -16,7 +18,13 @@ const asks = (d: Danced): boolean => byQuarters(d) || byHands(d);
 export function CallButtons({ fits, who, onCall, foot }: { readonly fits: readonly Danced[]; /** Whose to show. */ readonly who: Danced["call"]["who"] | undefined; readonly onCall: (d: Danced) => void; /** After the last of them. */ readonly foot?: ReactNode }) {
   const [asked, setAsked] = useState<{ readonly fits: readonly Danced[]; readonly who: typeof who; readonly call: string } | null>(null);
   const firstRef = useRef<HTMLButtonElement>(null);
-  const calls = fits.filter((d) => d.call.who === who);
+  const theirs = fits.filter((d) => d.call.who === who);
+  const levels = LEVELS.filter((level) => theirs.some((d) => levelOf(d.call.call) === level));
+  // It stays at the level that was picked for as long as that has anything, and comes back to it.
+  const [picked, setPicked] = useState<Level>("mainstream");
+  const at = levels.includes(picked) ? picked : levels[0];
+  const calls = theirs.filter((d) => levelOf(d.call.call) === at);
+  const tabsRef = useRef<HTMLDivElement>(null);
   // Once they'll be somewhere else, or it's for somebody else, it's another question.
   const old = asked !== null && (asked.fits !== fits || asked.who !== who);
   if (old) setAsked(null);
@@ -33,10 +41,26 @@ export function CallButtons({ fits, who, onCall, foot }: { readonly fits: readon
       <button style={{ ...style, flexBasis: "100%" }} onClick={() => { setAsked(null); }}>Other calls</button>
     </div>
   );
-  return (
-    <div role="group" aria-label="Call" style={box}>
+  const list = (
+    <div role="group" aria-label="Call" style={levels.length > 1 ? { ...box, height: 132, paddingTop: 6 } : box}>
       {calls.filter((d) => !isPart(d)).map((d) => <button key={saying(d.call)} aria-haspopup={asks(d) ? true : undefined} style={style} onClick={() => { if (asks(d)) setAsked({ fits, who, call: kindOf(d) }); else onCall(d); }}>{callName(d.call)}{asks(d) ? "…" : ""}</button>)}
       {foot}
+    </div>
+  );
+  if (levels.length < 2) return list;
+  const along = (e: KeyboardEvent) => {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (by === undefined) return;
+    const next = (levels.findIndex((level) => level === at) + by + levels.length) % levels.length;
+    setPicked(levels[next] ?? "mainstream");
+    tabsRef.current?.querySelectorAll("button")[next]?.focus({ preventScroll: true });
+  };
+  return (
+    <div>
+      <div ref={tabsRef} className="call-levels" role="tablist" aria-label="Level" onKeyDown={along}>
+        {levels.map((level) => <button key={level} role="tab" aria-selected={level === at} tabIndex={level === at ? 0 : -1} onClick={() => { setPicked(level); }}>{level === "older" ? "Older" : LEVEL_NAMES[level]} <span>{theirs.filter((d) => levelOf(d.call.call) === level && !isPart(d)).length}</span></button>)}
+      </div>
+      {list}
     </div>
   );
 }
