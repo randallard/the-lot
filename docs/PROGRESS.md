@@ -5825,3 +5825,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   each move. See [`journal/2026-12-30-86-npc-ryan-leads-a-chicken-plucker.md`](journal/2026-12-30-86-npc-ryan-leads-a-chicken-plucker.md).
 - **2026-12-30 (89):** Backtrack and promenades that keep walking released to townage.app, with square-one `v0.23.0`. NPC Ryan's first lesson (86) isn't in it: it's
   on `lessons`, waiting for Ryan to try it. See [`journal/2026-12-30-89-backtrack-released.md`](journal/2026-12-30-89-backtrack-released.md).
+- **2026-12-30 (90):** the turning stars are merged onto `lessons`, and the count to an Allemande Left no longer blinks as they go round. Not released, nor is NPC
+  Ryan's first lesson (86). See [`journal/2026-12-30-90-the-count-stays-up.md`](journal/2026-12-30-90-the-count-stays-up.md).

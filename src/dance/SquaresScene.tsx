@@ -576,7 +576,12 @@ export function SquaresScene() {
   /** How far it is from one, once that's been worked out. The way home is worked out along with it, so it's there when it's asked for. */
   const found = useFound(useMemo(() => (ready ? null : () => findAway(came, taught).then((calls) => { void findHome(came, taught); return calls; })), [ready, came, taught]));
   const hasAllemande = knows(taught, "allemande-left");
-  const away = !hasAllemande ? null : ready ? 0 : found;
+  // While they wait and only go round, the last count stays up until the next is ready, so it doesn't blink at every quarter.
+  const [known, setKnown] = useState<{ readonly count: number | null } | null>(null);
+  const waitingOn = call === null && line.length === 0;
+  if (found !== undefined && waitingOn && (known === null || known.count !== found)) setKnown({ count: found });
+  if (known !== null && !waitingOn) setKnown(null);
+  const away = !hasAllemande ? null : ready ? 0 : found === undefined && waitingOn && known !== null ? known.count : found;
   const far = lesson === null ? "A long way to go" : "No Allemande Left yet";
   /** As much of it as they've been taught. */
   const finish = useMemo(() => {
