@@ -95,6 +95,16 @@ describe("hearForFloor", () => {
     expect(names(take("centers in cast off three quarters", after("heads star thru double pass thru")).taken)).toEqual(["Centers In", "Cast Off 3/4"]);
     expect(names(take("scoot back", after("heads square thru four touch a quarter")).taken)).toEqual(["Scoot Back"]);
   });
+  it("hears how far to tag the line, and which way to face after", () => {
+    const lines = after("heads square thru four veer left");
+    for (const [said, calls] of [
+      ["tag the line", ["Tag the Line"]], ["tag the line face in", ["Tag the Line, Face In"]], ["tag the line right", ["Tag the Line, Face Right"]], ["tag the line everybody face left", ["Tag the Line, Face Left"]], ["tag the line out", ["Tag the Line, Face Out"]],
+      ["half tag", ["Half Tag"]], ["quarter tag", ["Quarter Tag"]], ["1/4 tag", ["Quarter Tag"]], ["three quarter tag", ["Three-Quarter Tag"]], ["3/4 tag", ["Three-Quarter Tag"]],
+      ["tag the line face in pass through", ["Tag the Line, Face In", "Pass Thru"]], ["half tag swing through", ["Half Tag", "Swing Thru"]],
+    ] as const) expect(names(take(said, lines).taken), said).toEqual(calls);
+    // The right belongs to the next call here, though that doesn't fit after it.
+    expect(names(take("tag the line right and left through", lines).taken)).toEqual(["Tag the Line"]);
+  });
   it("takes a Sweep a Quarter only straight after a call that's still turning", () => {
     expect(names(take("heads flutter wheel sweep a quarter").taken)).toEqual(["Heads Flutterwheel", "Heads Sweep a Quarter"]);
     expect(names(take("sweep a quarter more", after("heads reverse flutterwheel")).taken)).toEqual(["Heads Sweep a Quarter"]);

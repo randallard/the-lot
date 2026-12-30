@@ -27,6 +27,8 @@ export interface Heard {
   /** Where a Separate ends, and the way the first couple goes, when it isn't the usual. */
   readonly into?: "middle";
   readonly way?: "right";
+  /** Which way to face after a Tag the Line. */
+  readonly face?: "in" | "out" | "left" | "right";
   /** The word after it, counting only the words that count. */
   readonly ends: number;
   /** The words it was heard in, and whether they spell it, are what it was taught, or only sound like it. */
@@ -47,6 +49,7 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "courtesy-turn", "ladies-chain", "chain-down-the-line", "flutterwheel", "reverse-flutterwheel", "sweep-a-quarter", "wheel-around", "reverse-wheel-around", "first-couple-go-left",
   "circle-to-a-line", "cloverleaf", "separate", "split-two",
   "single-hinge", "couples-hinge", "scoot-back", "recycle", "spin-the-top", "cast-off-three-quarters", "fold", "cross-fold", "cross-run", "centers-in",
+  "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -126,19 +129,27 @@ function callAt(said: readonly string[], i: number, here: ReadonlySet<string>, l
 export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | null = null): Danced | null {
   const count = heard.count ?? (heard.id === "separate" ? 1 : 4);
   const same = offers.filter(({ call }) => call.call === heard.id && (!(call.call.endsWith("square-thru") || call.call === "separate") || (call.count ?? 4) === count)
-    && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")));
+    && (call.call !== "separate" || call.into === heard.into) && (call.call !== "first-couple-go-left" || call.way === (heard.way ?? "left")) && (call.call !== "tag-the-line" || call.face === heard.face));
   if (heard.who !== null) return same.find(({ call }) => call.who === heard.who) ?? null;
   return same.find(({ call }) => call.who === "all") ?? same.find(({ call }) => call.who === turn) ?? (same.length === 1 ? same[0] ?? null : null);
 }
 
 /** What a caller says after a Separate: how many to go around, and where to; and after the first couple's been sent, where the next goes. */
-function rest(id: string, said: readonly string[], from: number): { readonly next: number; readonly count: number | null; readonly into?: "middle" } {
+function rest(id: string, said: readonly string[], from: number, starts: (i: number) => boolean): { readonly next: number; readonly count: number | null; readonly into?: "middle"; readonly face?: "in" | "out" | "left" | "right" } {
   let next = from;
   const take = (...words: readonly (readonly string[])[]) => { if (words.every((any, j) => any.includes(said[next + j] ?? ""))) { next += words.length; return true; } return false; };
   if (id === "first-couple-go-left") {
     const at = next;
     if (take(["next"])) { take(["couple", "1"]); take(["go"]); if (!take(["left", "right"])) next = at; }
     return { next, count: null };
+  }
+  if (id === "tag-the-line") {
+    // "Tag the line, face right", or only "tag the line right".
+    const at = next;
+    // Without "face", a left or a right may only be the start of the next call: "tag the line, right and left thru".
+    const told = take(["face"]) || take(["everybody"], ["face"]);
+    if (told || !starts(next)) for (const face of ["in", "out", "left", "right"] as const) if (take([face])) return { next, count: null, face };
+    return { next: at, count: null };
   }
   if (id !== "separate") return { next, count: null };
   take(["go"]);
@@ -178,10 +189,10 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers, lea
     let next = begins + best.n;
     const count = best.s.id.endsWith("square-thru") ? COUNTS[said[next] ?? ""] ?? null : null;
     if (count !== null) next++;
-    const more = rest(best.s.id, said, next);
+    const more = rest(best.s.id, said, next, (j) => callAt(said, j, here, learned)?.exact === true);
     next = more.next;
     const four = best.s.id === "ladies-chain" && best.s.words[0] === "4";
-    const heard: Heard = { id: best.s.id, who: four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
+    const heard: Heard = { id: best.s.id, who: four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(more.face === undefined ? {} : { face: more.face }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
     out.push(heard);
     i = next;
     const danced = onOffer(heard, now, turn(at));
@@ -209,9 +220,9 @@ export function nearest(words: readonly string[], among: (id: string) => boolean
 }
 
 /** The call as said, for `saying`; null when the floor doesn't dance it. */
-export const asCall = ({ id, who, count, into, way }: Heard): SquareCall | null =>
+export const asCall = ({ id, who, count, into, way, face }: Heard): SquareCall | null =>
   !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id.endsWith("square-thru") ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}),
-    ...(id === "separate" ? { count: (count ?? 1) as 1 | 2 | 3 | 4 /* cast: as above (ADR-0071) */, ...(into === undefined ? {} : { into }) } : {}), ...(id === "first-couple-go-left" ? { way: way ?? "left" } : {}) };
+    ...(id === "separate" ? { count: (count ?? 1) as 1 | 2 | 3 | 4 /* cast: as above (ADR-0071) */, ...(into === undefined ? {} : { into }) } : {}), ...(id === "first-couple-go-left" ? { way: way ?? "left" } : {}), ...(face === undefined ? {} : { face }) };
 /** What a call the floor doesn't dance is called. */
 export const nameOf = (id: string): string => {
   const say = VOICE_CALLS.find((c) => c.id === id)?.say ?? id;

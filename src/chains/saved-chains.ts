@@ -24,11 +24,12 @@ export interface Chain {
 const WHO: ReadonlySet<string> = new Set(["all", "couples", "heads", "sides", "centers", "outsides", "boys", "girls"]);
 /** The right shape for a call. Whether it's one square-one still knows is for {@link danceChain} to say. */
 const isCall = (x: unknown): x is SquareCall => isRecord(x) && isString(x.call) && isString(x.who) && WHO.has(x.who)
-  && (x.count === undefined || (isNumber(x.count) && [1, 2, 3, 4].includes(x.count))) && (x.way === undefined || x.way === "left" || x.way === "right") && (x.into === undefined || x.into === "middle");
+  && (x.count === undefined || (isNumber(x.count) && [1, 2, 3, 4].includes(x.count))) && (x.way === undefined || x.way === "left" || x.way === "right") && (x.into === undefined || x.into === "middle")
+  && (x.face === undefined || x.face === "in" || x.face === "out" || x.face === "left" || x.face === "right");
 const isChain = (x: unknown): x is Chain => isRecord(x) && isNumber(x.id) && isNumber(x.at) && isNumber(x.times) && isNumber(x.bpm) && x.bpm > 0 && isBoolean(x.star)
   && Array.isArray(x.calls) && x.calls.length > 0 && x.calls.every(isCall) && (x.onBeat === undefined || (Array.isArray(x.onBeat) && x.onBeat.every(isNumber)));
 
-const keyOf = (calls: readonly SquareCall[]): string => calls.map(({ call, who, count, way, into }) => [call, who, count, way, into].join(" ")).join("/");
+const keyOf = (calls: readonly SquareCall[]): string => calls.map(({ call, who, count, way, into, face }) => [call, who, count, way, into, face].join(" ")).join("/");
 
 /** The chain with this one danced: a new one first, or the same calls again brought to the front. The oldest without a star go. */
 export function withDanced(all: readonly Chain[], calls: readonly SquareCall[], bpm: number, now = Date.now(), onBeat: readonly number[] = []): readonly Chain[] {

@@ -273,6 +273,10 @@ describe("any call after any other", () => {
     [...WAVE, A("single-hinge"), A("scoot-back")], [EIGHT_CHAIN, A("star-thru"), A("touch-a-quarter"), A("single-hinge"), A("single-hinge")], [...WAVE, A("spin-the-top"), A("pass-thru"), A("cast-off-three-quarters")],
     [...WAVE, A("swing-thru"), A("spin-the-top"), A("right-and-left-thru")], [...WAVE, A("swing-thru"), A("swing-thru"), A("recycle")], [EIGHT_CHAIN, A("veer-left"), A("couples-hinge"), A("couples-hinge")], [...WAVE, A("cast-off-three-quarters")],
     [...WAVE, W("outsides", "fold")], [...WAVE, C("fold")], [...WAVE, C("cross-fold")], [...WAVE, W("outsides", "cross-fold")], [...WAVE, C("cross-run")], [EIGHT_CHAIN, A("left-swing-thru"), C("scoot-back")], [STAR_IN, A("double-pass-thru"), A("centers-in"), W("outsides", "cross-fold")],
+    ...(["quarter-tag", "half-tag", "three-quarter-tag", "tag-the-line"] as const).map((call) => [EIGHT_CHAIN, A("veer-left"), A(call)]),
+    ...(["in", "out", "left", "right"] as const).map((face): readonly SquareCall[] => [EIGHT_CHAIN, A("veer-left"), { call: "tag-the-line", who: "all", face }]),
+    ...(["half-tag", "tag-the-line"] as const).map((call) => [EIGHT_CHAIN, A("veer-left"), { call: "tag-the-line" as const, who: "all" as const, face: "out" as const }, A(call)]),
+    [EIGHT_CHAIN, A("left-swing-thru"), A("quarter-tag")],
   ];
   it("has room for everybody in every call from couples, with nobody running and no hand jumping", { timeout: 60000 }, () => {
     const wrong: string[] = [];
@@ -455,6 +459,25 @@ describe("any call after any other", () => {
         for (const [who, side] of [[a, 1], [b, 0]] as const) expect(need(c.uses[who]).some((u) => u.side === side && u.from < c.beats / 2 && u.to > c.beats / 2), name).toBe(true);
       }
     }
+  });
+
+  it("tags a line in one walk, never backing up or stopping on the way, and passes right shoulders", () => {
+    const wrong: string[] = [];
+    for (const s of lots) for (const call of ["half-tag", "three-quarter-tag", "tag-the-line"] as const) {
+      const { c, name } = need(run(s, EIGHT_CHAIN, A("veer-left"), A(call)).at(-1));
+      for (let i = 0; i < 8; i++) for (let beat = 2; beat < c.beats - 0.6; beat += 0.1) {
+        const [p, q] = [c.spot(i, beat), c.spot(i, beat + 0.1)];
+        if ((q.x - p.x) * Math.sin(p.yaw) + (q.z - p.z) * Math.cos(p.yaw) < 0.005) wrong.push(`${name}: dancer ${String(i)} at ${beat.toFixed(1)}`);
+      }
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) for (let beat = 2; beat < c.beats - 0.1; beat += 0.05) {
+        if (Math.sign(c.spot(i, 0).x) !== Math.sign(c.spot(j, 0).x)) continue;
+        const see = (b: number) => { const [p, q] = [c.spot(i, b), c.spot(j, b)]; return { ahead: (q.x - p.x) * Math.sin(p.yaw) + (q.z - p.z) * Math.cos(p.yaw), left: (q.x - p.x) * Math.cos(p.yaw) - (q.z - p.z) * Math.sin(p.yaw), facing: Math.cos(p.yaw - q.yaw) }; };
+        const [now, then] = [see(beat), see(beat + 0.05)];
+        // Level with somebody of their own line coming the other way. The other line's beside them, on the left.
+        if (now.facing < -0.9 && now.ahead > 0 && then.ahead <= 0 && now.left > 0) wrong.push(`${name}: ${String(i)} and ${String(j)} left shoulders at ${beat.toFixed(1)}`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it("passes everybody by the right shoulder in a Double Pass Thru, once each and nobody else", () => {
