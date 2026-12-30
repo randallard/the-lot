@@ -65,7 +65,7 @@ function every(at: Placements, { facts }: Target, may: (d: Danced) => boolean): 
   const out: (readonly Danced[])[] = [];
   const go = (from: Placements, by: readonly Danced[], seen: readonly string[]) => {
     for (const d of callsNow(from, by.at(-1))) {
-      if (!may(d) || FINISHES.has(d.call.call) || by.some((b) => b.call.call === d.call.call)) continue;
+      if (!may(d) || (FINISHES.has(d.call.call) && d.call.who === "all") || by.some((b) => b.call.call === d.call.call)) continue;
       const key = keyOf(d.after);
       if (seen.includes(key)) continue;
       const way = [...by, d];

@@ -285,6 +285,7 @@ describe("any call after any other", () => {
     [EIGHT_CHAIN, A("alamo-style")], [EIGHT_CHAIN, A("ocean-wave"), A("balance")], [EIGHT_CHAIN, A("slide-thru"), A("ocean-wave"), A("balance")],
     [W("heads", "square-thru", 2), A("ocean-wave"), C("cross-run"), A("alamo-style")], [W("all", "circle-left", 2), A("alamo-style")],
     [W("heads", "square-thru", 2), A("square-thru"), A("alamo-style")], [W("heads", "pass-thru"), W("sides", "star-thru"), A("alamo-style")],
+    ...([1, 2, 3, 4] as const).flatMap((n) => [[W("heads", "promenade", n)], [W("sides", "promenade", n)], [W("all", "circle-left", 1), W("heads", "promenade", n)]]), [A("promenade")],
     [A("forward-and-back"), W("heads", "forward-and-back"), W("sides", "forward-and-back")], [W("all", "circle-left", 1), A("forward-and-back")], [W("all", "circle-left", 1), W("heads", "forward-and-back")], [EIGHT_CHAIN, A("slide-thru"), A("forward-and-back")],
     ...(["right-hand-star", "left-hand-star"] as const).flatMap((star) => ([2, 3] as const).flatMap((n) => [
       [W("heads", star, n)], [W("boys", star, n)], [EIGHT_CHAIN, W("all", star, n)], [EIGHT_CHAIN, A("slide-thru"), W("all", star, n)], [STAR_IN, W("centers", star, n)],
@@ -478,6 +479,19 @@ describe("any call after any other", () => {
           expect(Math.abs((q.x - p.x) * Math.sin(p.yaw) + (q.z - p.z) * Math.cos(p.yaw)), `${name} at ${String(beat)}`).toBeLessThan(0.01);
         }
         for (const [who, side] of [[a, 1], [b, 0]] as const) expect(need(c.uses[who]).some((u) => u.side === side && u.from < c.beats / 2 && u.to > c.beats / 2), name).toBe(true);
+      }
+    }
+  });
+
+  it("promenades side by side round the outside, him on the inside, with the others in out of the way", () => {
+    for (const s of lots) for (const n of [1, 2, 3, 4] as const) {
+      const { c } = need(run(s, W("heads", "promenade", n))[0]);
+      expect(c.beats).toBe(4 * n);
+      for (let beat = 1.5; beat < c.beats - 1.5; beat += 0.25) for (const [him, her] of [[0, 1], [4, 5]] as const) {
+        const [p, q, on] = [c.spot(him, beat), c.spot(her, beat), c.spot(him, beat + 0.25)];
+        expect(Math.hypot(p.x, p.z)).toBeLessThan(Math.hypot(q.x, q.z));
+        expect((on.x - p.x) * Math.sin(p.yaw) + (on.z - p.z) * Math.cos(p.yaw)).toBeGreaterThan(0.1);
+        for (const k of [2, 3, 6, 7]) { const o = c.spot(k, beat); expect(Math.hypot(o.x, o.z)).toBeLessThan(Math.hypot(p.x, p.z)); }
       }
     }
   });

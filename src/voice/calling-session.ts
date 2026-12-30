@@ -14,12 +14,12 @@
  * by `dropCarry`. The second is dropped if it comes within {@link ECHO} of the final: nobody says a call again that fast.
  */
 import { formationOf, isHome, type Danced, type FormationId, type SquareSet, type Who } from "square-one";
-import { asCall, hearForFloor, isFloorCall, leftover, nameOf, nearest, onOffer, type Heard, type How, type Learned, type Offers } from "./floor-calls";
+import { byQuarters, asCall, hearForFloor, isFloorCall, leftover, nameOf, nearest, onOffer, type Heard, type How, type Learned, type Offers } from "./floor-calls";
 import { early, leadOf, STANDING, type Floor, type Lead } from "./lead";
 import { dropCarry, rename } from "./voice-test-session";
 
 /** How long the words stand still before a call is taken (ms): about a beat, and longer for a Square Thru nobody's said a number for. */
-export const patience = (last: Heard | undefined, pause = PAUSE): number => (last?.id === "square-thru" && last.count === null ? 2 * pause : pause);
+export const patience = (last: Heard | undefined, pause = PAUSE): number => (last !== undefined && (last.id === "square-thru" || byQuarters(last.id)) && last.count === null ? 2 * pause : pause);
 /** What it is for somebody it hasn't learned (ms). */
 export const PAUSE = 450;
 export const ECHO = 800;
@@ -120,6 +120,9 @@ function deal(s: Calling, { stand, at: when, floor = STANDING }: { readonly stan
   let { dealt } = s.now;
   let before = { calls: 0, beats: 0 };
   for (const [i, heard] of s.now.calls.slice(s.now.dealt, upTo).entries()) {
+    // They're promenading home already, by themselves, out of a Right and Left Grand; unless it's the caller who has them at home by then, and wants them to go round.
+    const last = taken.at(-1);
+    if (heard.id === "promenade" && heard.who === null && !floor.idle && isHome(at) && (last === undefined || !isHome(last.after))) { dealt = s.now.dealt + i + 1; continue; }
     const now = offers(at);
     const danced = onOffer(heard, now, turn(at));
     const said = { words: heard.words, at: heard.at, how: heard.how };
@@ -135,8 +138,6 @@ function deal(s: Calling, { stand, at: when, floor = STANDING }: { readonly stan
       dealt = s.now.dealt + i + 1;
       continue;
     }
-    // They're promenading already, by themselves, out of a Right and Left Grand.
-    if (heard.id === "promenade" && !floor.idle && isHome(at)) { dealt = s.now.dealt + i + 1; continue; }
     const could = now.filter(({ call }) => call.call === heard.id);
     if (asCall(heard) === null) { note = { kind: "not-danced", name: nameOf(heard.id) }; missed.push({ ...said, became: note }); }
     else if (heard.who === null && could.length > 1 && heard.id !== "square-thru") { note = { kind: "who", heard, could }; missed.push({ ...said, became: { kind: "who", heard } }); }
