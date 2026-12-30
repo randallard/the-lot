@@ -5795,3 +5795,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-72-no-gear-on-the-music-page.md`](journal/2026-12-30-72-no-gear-on-the-music-page.md).
 - **2026-12-30** — the six older calls go out to townage.app on square-one `v0.20.0`.
   See [`journal/2026-12-30-75-older-calls-out-to-townage.md`](journal/2026-12-30-75-older-calls-out-to-townage.md).
+- **2026-12-30 (74):** Do Paso, Walk Around the Corner and See Saw on `legal-starts`, not released; and a Spin Chain Thru's waiting ends stay on the screen. **Next:** the thars.
+  See [`journal/2026-12-30-74-partners-and-corners.md`](journal/2026-12-30-74-partners-and-corners.md).
