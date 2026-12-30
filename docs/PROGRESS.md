@@ -5785,3 +5785,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-29-60-promenades-out-to-townage.md`](journal/2026-12-29-60-promenades-out-to-townage.md).
 - **2026-12-30** — the rest of the legal starts, and room in a Ladies Chain, go out to townage.app on square-one `v0.19.0`.
   See [`journal/2026-12-30-69-legal-starts-out-to-townage.md`](journal/2026-12-30-69-legal-starts-out-to-townage.md).
+- **2026-12-30** — `#squares` uses the phone's own font on the live site, and leaves out the debug console, whose gear covered Settings.
+  See [`journal/2026-12-30-70-the-squares-page-in-the-phones-font.md`](journal/2026-12-30-70-the-squares-page-in-the-phones-font.md).
