@@ -47,7 +47,7 @@ export function CallingPanel({ session, beats, gone, beat, waiting, next, hints,
   const stacked = far?.early === "stacked" && waiting > 1 ? far : null;
   return (
     <section className="calling" aria-label="Calling by voice">
-      <p className={`calling-words${forming !== "" || quiet ? " is-forming" : ""}${words.length > 24 ? " is-long" : ""}`}>{words}</p>
+      <p className={`calling-words${forming !== "" || quiet ? " is-forming" : ""}`} style={{ fontSize: `clamp(15px, ${(165 / words.length).toFixed(1)}cqi, 27px)` }}>{words}</p>
       <Beats beats={beats} gone={gone} covered={waiting > 0} on={callOn(beats, voice, beat)} />
       <p className="calling-note" role="status">{note === null ? (stacked !== null ? aheadSays(stacked.by) : quiet ? "Listening. Your browser may send what it hears to Apple or Google to turn it into words." : "") : noteSays(note, say, saying, taught)}</p>
       {quiet && voice === null && <button className="calling-teach" onClick={onTeach}>Teach it your voice, about a minute</button>}

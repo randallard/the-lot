@@ -70,10 +70,23 @@ describe("hearForFloor", () => {
     ] as const) expect(names(take(said, eight).taken), said).toEqual(calls);
     for (const [said, call] of [["heads lead right", "Heads Lead Right"], ["sides lead left", "Sides Lead Left"], ["heads pass the ocean", "Heads Pass the Ocean"], ["half sashay", "Half Sashay"], ["rollaway", "Rollaway"], ["heads you turn back", "Heads U-Turn Back"]] as const) expect(names(take(said).taken), said).toEqual([call]);
     for (const [said, call] of [["dive through", "Dive Thru"], ["box the nat", "Box the Gnat"], ["box the gnat", "Box the Gnat"]] as const) expect(names(take(said, eight).taken), said).toEqual([call]);
-    expect(take("backtrack", eight).note).toMatchObject({ kind: "not-danced" });
+    expect(take("backtrack", eight).note).toMatchObject({ kind: "not-here" });
   });
   it("hears what's done with a partner and a corner round the edge of the set", () => {
     for (const [said, calls] of [["do paso", ["Do Paso"]], ["walk around your corner see saw your partner", ["Walk Around the Corner", "See Saw"]], ["all around the left hand lady see saw your taw", ["Walk Around the Corner", "See Saw"]], ["walk around the corner", ["Walk Around the Corner"]]] as const) expect(names(take(said).taken), said).toEqual(calls);
+  });
+  it("hears a promenade that keeps walking, only when that's said straight after it, and what's called to people who are", () => {
+    for (const [said, calls] of [
+      ["promenade keep walking", ["Promenade, Keep Walking"]], ["promenade don't stop", ["Promenade, Keep Walking"]], ["promenade don't stop don't slow down wheel around", ["Promenade, Keep Walking", "Wheel Around"]], ["promenade don't you dare stop", ["Promenade, Keep Walking"]],
+      ["wrong way promenade keep walking promenade", ["Wrong Way Promenade, Keep Walking"]], ["promenade keep moving promenade home", ["Promenade, Keep Walking", "Promenade Home"]],
+      ["single file promenade keep walking backtrack back track single file promenade home", ["Single File Promenade, Keep Walking", "Backtrack", "Backtrack", "Single File Promenade"]],
+      ["allemande left promenade don't stop you turn back", ["Allemande Left", "Promenade, Keep Walking", "U-Turn Back"]],
+      ["promenade keep walking girls backtrack", ["Promenade, Keep Walking", "Girls Backtrack"]], ["promenade don't stop ladies backtrack swing", ["Promenade, Keep Walking", "Girls Backtrack", "Swing"]], ["wrong way promenade keep walking men back track", ["Wrong Way Promenade, Keep Walking", "Boys Backtrack"]],
+      ["promenade", ["Promenade Home"]], ["promenade home", ["Promenade Home"]], ["keep walking", []], ["don't stop", []], ["don't slow down", []], ["single file promenade", ["Single File Promenade"]],
+    ] as const) expect(names(take(said).taken), said).toEqual(calls);
+  });
+  it("takes home as part of any promenade", () => {
+    for (const said of ["wrong way promenade home", "single file promenade home", "promenade home"]) { const [only, ...more] = hearForFloor(said, SQUARED_SET, offersFrom); expect(only?.ends, said).toBe(said.split(" ").length); expect(more).toEqual([]); }
   });
   it("hears a thar, and the ways on from one", () => {
     for (const [said, calls] of [
@@ -333,7 +346,10 @@ describe("calling", () => {
   });
   it("says why it didn't take one", () => {
     expect(take("star thru", waves).note).toMatchObject({ kind: "not-here" });
-    expect(take("backtrack").note).toEqual({ kind: "not-danced", name: "Backtrack" });
+    // Everything in the vocabulary is danced, so this one's only from what somebody's taught it.
+    const [relay] = hearForFloor("relay the deucey", SQUARED_SET, offersFrom, [{ id: "relay-the-deucey", words: ["relay", "deucey"] }]);
+    expect(relay && asCall(relay)).toBeNull();
+    expect(nameOf("relay-the-deucey")).toBe("Relay-the-deucey");
     expect(take("slip the clutch").note).toMatchObject({ kind: "not-here" });
     expect(take("run", waves).note).toMatchObject({ kind: "who" });
     expect(take("good evening").note).toMatchObject({ kind: "no-call" });

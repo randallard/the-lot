@@ -39,9 +39,9 @@ it("turns everybody the way square-one says the definitions do, and as far", { t
       const parts = partsIn(at, d, k);
       if (parts.some(({ open }) => open?.includes("turns") === true)) return;
       const [is, says] = [drawnTurn(c, i), turnedBy(parts)];
-      // On the ring square-one has them facing one of eight ways, and they're drawn facing along it, which is up to 22.5 degrees from that.
+      // On the ring, facing each other or one behind another, square-one has them facing one of eight ways, and they're drawn facing along it, which is up to 22.5 degrees from that.
       // From the ring to the ring that's twice.
-      const ends = [formationOf(at), d.formation].filter((f) => f === "rlg-circle").length;
+      const ends = [formationOf(at), d.formation].filter((f) => f === "rlg-circle" || f === "single-file-promenade" || f === "reverse-single-file-promenade").length;
       // And the heads or the sides straighten up out of a circle, a sixteenth of a turn, which is no part of the call.
       const square = formationOf(at) === "circle" && d.call.who !== "all";
       const ring = square ? 24 : ends === 2 ? 46 : ends === 1 || d.call.call === "right-and-left-grand" ? 23 : 1;

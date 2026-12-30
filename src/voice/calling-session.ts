@@ -122,7 +122,7 @@ function deal(s: Calling, { stand, at: when, floor = STANDING }: { readonly stan
   for (const [i, heard] of s.now.calls.slice(s.now.dealt, upTo).entries()) {
     // They're promenading home already, by themselves, out of a Right and Left Grand; unless it's the caller who has them at home by then, and wants them to go round.
     const last = taken.at(-1);
-    if (heard.id === "promenade" && heard.who === null && !floor.idle && isHome(at) && (last === undefined || !isHome(last.after))) { dealt = s.now.dealt + i + 1; continue; }
+    if (heard.id === "promenade" && heard.who === null && heard.into === undefined && !floor.idle && isHome(at) && (last === undefined || !isHome(last.after))) { dealt = s.now.dealt + i + 1; continue; }
     const now = offers(at);
     const danced = onOffer(heard, now, turn(at));
     const said = { words: heard.words, at: heard.at, how: heard.how };

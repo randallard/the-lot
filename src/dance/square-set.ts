@@ -6,7 +6,7 @@
  * by couple, the beau first: 0 and 1 are couple 1, 2 and 3 couple 2, which is the order of square-one's `DANCERS`.
  */
 import { inStar, isInStar, starOut } from "./in-star";
-import { besideOf, DANCERS, formationOf, slotOf, SQUARED_SET, type FormationId, type Placement, type SquareSet as Placements } from "square-one";
+import { wayRound, besideOf, DANCERS, formationOf, slotOf, SQUARED_SET, type FormationId, type Placement, type SquareSet as Placements } from "square-one";
 import type { CharacterBodyShape } from "../services/body-shapes";
 import { lateralClearance, rigidParts } from "../services/body-shapes";
 import { armMetrics, touchHold } from "./arm-pose";
@@ -104,6 +104,10 @@ function tidalAlong(s: SquareSet, at: Placements, place: number): number {
   const from = order.reduce<number[]>((so, d, i) => [...so, i === 0 ? 0 : nth(so, i - 1) + Math.max(TIDAL_ARMS, nth(nth(s.need, nth(order, i - 1)), d) + AIR)], []);
   return nth(from, (place + 7) / 2) - nth(from, 7) / 2;
 }
+/** Four going one way round and four the other, outside them. */
+export const isOpposed = (formation: FormationId | null): boolean => formation === "opposed-circles" || formation === "reverse-opposed-circles";
+/** Couples promenading. */
+export const isInPairs = (formation: FormationId | null): boolean => formation === "promenade" || formation === "wrong-way-promenade";
 export const isThar = (formation: FormationId | null): boolean => formation === "thar" || formation === "wrong-way-thar";
 /** In a thar, how far those in the star are from the middle, and how far dancer `d` and the one they have by the arm are from each other (m). */
 export function tharOf(s: SquareSet, at: Placements, d: number): { readonly inner: number; readonly across: number } {
@@ -135,6 +139,26 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
     const angle = ringAngle(slotOf(p) ?? 0);
     const facing = (p.facing * Math.PI) / 180;
     return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + (p.x * Math.cos(facing) + p.y * Math.sin(facing) < 0 ? HALF_TURN : 0) };
+  }
+  if (isInPairs(formation)) {
+    // Side by side on the ring, the inside one in from it and the other out.
+    const inside = Math.max(Math.abs(p.x), Math.abs(p.y)) === 1;
+    const other = DANCERS.findIndex((k, i) => i !== d && Math.sign(at[k].x) === Math.sign(p.x) && Math.sign(at[k].y) === Math.sign(p.y));
+    const far = s.ring + (inside ? -1 : 1) * halfOf(s, Math.min(d, other), Math.max(d, other));
+    const angle = Math.atan2(p.x, -p.y);
+    return { x: far * Math.sin(angle), z: far * Math.cos(angle), yaw: angle + ((formation === "promenade" ? 1 : -1) * HALF_TURN) / 2 };
+  }
+  if (isOpposed(formation)) {
+    // As far apart as any two of them need to go by each other, either side of the ring.
+    const gap = Math.max(...s.need.flatMap((row, i) => row.filter((_, j) => i % 2 !== j % 2))) + 0.06;
+    const inside = Math.max(Math.abs(p.x), Math.abs(p.y)) === 3;
+    const far = s.ring + (inside ? -1 : 1) * (gap / 2);
+    const angle = Math.atan2(p.x, -p.y);
+    return { x: far * Math.sin(angle), z: far * Math.cos(angle), yaw: angle + ((wayRound(at, key) === 1 ? 1 : -1) * HALF_TURN) / 2 };
+  }
+  if (formation === "single-file-promenade" || formation === "reverse-single-file-promenade") {
+    const angle = ringAngle(slotOf(p) ?? 0);
+    return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + ((formation === "single-file-promenade" ? 1 : -1) * HALF_TURN) / 2 };
   }
   if (isThar(formation)) {
     const { inner, across } = tharOf(s, at, d);
