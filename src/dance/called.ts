@@ -147,6 +147,14 @@ const partnerIn = (step: CallStep, d: number): number | undefined => {
 /** Everybody opening out, all but the first and last beat. */
 const opened = (beat: number, beats: number, by: number, over = 1) => 1 + by * ease(beat / over) * ease((beats - beat) / over);
 
+/**
+ * A Ladies Chain's times, as parts of the way across, and distances. The girls are `out` of each other's way soon enough and `back` in as late, with
+ * `air` between them (m); the boys start over at `from` and take `over`; and the middle of each four `spreads`. They're what leaves the most room,
+ * found by trying them on dancers of all sizes: lines have another four right beside them, so they aren't what suits a square or an Eight Chain Thru. With more air than this the girls can't keep hold.
+ */
+const CHAIN = { out: 2.27, back: 2.14, air: 0.05, from: 0.335, over: 0.42, spreads: 0.27, eased: 0.03 };
+const CHAIN_IN_LINES: typeof CHAIN = { out: 2.88, back: 2.62, air: 0.016, from: 0.287, over: 0.46, spreads: 0.387, eased: 0.131 };
+
 /** Passes, pulls, trades and dosados: from place to place, bowing out round whoever they pass. */
 function straight(s: SquareSet, from: Placements, { call, steps }: Danced, { start, end, at, beats }: Stops, d: number): Way {
   /** Where they'd be going straight, and how far out of that they are to pass: opening out is for the first and not the second. */
@@ -158,6 +166,7 @@ function straight(s: SquareSet, from: Placements, { call, steps }: Danced, { sta
   const turnTo = (to: number, a: number, b: number) => { const by = turn(yaw, to); if (Math.abs(by) > 1e-9) { turns.push({ from: a, to: b, by }); yaw += by; } };
   // In a Ladies Chain he moves over for her as she comes, so that they have half way round to go, and she comes in on his right.
   const turned = call.call === "ladies-chain" ? steps[1] : undefined;
+  const chain = formationOf(from) === "facing-lines" ? CHAIN_IN_LINES : CHAIN;
   const chained = turned && partnerIn(turned, d);
   const waiting = turned === undefined || chained === undefined ? null : { ...(steps.length === 2 ? nth(end, chained) : onGrid(s, turned.after, chained)) };
   /** The middle of their four, which spreads a little to let the girls through. */
@@ -174,7 +183,7 @@ function straight(s: SquareSet, from: Placements, { call, steps }: Danced, { sta
     const { figure, hand: by } = partOf(step, d) ?? step;
     // Speeding up out of a standstill, slowing down into one, and nearly steady between.
     const pace = (t: number) => { const u = Math.min(1, Math.max(0, t)); const go = (v: number) => (3 * v * v - v ** 3) / 2; return i === 0 && last ? ease(u) : i === 0 ? go(u) : last ? 1 - go(1 - u) : mix(u, ease(u), 0.25); };
-    if (other === undefined) { legs.push((x) => { const t = (x - a) / (b - a); const u = ready !== null && i === 0 ? ease((t - 0.335) / 0.42) : pace(t); return { x: mix(p.x, q.x, u), z: mix(p.z, q.z, u), bow: NONE }; }); if (ready !== null && i === 0) turnTo(q.yaw, a + 0.3 * (b - a), b); return; }
+    if (other === undefined) { legs.push((x) => { const t = (x - a) / (b - a); const u = ready !== null && i === 0 ? ease((t - chain.from) / chain.over) : pace(t); return { x: mix(p.x, q.x, u), z: mix(p.z, q.z, u), bow: NONE }; }); if (ready !== null && i === 0) turnTo(q.yaw, a + 0.3 * (b - a), b); return; }
     const o = i === 0 ? nth(start, other) : i === 1 && ready !== null ? (last ? nth(end, d) : onGrid(s, step.after, d)) : onGrid(s, here, other);
     if (figure === "star") {
       // In, half round by the right with the other three, and out.
@@ -207,12 +216,11 @@ function straight(s: SquareSet, from: Placements, { call, steps }: Danced, { sta
       return;
     }
     if (figure === "pull-by" && ready !== null) {
-      // The times here are the ones that leave the most room, found by trying them on dancers of all sizes.
       // Across to each other's right hands in the middle, and on to where she's turned.
       const [sin, cos] = [Math.sin(p.yaw), Math.cos(p.yaw)];
       const left = (v: { x: number; z: number }) => v.x * cos - v.z * sin;
-      const [across, by] = [(left(o) - left(p)) / 2, nth(nth(s.need, d), other) / 2 + 0.05];
-      legs.push((x) => { const u = (x - a) / (b - a); const g = mix(u, ease(u), 0.03); const out = ease(2.27 * u) * ease(2.14 * (1 - u)); const bow = by * out; return { x: mix(p.x, q.x, g) + across * out * cos, z: mix(p.z, q.z, g) - across * out * sin, bow: { x: bow * cos, z: -bow * sin } }; });
+      const [across, by] = [(left(o) - left(p)) / 2, nth(nth(s.need, d), other) / 2 + chain.air];
+      legs.push((x) => { const u = (x - a) / (b - a); const g = mix(u, ease(u), chain.eased); const out = ease(chain.out * u) * ease(chain.back * (1 - u)); const bow = by * out; return { x: mix(p.x, q.x, g) + across * out * cos, z: mix(p.z, q.z, g) - across * out * sin, bow: { x: bow * cos, z: -bow * sin } }; });
       return;
     }
     if (figure === "courtesy-turn") {
@@ -322,7 +330,7 @@ function straight(s: SquareSet, from: Placements, { call, steps }: Danced, { sta
       const b = Math.min(beats, Math.max(0, beat));
       const i = at.slice(1, -1).filter((t) => t <= b).length;
       const on = nth(legs, i)(b);
-      const spread = four === undefined ? 0 : (call.who === "all" ? 0.27 : 0.35) * ease(b) * ease((nth(at, 1) + 1 - b) / 2);
+      const spread = four === undefined ? 0 : (call.who === "all" ? chain.spreads : 0.35) * ease(b) * ease((nth(at, 1) + 1 - b) / 2);
       const p = four === undefined ? on : { ...on, x: on.x + (on.x - four.x) * spread, z: on.z + (on.z - four.z) * spread };
       const k = opens(b, beats, dances ? open : aside);
       return { x: p.x * k + p.bow.x, z: p.z * k + p.bow.z, yaw: first + turns.reduce((y, t) => y + t.by * ease((b - t.from) / (t.to - t.from)), 0) };
@@ -442,6 +450,8 @@ function twos(s: SquareSet, { call, steps }: Danced, { start, end, at, beats }: 
   const dances = steps.some((step) => moves(step, d));
   // Changing places in a couple, or half round as one, takes the room halfway through, so they've time to make it.
   const joined = steps.length > 1 && steps.some((step) => partsOf(step).some(({ figure }) => inRounds(figure) || figure === "flutter" || figure === "courtesy-turn" || figure === "box"));
+  const goesOver = steps.some((step) => step.figure === "trade-over");
+  const yaw0 = nth(start, d).yaw;
   const over = steps.some((step) => step.figure === "slide" || step.figure === "trade-over" || step.figure === "couples-trade" || step.figure === "cross-fold" || step.figure === "trade" || step.figure === "wheel-around") ? beats / 2 : joined ? 2 : 1;
   return {
     walk: (beat, open, aside) => {
@@ -451,7 +461,11 @@ function twos(s: SquareSet, { call, steps }: Danced, { start, end, at, beats }: 
       // From one step to the next it's the whole place that's opened out, so that everybody's is the same.
       const w = joined && !steps.some(({ figure }) => figure === "flutter") ? (i > 0 ? ease(1.5 * (b - nth(at, i))) : 1) * (i < steps.length - 1 ? ease(1.5 * (nth(at, i + 1) - b)) : 1) : 1;
       const k = opened(b, beats, dances ? open : aside, over);
-      return { x: (m.x + m.dx * (1 - w)) * k + m.dx * w, z: (m.z + m.dz * (1 - w)) * k + m.dz * w, yaw: m.yaw };
+      const now = { x: (m.x + m.dx * (1 - w)) * k + m.dx * w, z: (m.z + m.dz * (1 - w)) * k + m.dz * w, yaw: m.yaw };
+      if (!goesOver) return now;
+      // Going over somebody takes room in front of the line, and hardly any along it: a line that spread too would go off the side of a phone.
+      const spread = 0.9 * (k - 1) * ((m.x + m.dx * (1 - w)) * Math.cos(yaw0) - (m.z + m.dz * (1 - w)) * Math.sin(yaw0));
+      return { ...now, x: now.x - spread * Math.cos(yaw0), z: now.z + spread * Math.sin(yaw0) };
     },
   };
 }
@@ -1024,7 +1038,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   // A Ladies Chain is as tight as any call there is: the last two centimeters would take half the floor.
   const enough = danced.call.call === "ladies-chain" ? 0.055 : 0;
   // Going over somebody while the other line does too, with six beats for it, they may need more.
-  const widest = danced.steps.some(({ figure }) => figure === "trade-over" || figure === "cross-run") ? 1.4001 : 1.0001;
+  const widest = danced.steps.some(({ figure }) => figure === "trade-over") ? 2.1701 : danced.steps.some(({ figure }) => figure === "cross-run") ? 1.4001 : 1.0001;
   for (const all8 of [false, true]) for (let by = 0.05; short > enough && by <= widest; by += 0.05) { const now = shortBy(by, all8 ? by : 0, short); if (now < short) [open, aside, short] = [by, all8 ? by : 0, now]; }
   // Two going by each other quickly can be too near between one look and the next, so it's looked at closely before it's settled.
   if (short <= enough) for (let by = open + 0.05; by <= widest; by += 0.05) {

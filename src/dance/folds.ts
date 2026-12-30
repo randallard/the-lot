@@ -79,7 +79,7 @@ export function foldWalk(figure: Folds, g: Folding): (u: number) => Middle {
       return g.meets ? over(from, to, toward, (toward < 0 ? 2.4 : 1.1) * room, 0.7) : hook(from, to, toward, 1.1 * room);
     case "trade-over":
       // Both of them, over whoever's between. Facing the same way they meet, so whoever's going to their right is further out for right shoulders.
-      return g.meets ? over(from, to, toward, (toward < 0 ? 1.95 : 0.9) * room, 1.6) : over(from, to, toward, 1.05 * room, 1);
+      return g.meets ? over(from, to, toward, (toward < 0 ? 2.29 : 1.06) * room, 1.27) : over(from, to, toward, 1.05 * room, 1);
     case "cross-fold":
       // Whoever's going to their right is the further out, so they go by with right shoulders.
       return g.first ? hook(from, to, toward, (g.inward ? 0.41 : 1.03) * room + (g.meets ? (toward < 0 ? 0.8 : -0.1) * room : 0), 0.61) : slide;
