@@ -48,3 +48,13 @@ it("asks how far to turn a star, and only as far as there is", () => {
   tap("All the way");
   expect(called.map((d) => [d.call.call, d.call.who, d.call.count])).toEqual([["left-hand-star", "heads", 4]]);
 });
+it("asks how many hands of an Eight Chain Thru", () => {
+  const called: Danced[] = [];
+  const box = offersFrom(SQUARED_SET).find((d) => d.call.call === "square-thru" && d.call.who === "heads" && d.call.count === 4)?.after ?? SQUARED_SET;
+  render(<CallButtons fits={offersFrom(box)} who="all" onCall={(d) => { called.push(d); }} />);
+  expect(names().filter((n) => n.startsWith("Eight Chain"))).toEqual(["Eight Chain Thru…"]);
+  tap("Eight Chain Thru…");
+  expect(names()).toEqual(["Two", "Three", "Four", "Five", "Six", "Seven", "All eight", "Other calls"]);
+  tap("Four");
+  expect(called.map((d) => [d.call.call, d.call.count, d.beats])).toEqual([["eight-chain-thru", 4, 10]]);
+});
