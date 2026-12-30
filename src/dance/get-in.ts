@@ -10,7 +10,7 @@ import { beatsOf, callName, saying } from "./called";
 export type In = "heads" | "sides";
 const SQUARES: ReadonlySet<string> = new Set(["squared-set", "inverted-square", "out-facing-square"]);
 /** Calls that start from their own spots: round the outside, and a Lead, which two big couples nose to nose haven't the room to turn in. */
-const FROM_OUT: ReadonlySet<string> = new Set(["separate", "cloverleaf", "promenade", "lead-right", "lead-left", "forward-and-back"]);
+const FROM_OUT: ReadonlySet<string> = new Set(["separate", "cloverleaf", "promenade", "wrong-way-promenade", "lead-right", "lead-left", "forward-and-back"]);
 
 const inner = new WeakMap<Placements, Partial<Record<In, Placements>>>();
 /** The same set with those two couples up in the middle. */

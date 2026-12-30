@@ -126,6 +126,7 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("three-quarter-tag", "three quarter tag", "mainstream", ["3/4 tag"]),
   // In CALLERLAB's 2026 Mainstream, and on none of the older charts (2026-12-29)
   c("allemande-right", "allemande right", "mainstream", ["alaman right", "allemand right", "aleman right"]),
+  c("single-file-promenade", "single file promenade", "mainstream", ["promenade single file"]),
   c("balance", "balance", "mainstream", ["everybody balance"]),
   c("single-circle-to-a-wave", "single circle to a wave", "mainstream", ["single circle to wave", "single circle"]),
 ];

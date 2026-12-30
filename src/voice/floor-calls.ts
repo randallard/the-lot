@@ -49,7 +49,7 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "courtesy-turn", "ladies-chain", "chain-down-the-line", "flutterwheel", "reverse-flutterwheel", "sweep-a-quarter", "wheel-around", "reverse-wheel-around", "first-couple-go-left",
   "circle-to-a-line", "cloverleaf", "separate", "split-two",
   "single-hinge", "couples-hinge", "scoot-back", "recycle", "spin-the-top", "cast-off-three-quarters", "fold", "cross-fold", "cross-run", "centers-in",
-  "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave", "circle-left", "circle-right", "alamo-style", "balance", "right-hand-star", "left-hand-star", "forward-and-back",
+  "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave", "circle-left", "circle-right", "alamo-style", "balance", "right-hand-star", "left-hand-star", "forward-and-back", "wrong-way-promenade", "star-promenade", "single-file-promenade",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -68,7 +68,7 @@ const WHO: readonly (readonly [Who, readonly string[]])[] = [
 /** Numbers a recogniser writes as another word, where only a number makes sense. */
 export const COUNTS: Readonly<Record<string, number>> = { "1": 1, "2": 2, "3": 3, "4": 4, too: 2, tree: 3, free: 3, for: 4, fore: 4 };
 
-export const byQuarters = (id: string): boolean => id === "circle-left" || id === "circle-right" || id === "right-hand-star" || id === "left-hand-star" || id === "promenade";
+export const byQuarters = (id: string): boolean => id === "circle-left" || id === "circle-right" || id === "right-hand-star" || id === "left-hand-star" || id === "promenade" || id === "wrong-way-promenade";
 /** How far round to circle, to turn a star or to promenade, in quarters. */
 const AROUND = [[1, ["1/4"]], [2, ["1/2", "half", "halfway"]], [3, ["3/4"]], [4, ["full", "once"]]] as const;
 
@@ -232,7 +232,7 @@ export function nearest(words: readonly string[], among: (id: string) => boolean
 
 /** The call as said, for `saying`; null when the floor doesn't dance it. */
 export const asCall = ({ id, who, count, into, way, face }: Heard): SquareCall | null =>
-  !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id.endsWith("square-thru") || (byQuarters(id) && (id !== "promenade" || who === "heads" || who === "sides")) ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}),
+  !isFloorCall(id) ? null : { call: id, who: who ?? "all", ...(id.endsWith("square-thru") || (byQuarters(id) && (!id.endsWith("promenade") || who === "heads" || who === "sides")) ? { count: (count ?? 4) as 1 | 2 | 3 | 4 /* cast: `COUNTS` only holds 1 to 4 (ADR-0071) */ } : {}),
     ...(id === "separate" ? { count: (count ?? 1) as 1 | 2 | 3 | 4 /* cast: as above (ADR-0071) */, ...(into === undefined ? {} : { into }) } : {}), ...(id === "first-couple-go-left" ? { way: way ?? "left" } : {}), ...(face === undefined ? {} : { face }) };
 /** What a call the floor doesn't dance is called. */
 export const nameOf = (id: string): string => {

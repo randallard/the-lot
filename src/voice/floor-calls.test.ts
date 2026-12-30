@@ -138,6 +138,12 @@ describe("hearForFloor", () => {
       ["heads promenade halfway sides square thru four", ["Heads Promenade Halfway", "Sides Square Thru 4"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
+  it("hears the other promenades: the wrong way, single file, and on from a star", () => {
+    for (const [said, calls] of [
+      ["heads wrong way promenade half", ["Heads Wrong Way Promenade Halfway"]], ["wrong way promenade", ["Wrong Way Promenade"]], ["single file promenade", ["Single File Promenade"]], ["girls single file promenade", ["Girls Single File Promenade"]],
+      ["four boys star left star promenade", ["Boys Left Hand Star", "Boys Star Promenade"]], ["four boys star left halfway star promenade", ["Boys Left Hand Star Halfway", "Boys Star Promenade"]], ["star promenade", []],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("tells an Allemande Right from an Allemande Left, and hears a Single Circle to a Wave", () => {
     const circle = after("heads square thru four allemande left");
     expect(names(take("allemande right allemande left", circle).taken)).toEqual(["Allemande Right", "Allemande Left"]);
