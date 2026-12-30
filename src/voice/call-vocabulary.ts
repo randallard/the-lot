@@ -135,6 +135,17 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("trade-the-wave", "trade the wave", "plus"),
   c("fan-the-top", "fan the top", "plus"),
   c("chase-right", "chase right", "plus"),
+  c("grand-swing-thru", "grand swing thru", "plus", ["grand swing through", "grand left swing thru", "grand left swing through", "left grand swing thru"]),
+  c("follow-your-neighbor", "follow your neighbor", "plus", ["follow your neighbour", "follow the neighbor"]),
+  c("triple-scoot", "triple scoot", "plus"),
+  c("track-2", "track two", "plus", ["track 2", "track to", "track too"]),
+  c("linear-cycle", "linear cycle", "plus"),
+  c("peel-off", "peel off", "plus"),
+  c("peel-the-top", "peel the top", "plus"),
+  // And then whatever's called next: "explode and star thru".
+  c("explode-and", "explode and", "plus"),
+  c("load-the-boat", "load the boat", "plus"),
+  c("crossfire", "crossfire", "plus", ["cross fire"]),
   // After another call: "touch a quarter and roll".
   c("and-roll", "and roll", "plus", ["roll"]),
   c("single-circle-to-a-wave", "single circle to a wave", "mainstream", ["single circle to wave", "single circle"]),

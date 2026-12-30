@@ -5815,6 +5815,10 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-93-the-first-plus-calls.md`](journal/2026-12-30-93-the-first-plus-calls.md).
 - **2026-12-30 (96):** & Roll, on `legal-starts`, not released. Six Plus calls of 28. **Next:** the rest, simplest first.
   See [`journal/2026-12-30-96-and-roll.md`](journal/2026-12-30-96-and-roll.md).
+- **2026-12-30 (98):** & Roll runs on from the turn before it, and seven more Plus calls: 13 of 28, on `legal-starts`, not released. **Next:** the rest of square-one's `docs/spec/plus.md`.
+  See [`journal/2026-12-30-98-seven-more-plus-calls.md`](journal/2026-12-30-98-seven-more-plus-calls.md).
+- **2026-12-30 (99):** Explode and (Anything), Load the Boat and Crossfire: 16 of 28, on `legal-starts`, not released. **Next:** Coordinate, and keep the outside of a Load the Boat in the picture on a phone.
+  See [`journal/2026-12-30-99-explode-boat-crossfire.md`](journal/2026-12-30-99-explode-boat-crossfire.md).
 - **2026-12-30 (77):** the thars are on `lessons`, with their checkers drawn apart. Not released. **Next:** Ryan's look, then what he picks.
   See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
 - **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.

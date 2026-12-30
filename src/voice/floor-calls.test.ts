@@ -98,6 +98,16 @@ describe("hearForFloor", () => {
       ["swing thru centers trade", waves, ["Swing Thru", "Centers Trade"]], ["spin the top", waves, ["Spin the Top"]],
     ] as const) expect(names(take(said, from).taken), said).toEqual(calls);
   });
+  it("hears seven more of them from where they start", () => {
+    const lines = after("heads square through four", "slide through");
+    const out = after("heads star through", "double pass through");
+    for (const [said, from, calls] of [
+      ["step to a wave grand swing through", lines, ["Step to a Wave", "Grand Swing Thru"]], ["grand left swing thru", lines, ["Grand Left Swing Thru"]], ["touch a quarter triple scoot", lines, ["Touch a Quarter", "Triple Scoot"]],
+      ["follow your neighbor", waves, ["Follow Your Neighbor"]], ["follow your neighbour and roll", waves, ["Follow Your Neighbor", "& Roll"]], ["linear cycle", waves, ["Linear Cycle"]], ["peel the top", waves, ["Peel the Top"]], ["peel off", waves, ["Peel Off"]],
+      ["explode and star through", waves, ["Explode and", "Star Thru"]], ["explode the wave", waves, ["Explode the Wave"]], ["explode and load the boat", waves, ["Explode and", "Load the Boat"]], ["swing thru boys run crossfire", waves, ["Swing Thru", "Boys Run", "Crossfire"]], ["load the boat", lines, ["Load the Boat"]],
+      ["track two", out, ["Track 2"]], ["track to swing through", out, ["Track 2", "Swing Thru"]], ["peel off", out, ["Peel Off"]],
+    ] as const) expect(names(take(said, from).taken), said).toEqual(calls);
+  });
   it("hears & Roll after a call that anybody's turning at the end of, and not after one they're not", () => {
     const box = after("heads square through four");
     for (const [said, calls] of [["touch a quarter and roll", ["Touch a Quarter", "& Roll"]], ["slide through and roll", ["Slide Thru", "& Roll"]], ["touch a quarter & roll", ["Touch a Quarter", "& Roll"]], ["pass through and roll", ["Pass Thru"]], ["touch a quarter and roll star through", ["Touch a Quarter", "& Roll", "Star Thru"]], ["rollaway", ["Rollaway"]], ["touch a quarter and roll and roll", ["Touch a Quarter", "& Roll"]]] as const) expect(names(take(said, box).taken), said).toEqual(calls);

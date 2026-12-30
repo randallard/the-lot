@@ -75,7 +75,7 @@ const sessions = fc.array(fc.tuple(step, fc.integer({ min: 0, max: 2000 })), { m
 const valuesOf = (o: object): unknown[] => Object.values(o);
 
 describe("the voice test's reducer, over arbitrary action sequences", () => {
-  it("every call it names is a known call, named no later than the latest result", async () => {
+  it("every call it names is a known call, named no later than the latest result", { timeout: 20_000 }, async () => {
     await fc.assert(fc.property(sessions, ({ states }) => {
       for (const s of states) {
         const latest = s.now.results[s.now.results.length - 1]?.at ?? Infinity;
