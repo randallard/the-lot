@@ -20,4 +20,4 @@ export function turnOf(at: SquareSet): "heads" | "sides" | null {
   return who === "heads" || who === "sides" ? who : null;
 }
 /** By quarters, all the way if nobody says: a circle, a star, or the heads or the sides promenading. */
-export const byQuarters = ({ call: { call, who } }: Danced): boolean => (call === "promenade" && who !== "all") || call === "circle-left" || call === "circle-right" || call === "right-hand-star" || call === "left-hand-star";
+export const byQuarters = ({ call: { call, who } }: Danced): boolean => ((call === "promenade" || call === "wrong-way-promenade") && who !== "all") || call === "circle-left" || call === "circle-right" || call === "right-hand-star" || call === "left-hand-star";

@@ -5779,3 +5779,7 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-29-48-lessons.md`](journal/2026-12-29-48-lessons.md).
 - **2026-12-29** — lessons mode, Heads and Sides Promenade, quicker hints and more legal starts go out to townage.app on square-one `v0.17.0`.
   See [`journal/2026-12-29-53-lessons-out-to-townage.md`](journal/2026-12-29-53-lessons-out-to-townage.md).
+- **2026-12-29** — `#squares`, on branch `lessons`: they promenade home by themselves after a Weave the Ring too.
+  See [`journal/2026-12-29-58-home-from-a-weave.md`](journal/2026-12-29-58-home-from-a-weave.md).
+- **2026-12-29** — the promenades, Grand Square, Weave the Ring and Swing go out to townage.app on square-one `v0.18.0`.
+  See [`journal/2026-12-29-60-promenades-out-to-townage.md`](journal/2026-12-29-60-promenades-out-to-townage.md).

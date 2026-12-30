@@ -19,7 +19,7 @@ import { early, leadOf, STANDING, type Floor, type Lead } from "./lead";
 import { dropCarry, rename } from "./voice-test-session";
 
 /** How long the words stand still before a call is taken (ms): about a beat, and longer for a Square Thru nobody's said a number for. */
-export const patience = (last: Heard | undefined, pause = PAUSE): number => (last !== undefined && (last.id === "square-thru" || byQuarters(last.id)) && last.count === null ? 2 * pause : pause);
+export const patience = (last: Heard | undefined, pause = PAUSE): number => (last !== undefined && (last.id === "swing" ? last.with === undefined : (last.id === "square-thru" || byQuarters(last.id)) && last.count === null) ? 2 * pause : pause);
 /** What it is for somebody it hasn't learned (ms). */
 export const PAUSE = 450;
 export const ECHO = 800;
@@ -140,7 +140,7 @@ function deal(s: Calling, { stand, at: when, floor = STANDING }: { readonly stan
     }
     const could = now.filter(({ call }) => call.call === heard.id);
     if (asCall(heard) === null) { note = { kind: "not-danced", name: nameOf(heard.id) }; missed.push({ ...said, became: note }); }
-    else if (heard.who === null && could.length > 1 && heard.id !== "square-thru") { note = { kind: "who", heard, could }; missed.push({ ...said, became: { kind: "who", heard } }); }
+    else if (heard.who === null && could.length > 1 && heard.id !== "square-thru" && heard.id !== "swing") { note = { kind: "who", heard, could }; missed.push({ ...said, became: { kind: "who", heard } }); }
     else { note = { kind: "not-here", heard }; missed.push({ ...said, became: { kind: "not-here", heard, formation: formationOf(at) } }); }
   }
   return { ...logging(s, log), taken, note, now: { ...s.now, dealt, missed } };

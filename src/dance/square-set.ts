@@ -5,6 +5,7 @@
  * The caller is at +z. Couple 1 has their back to the caller, and 2, 3 and 4 go round to the right. Dancers are numbered
  * by couple, the beau first: 0 and 1 are couple 1, 2 and 3 couple 2, which is the order of square-one's `DANCERS`.
  */
+import { inStar, starOut } from "./in-star";
 import { besideOf, DANCERS, formationOf, slotOf, SQUARED_SET, type FormationId, type Placement, type SquareSet as Placements } from "square-one";
 import type { CharacterBodyShape } from "../services/body-shapes";
 import { lateralClearance, rigidParts } from "../services/body-shapes";
@@ -99,6 +100,8 @@ function tidalAlong(s: SquareSet, at: Placements, place: number): number {
 }
 /** Where dancer `d` stands in this formation: couples at home hand in hand, everyone round the ring, or in their place in the lines. */
 export function standing(s: SquareSet, at: Placements, formation: FormationId, d: number): Spot {
+  // The girls stay just where they were while the boys are in their star.
+  if (d % 2 === 1 && inStar(at)) return standing(s, starOut(at), "squared-set", d);
   const key = nth(DANCERS, d);
   const p = at[key];
   if (formation === "rlg-circle") {

@@ -52,7 +52,7 @@ describe("the log", () => {
   });
   it("keeps what became of everything said", () => {
     let s = say(first, "star through through", dancing(1, 0), 1000);
-    s = say(s, "grand square", dancing(1, 0), 3000);
+    s = say(s, "do paso", dancing(1, 0), 3000);
     s = say(s, "good evening", dancing(1, 0), 5000);
     s = say(s, "touch order", dancing(1, 0), 7000);
     expect(kinds(s)[0]).toBe("taken");
@@ -68,7 +68,7 @@ describe("the log", () => {
     const waves = say(first, "step to a wave", dancing(1, 0), 1000);
     let s = step(waves, { type: "heard", text: "swing", final: false, at: 3000, stand: stand(waves) });
     s = step(s, { type: "still", at: 3500, stand: stand(s) });
-    expect(kinds(s).at(-1)).toBe("not-danced");
+    expect(kinds(s).at(-1)).toBe("not-here");
     s = step(s, { type: "heard", text: "swing thru", final: true, at: 3700, stand: stand(s) });
     expect(kinds(s)).toEqual(["taken", "taken", "taken"]);
   });

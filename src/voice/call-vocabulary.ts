@@ -31,7 +31,7 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("circle-right", "circle right", "basic"),
   c("forward-and-back", "forward and back", "basic", ["up to the middle and back", "go forward and back", "go up to the middle and back", "forward up and back"]),
   c("dosado", "dosado", "basic", ["do sa do", "do si do", "dosey doe", "dosie doe", "do-si-do", "dosi do", "doe see doe", "dosey do"], true),
-  c("swing", "swing", "basic", ["swing your partner"]),
+  c("swing", "swing", "basic"),
   c("promenade", "promenade", "basic", ["promenade home"]),
   c("allemande-left", "allemande left", "basic", ["alaman left", "allemand left", "aleman left", "allemande lift", "alamo left"], true),
   c("arm-turn", "turn by the right", "basic", ["turn by the left", "arm turn"]),
@@ -53,7 +53,7 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("bend-the-line", "bend the line", "basic", ["in the line"]),
   c("circulate", "circulate", "basic", ["all eight circulate", "couples circulate", "boys circulate", "girls circulate"]),
   c("right-and-left-thru", "right and left thru", "basic", ["right and left true", "right thru", "right now thru"], true),
-  c("grand-square", "grand square", "basic"),
+  c("grand-square", "grand square", "basic", ["face grand square"]),
   c("star-thru", "star thru", "basic", ["star true", "start through", "start thru"], true),
   c("double-pass-thru", "double pass thru", "basic"),
   c("first-couple-go-left", "first couple go left", "basic", ["first couple left", "first couple go right", "first couple right"]),
@@ -126,6 +126,7 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("three-quarter-tag", "three quarter tag", "mainstream", ["3/4 tag"]),
   // In CALLERLAB's 2026 Mainstream, and on none of the older charts (2026-12-29)
   c("allemande-right", "allemande right", "mainstream", ["alaman right", "allemand right", "aleman right"]),
+  c("single-file-promenade", "single file promenade", "mainstream", ["promenade single file"]),
   c("balance", "balance", "mainstream", ["everybody balance"]),
   c("single-circle-to-a-wave", "single circle to a wave", "mainstream", ["single circle to wave", "single circle"]),
 ];
