@@ -105,6 +105,15 @@ describe("hearForFloor", () => {
     // The right belongs to the next call here, though that doesn't fit after it.
     expect(names(take("tag the line right and left through", lines).taken)).toEqual(["Tag the Line"]);
   });
+  it("tells an Allemande Right from an Allemande Left, and hears a Single Circle to a Wave", () => {
+    const circle = after("heads square thru four allemande left");
+    expect(names(take("allemande right allemande left", circle).taken)).toEqual(["Allemande Right", "Allemande Left"]);
+    const facing = after("heads square thru four");
+    expect(names(take("single circle to a wave", facing).taken)).toEqual(["Single Circle to a Wave"]);
+    expect(names(take("allemande left", facing).taken)).toEqual(["Allemande Left"]);
+    // Their partners aren't who they're facing, so it doesn't fit, and it isn't taken for a left.
+    expect(names(take("allemande right", facing).taken)).toEqual([]);
+  });
   it("takes a Sweep a Quarter only straight after a call that's still turning", () => {
     expect(names(take("heads flutter wheel sweep a quarter").taken)).toEqual(["Heads Flutterwheel", "Heads Sweep a Quarter"]);
     expect(names(take("sweep a quarter more", after("heads reverse flutterwheel")).taken)).toEqual(["Heads Sweep a Quarter"]);

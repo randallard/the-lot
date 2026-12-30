@@ -277,6 +277,11 @@ describe("any call after any other", () => {
     ...(["in", "out", "left", "right"] as const).map((face): readonly SquareCall[] => [EIGHT_CHAIN, A("veer-left"), { call: "tag-the-line", who: "all", face }]),
     ...(["half-tag", "tag-the-line"] as const).map((call) => [EIGHT_CHAIN, A("veer-left"), { call: "tag-the-line" as const, who: "all" as const, face: "out" as const }, A(call)]),
     [EIGHT_CHAIN, A("left-swing-thru"), A("quarter-tag")],
+    [A("allemande-left"), A("allemande-right"), A("allemande-left"), A("right-and-left-grand")],
+    [EIGHT_CHAIN, A("swing-thru"), C("trade"), C("circulate"), A("allemande-right"), A("allemande-left")],
+    [W("heads", "square-thru", 2), A("box-the-gnat"), A("allemande-right"), A("allemande-left")], [W("heads", "square-thru", 2), A("ocean-wave"), C("cross-run"), A("allemande-left")],
+    [EIGHT_CHAIN, A("single-circle-to-a-wave")], [EIGHT_CHAIN, A("pass-thru"), C("single-circle-to-a-wave")], [STAR_IN, C("single-circle-to-a-wave")],
+    [EIGHT_CHAIN, A("slide-thru"), A("ocean-wave")], [EIGHT_CHAIN, A("slide-thru"), A("single-circle-to-a-wave")],
   ];
   it("has room for everybody in every call from couples, with nobody running and no hand jumping", { timeout: 60000 }, () => {
     const wrong: string[] = [];

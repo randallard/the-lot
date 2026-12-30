@@ -103,7 +103,10 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
   const p = at[key];
   if (formation === "rlg-circle") {
     const angle = ringAngle(slotOf(p) ?? 0);
-    return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + (d % 2 === 0 ? 1 : -1) * (HALF_TURN / 2) };
+    // Along the ring the way they face: boys counterclockwise for a Grand, and the other way after an Allemande Right.
+    const facing = (p.facing * Math.PI) / 180;
+    const way = p.x * Math.sin(facing) - p.y * Math.cos(facing) > 0 ? 1 : -1;
+    return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + way * (HALF_TURN / 2) };
   }
   if (IN_LINE.has(formation)) {
     // Shoulder to shoulder along the wave, and twice as far from the other one, so there's room to turn in the middle.

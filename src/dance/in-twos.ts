@@ -11,7 +11,7 @@ import type { Spot } from "./square-set";
 import { bodyOf, segSeg, type Body, type Vec } from "./whole-move";
 
 type Figure = CallStep["figure"];
-const FIGURES = ["step-to-wave", "touch", "wave-turn", "run", "bend", "wheel", "circulate", "extend"] as const satisfies readonly Figure[];
+const FIGURES = ["step-to-wave", "touch", "wave-turn", "run", "bend", "wheel", "circulate", "extend", "single-circle"] as const satisfies readonly Figure[];
 export type InTwos = (typeof FIGURES)[number];
 export const inTwos = (figure: Figure): figure is InTwos => FIGURES.some((f) => f === figure);
 
@@ -117,7 +117,7 @@ export function twoWalk(figure: InTwos, hand: "left" | "right" | "none", from: r
     };
   }
 
-  // By the right is round to the right.
+  // By the right is round to the right, and so is circling to the left, face to face.
   const way = hand === "left" ? 1 : -1;
   const sweep = figure === "bend" ? short(r0.angle, r1.angle) : round(r0.angle, r1.angle, way);
   return (who, u) => {
@@ -129,7 +129,7 @@ export function twoWalk(figure: InTwos, hand: "left" | "right" | "none", from: r
     const side = who === 0 ? 0.5 : -0.5;
     return {
       x: mix(m0.x, m1.x, g), z: mix(m0.z, m1.z, g), dx: side * far * Math.sin(angle), dz: side * far * Math.cos(angle),
-      yaw: from[who].yaw + (figure === "wave-turn" ? turned(who, way) : turned(who)) * facing,
+      yaw: from[who].yaw + (figure === "wave-turn" || figure === "single-circle" ? turned(who, way) : turned(who)) * facing,
     };
   };
 }

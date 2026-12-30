@@ -40,7 +40,9 @@ it("turns everybody the way square-one says the definitions do, and as far", { t
       if (parts.some(({ open }) => open?.includes("turns") === true)) return;
       const [is, says] = [drawnTurn(c, i), turnedBy(parts)];
       // On the ring square-one has them facing one of eight ways, and they're drawn facing along it, which is up to 22.5 degrees from that.
-      const ring = [formationOf(at), d.formation].includes("rlg-circle") || d.call.call === "right-and-left-grand" ? 23 : 1;
+      // From the ring to the ring that's twice.
+      const ends = [formationOf(at), d.formation].filter((f) => f === "rlg-circle").length;
+      const ring = ends === 2 ? 46 : ends === 1 || d.call.call === "right-and-left-grand" ? 23 : 1;
       if (Math.abs(is - says) > ring) wrong.push(`${saying(d.call)} from ${formationOf(at) ?? ""}: ${k} drawn ${String(is)}, not ${String(says)}`);
     });
   });
