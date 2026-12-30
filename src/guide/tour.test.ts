@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { offersFrom } from "../dance/offers";
 import { work } from "../dance/ways";
 import { FIRST, HOMES, homeWith, HOMEWARD, inMove, MOVES } from "./moves";
-import { answered, nextLook, SPOTTED, SPOTTING, stopOf } from "./picture";
+import { answered, nextLook, reads, roundOf, SPOTTED, SPOTTING, stopOf } from "./picture";
 
 const to = (at: SquareSet, ...calls: readonly SquareCall[]): SquareSet => calls.reduce((s, c) => { const d = dance(s, c); if (d === null) throw new Error(c.call); return d.after; }, at);
 const GRAND: readonly SquareCall[] = [{ call: "allemande-left", who: "all" }, { call: "right-and-left-grand", who: "all" }, { call: "promenade", who: "all" }];
@@ -26,6 +26,19 @@ it("shows them every kind of look in turn, and going by corners and sequence is 
     if (isAllemande(at)) { at = to(at, ...GRAND); expect(isHome(at)).toBe(true); }
   }
   expect(looks).toEqual(["corners out", "corners in", "others in", "others out", "corners in"]);
+});
+
+it("goes round the boys and the girls the way square-one reads the sequence", () => {
+  const four = { call: "square-thru", who: "heads", count: 4 } as const;
+  const thru = { call: "right-and-left-thru", who: "all" } as const;
+  for (const at of [SQUARED_SET, to(SQUARED_SET, four), to(SQUARED_SET, four, thru), to(SQUARED_SET, { ...four, count: 2 }), to(SQUARED_SET, { ...four, count: 2 }, thru), to(SQUARED_SET, four, thru, { call: "dive-thru", who: "all" })]) {
+    const now = fasr(at);
+    for (const who of ["boys", "girls"] as const) expect(roundOf(at, who).map((k) => k.charAt(0)).join() === "1,2,3,4").toBe(now?.sequence[who]);
+  }
+  // The one Ryan asked about: it doesn't look it with everybody read together.
+  const asked = to(SQUARED_SET, { ...four, count: 2 }, thru);
+  expect(reads(asked, "boys")).toBe("Just the boys, counterclockwise from 1: 1, 2, 3, 4. In sequence.");
+  expect(reads(to(SQUARED_SET, four, thru), "girls")).toMatch(/Out of sequence\.$/);
 });
 
 const facts = (at: SquareSet) => { const f = fasr(at); return { formation: f?.formation, corners: f?.relationship.every(({ is }) => is === "corner"), partners: f?.relationship.every(({ is }) => is === "partner"), rightHand: f?.relationship.every(({ is }) => is === "right-hand"), inOrder: f?.sequence.boys === true && f.sequence.girls, with: JSON.stringify(f?.relationship.map(({ is }) => is).sort()) }; };

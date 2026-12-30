@@ -5838,3 +5838,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
 - **2026-12-30 (94):** NPC Ryan teaches the set's picture, then Square Thru, Right and Left Thru, Dive Thru and Pass Thru, one at a time. On `lessons`, not released,
   with the call levels (92) merged. **Next:** his music, voice and review steps. See
   [`journal/2026-12-30-94-the-picture-and-the-moves.md`](journal/2026-12-30-94-the-picture-and-the-moves.md).
+- **2026-12-30 (95):** NPC Ryan shows how the sequence is read, boys by themselves and then girls, with arrows on the picture. On `lessons`, not released. See
+  [`journal/2026-12-30-95-how-to-read-the-sequence.md`](journal/2026-12-30-95-how-to-read-the-sequence.md).

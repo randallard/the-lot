@@ -61,7 +61,7 @@ export function whyWrong(last: Danced | null): string | null {
  * Meeting him, then being led, their turn, and what may come up in it. Then the set's picture, what its words are, and looking for an Allemande Left in it.
  * Then a move at a time: what it's for, calling it a `way`, getting home from there (`own`), the `next` way, and home with it by themselves (`free`).
  */
-export type Part = "peek" | "hello" | "menu" | "npc" | "led" | "turn" | "alone" | "nudged" | "ready" | "picture" | "words" | "spot" | "seen" | "tell" | "way" | "own" | "next" | "mine" | "free" | "moved" | "finished";
+export type Part = "peek" | "hello" | "menu" | "npc" | "led" | "turn" | "alone" | "nudged" | "ready" | "picture" | "words" | "corners" | "spot" | "seen" | "tell" | "way" | "own" | "next" | "mine" | "free" | "moved" | "finished";
 export interface Lesson {
   readonly part: Part;
   /** How many times they've got them home by themselves. */
