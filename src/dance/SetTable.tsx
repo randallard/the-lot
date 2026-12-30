@@ -5,6 +5,7 @@
  */
 import { useState } from "react";
 import { DANCERS, type SquareSet as Placements } from "square-one";
+import { checkersAt } from "./checkers-at";
 import { SetExplained } from "./SetExplained";
 import "./set-table.css";
 
@@ -14,15 +15,16 @@ const PALE: ReadonlySet<number> = new Set([0, 1, 2, 3, 7]);
 export function Checkers({ set, colors }: { set: Placements; colors: readonly string[] }) {
   // All eight in one line are twice as wide as anything else, so they're drawn half the size.
   const wide = DANCERS.some((key) => Math.max(Math.abs(set[key].x), Math.abs(set[key].y)) > 3) ? 8.2 : 4.1;
+  const at = checkersAt(set);
   return (
     <svg className="set-table-checkers" viewBox={[-wide, -wide, 2 * wide, 2 * wide].join(" ")} aria-hidden="true">
       {DANCERS.map((key, i) => {
-        const { x, y, facing } = set[key];
+        const { facing } = set[key], { x, y } = at(key);
         const color = colors[i % colors.length];
         return (
           <g key={key} className="set-table-checker" style={{ transform: `translate(${String(x)}px, ${String(-y)}px)` }}>
             <path d="M0.72 -0.42 L1.12 0 L0.72 0.42 Z" fill={color} transform={`rotate(${String(-facing)})`} />
-            {i % 2 === 0 ? <rect x={-0.76} y={-0.76} width={1.52} height={1.52} rx={0.12} fill={color} /> : <circle r={0.82} fill={color} />}
+            {i % 2 === 0 ? <rect x={-0.76} y={-0.76} width={1.52} height={1.52} rx={0.12} fill={color} transform={`rotate(${String(-facing)})`} /> : <circle r={0.82} fill={color} />}
             <text y={0.4} textAnchor="middle" fontSize={1.15} fontWeight={700} fill={PALE.has(i) ? "#12161b" : "#fff"}>{key[0]}</text>
           </g>
         );
