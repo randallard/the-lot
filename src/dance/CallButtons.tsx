@@ -2,7 +2,7 @@
  * 🧪 The calls that fit, as buttons (`#squares`). A circle goes by quarters, and four buttons each way was too many for Ryan (2026-12-29): there's
  * one each way, which asks how far. A star's the same.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Danced } from "square-one";
 import { callName, saying } from "./called";
 import { byQuarters } from "./offers";
@@ -11,7 +11,7 @@ const FAR = ["A quarter", "Halfway", "Three quarters", "All the way"] as const;
 /** All the way is what it means with nothing said. */
 const farOf = (d: Danced): number => d.call.count ?? 4;
 
-export function CallButtons({ fits, who, onCall }: { readonly fits: readonly Danced[]; /** Whose to show. */ readonly who: Danced["call"]["who"] | undefined; readonly onCall: (d: Danced) => void }) {
+export function CallButtons({ fits, who, onCall, foot }: { readonly fits: readonly Danced[]; /** Whose to show. */ readonly who: Danced["call"]["who"] | undefined; readonly onCall: (d: Danced) => void; /** After the last of them. */ readonly foot?: ReactNode }) {
   const [asked, setAsked] = useState<{ readonly fits: readonly Danced[]; readonly who: typeof who; readonly call: string } | null>(null);
   const firstRef = useRef<HTMLButtonElement>(null);
   const calls = fits.filter((d) => d.call.who === who);
@@ -34,6 +34,7 @@ export function CallButtons({ fits, who, onCall }: { readonly fits: readonly Dan
   return (
     <div role="group" aria-label="Call" style={box}>
       {calls.filter((d) => !byQuarters(d) || farOf(d) === 4).map((d) => <button key={saying(d.call)} aria-haspopup={byQuarters(d) ? true : undefined} style={style} onClick={() => { if (byQuarters(d)) setAsked({ fits, who, call: d.call.call }); else onCall(d); }}>{callName(d.call)}{byQuarters(d) ? "…" : ""}</button>)}
+      {foot}
     </div>
   );
 }

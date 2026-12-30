@@ -47,8 +47,8 @@ function OneChain({ chain, looked, others }: { chain: Chain; looked: Looked | nu
   );
 }
 
-export function ChainsSheet({ chains, open, kept, onChange, onDance, onClose }: {
-  chains: readonly Chain[]; /** The one to start with, or null for the list. */ open: number | null; /** Whether this device took the last change. */ kept: boolean;
+export function ChainsSheet({ chains, open, kept, untaught, onChange, onDance, onClose }: {
+  chains: readonly Chain[]; /** The one to start with, or null for the list. */ open: number | null; /** Whether this device took the last change. */ kept: boolean; /** Whether it uses a move the class hasn't been taught. */ untaught: (chain: Chain) => boolean;
   onChange: (all: readonly Chain[]) => void; /** Null while they aren't home. */ onDance: ((chain: Chain) => void) | null; onClose: () => void;
 }) {
   const [id, setId] = useState(open);
@@ -94,7 +94,7 @@ export function ChainsSheet({ chains, open, kept, onChange, onDance, onClose }: 
           )}
       </div>
       <footer>
-        {chain !== undefined && <button className="chain-again" disabled={onDance === null || looked === null} onClick={() => { onDance?.(chain); }}>{onDance === null ? "Dance it once they’re home" : "Dance it again"}</button>}
+        {chain !== undefined && <button className="chain-again" disabled={onDance === null || looked === null || untaught(chain)} onClick={() => { onDance?.(chain); }}>{untaught(chain) ? "It has moves they haven’t been taught" : onDance === null ? "Dance it once they’re home" : "Dance it again"}</button>}
         <button ref={closeRef} onClick={onClose}>Close</button>
       </footer>
     </div>

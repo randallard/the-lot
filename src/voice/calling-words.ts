@@ -16,9 +16,10 @@ const TROUBLE: Readonly<Record<Trouble, string>> = {
 
 export const troubleSays = (note: Note | null): string | null => (note?.kind === "trouble" ? TROUBLE[note.trouble] : null);
 
-export function noteSays(note: Note, say: (h: Heard) => string, saying: (call: SquareCall) => string): string {
+export function noteSays(note: Note, say: (h: Heard) => string, saying: (call: SquareCall) => string, taught: (id: string) => boolean = () => true): string {
   switch (note.kind) {
-    case "not-here": return `${say(note.heard)} doesn't fit here. These do:`;
+    case "not-here": if (!taught(note.heard.id)) return `${say(note.heard)} hasn't been taught yet. These fit here:`;
+      return `${say(note.heard)} doesn't fit here. These do:`;
     case "not-danced": return `They don't know ${note.name} yet. These fit here:`;
     case "who": return `Say who: ${note.could.map(({ call }) => saying(call)).join(", ")}.`;
     case "no-call": return `Heard “${note.text}”, which isn't a call.`;

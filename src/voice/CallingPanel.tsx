@@ -30,9 +30,11 @@ export interface CallingPanelProps {
   /** Whose voice it's hearing, if it's learned one. */
   readonly voice: Voice | null;
   readonly onTeach: () => void;
+  /** Whether the class, if there is one, has been taught a call. */
+  readonly taught: (id: string) => boolean;
 }
 
-export function CallingPanel({ session, beats, gone, beat, waiting, next, hints, saying, voice, onTeach }: CallingPanelProps) {
+export function CallingPanel({ session, beats, gone, beat, waiting, next, hints, saying, voice, onTeach, taught }: CallingPanelProps) {
   const say = (h: Heard): string => { const call = asCall(h); return call === null ? nameOf(h.id) : saying(call); };
   const { now, note, taken } = session;
   const last = taken.at(-1);
@@ -47,7 +49,7 @@ export function CallingPanel({ session, beats, gone, beat, waiting, next, hints,
     <section className="calling" aria-label="Calling by voice">
       <p className={`calling-words${forming !== "" || quiet ? " is-forming" : ""}${words.length > 24 ? " is-long" : ""}`}>{words}</p>
       <Beats beats={beats} gone={gone} covered={waiting > 0} on={callOn(beats, voice, beat)} />
-      <p className="calling-note" role="status">{note === null ? (stacked !== null ? aheadSays(stacked.by) : quiet ? "Listening. Your browser may send what it hears to Apple or Google to turn it into words." : "") : noteSays(note, say, saying)}</p>
+      <p className="calling-note" role="status">{note === null ? (stacked !== null ? aheadSays(stacked.by) : quiet ? "Listening. Your browser may send what it hears to Apple or Google to turn it into words." : "") : noteSays(note, say, saying, taught)}</p>
       {quiet && voice === null && <button className="calling-teach" onClick={onTeach}>Teach it your voice, about a minute</button>}
       {hints ?? <dl className="calling-next" aria-label="Calls that fit next" tabIndex={0}>
         {next.map(({ who, calls }) => <div key={who}><dt>{who}</dt><dd>{calls.join(", ")}</dd></div>)}
