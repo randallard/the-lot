@@ -20,10 +20,8 @@
 .set-table-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .set-table .set-table-formation { font-size: 15px; font-weight: 650; line-height: 19px; white-space: nowrap; }
 .set-table .set-table-long { font-size: 13px; line-height: 19px; }
-.set-table .set-table-away { display: flex; align-items: center; gap: 5px; min-height: 40px; white-space: nowrap; font-weight: 600; }
-.set-table-dots { display: inline-flex; align-items: center; gap: 3px; }
-.set-table-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
-.set-table-dots b { width: 13px; height: 13px; border-radius: 50%; background: var(--ready); box-shadow: 0 0 0 1.5px var(--ink); }
+.set-table .set-table-away { display: flex; align-items: center; gap: 9px; min-height: 42px; white-space: nowrap; font-weight: 600; }
+.squares .set-table-away button { min-height: 38px; padding: 0 14px; border-radius: 19px; font-size: 14px; }
 .set-table .set-table-finish {
   align-self: flex-start;
   margin-top: 4px;

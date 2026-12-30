@@ -1,5 +1,5 @@
 /**
- * 🧪 **The forearm hold** (2026-12-28, exploratory), for any two bodies turning by the left: side by side facing opposite ways,
+ * 🧪 **The forearm hold** (2026-12-28, exploratory), for any two bodies turning by the left (by the right it's the same in the mirror): side by side facing opposite ways,
  * each hand at the other's elbow. Worked out directly, like `pull-by.ts`, with nothing solved. The two forearms lie along the
  * line between the elbows, so it slopes when one dancer is taller, and nobody has to change size to make it level
  * (`forearm-hold.ts` has the solver's own hold, which does).
@@ -60,6 +60,10 @@ export function armTurn(sa: CharacterBodyShape, sb: CharacterBodyShape): ArmTurn
   return { apart, halves, stretch: Math.max(...halves.map((h) => away(h.hand, h.body.shoulder[0]) / (h.body.upper0 + h.body.fore0))) };
 }
 
+/** A body's other side: the same place in the mirror. */
+const mirrored = ([x, y, z]: Vec): Vec => [-x, y, z];
+const HAND = ["left", "right"] as const;
+
 /** The left arm `beat` beats in, for a hold from `join` to `release`: where its hand is, and how much of the way there. */
 function handAt({ body, hand }: Half, join: number, release: number, beat: number): { at: Vec; out: number } | null {
   const out = smooth((beat - join + UP) / UP) * smooth((release + DOWN - beat) / DOWN);
@@ -69,10 +73,13 @@ function handAt({ body, hand }: Half, join: number, release: number, beat: numbe
   const at = (i: 0 | 1 | 2) => hang[i] + (hand[i] - hang[i]) * out;
   return { at: [at(0) + bow, at(1), at(2)], out };
 }
-export function turnArm(half: Half, join: number, release: number): (beat: number, d: number) => Record<string, number> {
+/** The dials for it, for the left arm (`side` 0) or the right. */
+export function turnArm(half: Half, join: number, release: number, side: 0 | 1 = 0): (beat: number, d: number) => Record<string, number> {
   return (beat, d) => {
     const now = handAt(half, join, release, beat);
-    return now === null ? {} : { ...armDials(half.body, 0, now.at, half.pole, d), [`${String(d)}.hand-left.roll`]: 90 * now.out };
+    if (now === null) return {};
+    const [at, pole] = side === 0 ? [now.at, half.pole] : [mirrored(now.at), mirrored(half.pole)];
+    return { ...armDials(half.body, side, at, pole, d), [`${String(d)}.hand-${HAND[side]}.roll`]: 90 * now.out };
   };
 }
 /** Where the elbow and hand are, in the dancer's own frame, for checking what they run into. */
@@ -80,15 +87,15 @@ export function turnPoints(half: Half, join: number, release: number): (beat: nu
   return (beat) => { const now = handAt(half, join, release, beat); return now === null ? null : { s: half.body.shoulder[0], e: bent(half.body, 0, now.at, half.pole).e, h: now.at }; };
 }
 
-/** A left arm going from the hand it's holding, in `held`, to the forearm hold in `to`, there by `join`: elbow and hand each straight across. */
-export function slidingUp(shape: CharacterBodyShape, held: Readonly<Record<string, number>>, to: (beat: number, d: number) => Record<string, number>, join: number): (beat: number, d: number) => Record<string, number> {
+/** An arm going from the hand it's holding, in `held`, to the forearm hold in `to`, there by `join`: elbow and hand each straight across. */
+export function slidingUp(shape: CharacterBodyShape, held: Readonly<Record<string, number>>, to: (beat: number, d: number) => Record<string, number>, join: number, side: 0 | 1 = 0): (beat: number, d: number) => Record<string, number> {
   const body = bodyOf(shape);
-  const [a, b] = [held, to(join, 0)].map((dials) => armPoints(body, 0, fromDials(dials, 0, body).arms[0])) as [ReturnType<typeof armPoints>, ReturnType<typeof armPoints>];
+  const [a, b] = [held, to(join, 0)].map((dials) => armPoints(body, side, fromDials(dials, 0, body).arms[side])) as [ReturnType<typeof armPoints>, ReturnType<typeof armPoints>];
   const across = (p: Vec, q: Vec, u: number): Vec => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u];
   return (beat, d) => {
     if (beat >= join) return to(beat, d);
     const t = Math.max(0, beat / join);
     const u = t * t * (3 - 2 * t);
-    return { ...placedArm(body, 0, across(a.e, b.e, u), across(a.h, b.h, u), d), [`${String(d)}.hand-left.roll`]: 90 * u };
+    return { ...placedArm(body, side, across(a.e, b.e, u), across(a.h, b.h, u), d), [`${String(d)}.hand-${HAND[side]}.roll`]: 90 * u };
   };
 }

@@ -3,6 +3,7 @@
  * floor has taken. Under them, one mark for each beat of what's being danced, going out as it's danced. The tall one is
  * the beat to start saying the next call on, so the dancers never have to stop (`when-to-call.ts`); the gold after it is time running out.
  */
+import type { ReactNode } from "react";
 import type { SquareCall } from "square-one";
 import type { Calling } from "./calling-session";
 import { pending, tooEarly } from "./calling-session";
@@ -23,13 +24,15 @@ export interface CallingPanelProps {
   readonly waiting: number;
   /** What can be called next, by who it's to. */
   readonly next: readonly { readonly who: string; readonly calls: readonly string[] }[];
+  /** The way to a Right and Left Grand, when it's been asked for, in place of that. */
+  readonly hints: ReactNode;
   readonly saying: (call: SquareCall) => string;
   /** Whose voice it's hearing, if it's learned one. */
   readonly voice: Voice | null;
   readonly onTeach: () => void;
 }
 
-export function CallingPanel({ session, beats, gone, beat, waiting, next, saying, voice, onTeach }: CallingPanelProps) {
+export function CallingPanel({ session, beats, gone, beat, waiting, next, hints, saying, voice, onTeach }: CallingPanelProps) {
   const say = (h: Heard): string => { const call = asCall(h); return call === null ? nameOf(h.id) : saying(call); };
   const { now, note, taken } = session;
   const last = taken.at(-1);
@@ -46,9 +49,9 @@ export function CallingPanel({ session, beats, gone, beat, waiting, next, saying
       <Beats beats={beats} gone={gone} covered={waiting > 0} on={callOn(beats, voice, beat)} />
       <p className="calling-note" role="status">{note === null ? (stacked !== null ? aheadSays(stacked.by) : quiet ? "Listening. Your browser may send what it hears to Apple or Google to turn it into words." : "") : noteSays(note, say, saying)}</p>
       {quiet && voice === null && <button className="calling-teach" onClick={onTeach}>Teach it your voice, about a minute</button>}
-      <dl className="calling-next" aria-label="Calls that fit next" tabIndex={0}>
+      {hints ?? <dl className="calling-next" aria-label="Calls that fit next" tabIndex={0}>
         {next.map(({ who, calls }) => <div key={who}><dt>{who}</dt><dd>{calls.join(", ")}</dd></div>)}
-      </dl>
+      </dl>}
     </section>
   );
 }

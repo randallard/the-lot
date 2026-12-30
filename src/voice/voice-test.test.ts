@@ -9,8 +9,13 @@ import {
 } from "./voice-test-session";
 
 describe("the vocabulary and square-one's Standard Applications name the same calls", () => {
-  it("every voice call has its formations in square-one, and nothing extra", () => {
-    expect(VOICE_CALLS.map((c) => c.id).sort()).toEqual(Object.keys(STANDARD_APPLICATIONS).sort());
+  it("every voice call has its formations in square-one, but for the three that are on no chart by themselves", () => {
+    expect(VOICE_CALLS.map((c) => c.id).sort()).toEqual([...Object.keys(STANDARD_APPLICATIONS), "allemande-right", "single-circle-to-a-wave", "balance"].sort());
+  });
+  it("hears those two without knowing where they end", () => {
+    for (const [said, id] of [["allemande right", "allemande-right"], ["single circle to a wave", "single-circle-to-a-wave"]] as const) {
+      expect(hearCalls(said, "eight-chain-thru").map((h) => [h.call.id, h.to]), said).toEqual([[id, null]]);
+    }
   });
 });
 

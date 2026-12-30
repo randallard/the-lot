@@ -1,14 +1,15 @@
 import * as fc from "fast-check";
-import { callsNow, SQUARED_SET, type SquareSet } from "square-one";
+import { SQUARED_SET, type SquareSet } from "square-one";
 import { describe, expect, it } from "vitest";
-import { drawn, saying } from "../dance/called";
+import { saying } from "../dance/called";
+import { offersFrom } from "../dance/offers";
 import { taughtSays } from "./calling-words";
 import { hearForFloor, onOffer, type Offers } from "./floor-calls";
 import { asking, NOT_TAUGHT, score, spelling, teach, TEN, voiceOf, type Teaching, type TeachingAction } from "./teaching";
 import { forget, inUse, keep, NO_VOICES, readVoices, type Voice } from "./voice-profile";
 
 const ask = (id: string) => { const p = TEN.find((x) => x.id === id); if (p === undefined) throw new Error(id); return p; };
-const offers: Offers = (at) => callsNow(at).filter((d) => drawn(d.call) && d.call.count !== 1);
+const offers: Offers = offersFrom;
 /** Says each thing, final and all, with this long between. */
 const says = (s: Teaching, ...texts: string[]) => texts.reduce((t, text, i) => teach(t, { type: "wrote", text, final: true, at: 2000 * (t.tries.length + i + 1) }), s);
 
@@ -21,7 +22,7 @@ describe("spelling", () => {
   it("won't learn another call, a call inside it, talk, or one that lost its who or its number", () => {
     for (const [id, text] of [["swing-thru", "star through"], ["dosado", "pass through"], ["star-thru", "good evening everybody how are you all"], ["dosado", "okay"], ["square-thru", "heads squash route"], ["square-thru", "squash route three"], ["run", "voice ran"], ["dosado", ""], ["bend-the-line", "bend the line swing through"]] as const) expect(spelling(ask(id), text), text).toBeNull();
   });
-  it("never spoils a call that's said as the page says it, whatever it's been taught", async () => {
+  it("never spoils a call that's said as the page says it, whatever it's been taught", { timeout: 30000 }, async () => {
     const word = fc.constantFrom("star", "swing", "thru", "left", "right", "line", "the", "dodo", "wheel", "deal", "boys", "heads", "three", "on", "a", "man", "touch", "order", "run", "bend", "square", "pass", "trade", "circulate", "ocean", "grand");
     await fc.assert(fc.property(fc.array(fc.tuple(fc.constantFrom(...TEN), fc.array(word, { minLength: 1, maxLength: 5 })), { maxLength: 12 }), fc.array(fc.nat(), { maxLength: 5 }), (taught, picks) => {
       const learned = taught.flatMap(([p, words]) => spelling(p, words.join(" ")) ?? []);

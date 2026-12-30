@@ -3,7 +3,7 @@ import type { SquareCall } from "square-one";
 import { formationName } from "../dance/fasr-words";
 import type { Note, Said, Trouble } from "./calling-session";
 import { asCall, nameOf, type Heard } from "./floor-calls";
-import { early } from "./lead";
+import { early, onTheBeat } from "./lead";
 import { score, TEN, type Teaching } from "./teaching";
 
 const TROUBLE: Readonly<Record<Trouble, string>> = {
@@ -63,6 +63,7 @@ export function becameSays({ words, how, became }: Said): string {
   return [
     how === "spelled" ? "" : `Heard as “${words}”.`,
     back ? "Taken back." : "",
+    lead !== null && onTheBeat(lead) ? "★ On the beat." : "",
     lead !== null && early(lead) !== "no" ? `${String(Math.round(lead.ahead))} beats ahead.` : "",
   ].filter((x) => x !== "").join(" ");
 }

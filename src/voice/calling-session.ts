@@ -13,7 +13,7 @@
  * **Carry-over.** Safari can start a result with the last final's words, or send them again by themselves (10-29). The first is dropped
  * by `dropCarry`. The second is dropped if it comes within {@link ECHO} of the final: nobody says a call again that fast.
  */
-import { formationOf, type Danced, type FormationId, type SquareSet } from "square-one";
+import { formationOf, isHome, type Danced, type FormationId, type SquareSet, type Who } from "square-one";
 import { asCall, hearForFloor, isFloorCall, leftover, nameOf, nearest, onOffer, type Heard, type How, type Learned, type Offers } from "./floor-calls";
 import { early, leadOf, STANDING, type Floor, type Lead } from "./lead";
 import { dropCarry, rename } from "./voice-test-session";
@@ -107,10 +107,10 @@ export function dealtIn(before: readonly Heard[], dealt: number, calls: readonly
 }
 
 /** What the page brings to it: what's on offer, what this voice has taught it, how slow the phone is to write (ms), and how long a call takes (beats). */
-export interface Knows { readonly offers: Offers; readonly learned?: readonly Learned[]; readonly lag?: number; readonly length?: (from: SquareSet, danced: Danced) => number }
+export interface Knows { readonly offers: Offers; readonly learned?: readonly Learned[]; readonly lag?: number; readonly length?: (from: SquareSet, danced: Danced) => number; /** Whose turn it still is there, heads' or sides'. */ readonly turn?: (at: SquareSet) => Who | null }
 
 /** Deals with the calls as far as `upTo`: takes the ones that fit, and says what's wrong with the last that didn't. */
-function deal(s: Calling, { stand, at: when, floor = STANDING }: { readonly stand: SquareSet; readonly at: number; readonly floor?: Floor }, upTo: number, { offers, lag = 0, length = () => 0 }: Knows): Calling {
+function deal(s: Calling, { stand, at: when, floor = STANDING }: { readonly stand: SquareSet; readonly at: number; readonly floor?: Floor }, upTo: number, { offers, lag = 0, length = () => 0, turn = () => null }: Knows): Calling {
   if (s.now === null || upTo <= s.now.dealt) return s;
   const taken = [...s.taken];
   const log: Miss[] = [];
@@ -121,7 +121,7 @@ function deal(s: Calling, { stand, at: when, floor = STANDING }: { readonly stan
   let before = { calls: 0, beats: 0 };
   for (const [i, heard] of s.now.calls.slice(s.now.dealt, upTo).entries()) {
     const now = offers(at);
-    const danced = onOffer(heard, now);
+    const danced = onOffer(heard, now, turn(at));
     const said = { words: heard.words, at: heard.at, how: heard.how };
     if (danced !== null) {
       // The words were written down `lag` after they were said.
@@ -135,6 +135,8 @@ function deal(s: Calling, { stand, at: when, floor = STANDING }: { readonly stan
       dealt = s.now.dealt + i + 1;
       continue;
     }
+    // They're promenading already, by themselves, out of a Right and Left Grand.
+    if (heard.id === "promenade" && !floor.idle && isHome(at)) { dealt = s.now.dealt + i + 1; continue; }
     const could = now.filter(({ call }) => call.call === heard.id);
     if (asCall(heard) === null) { note = { kind: "not-danced", name: nameOf(heard.id) }; missed.push({ ...said, became: note }); }
     else if (heard.who === null && could.length > 1 && heard.id !== "square-thru") { note = { kind: "who", heard, could }; missed.push({ ...said, became: { kind: "who", heard } }); }
@@ -165,7 +167,7 @@ export const calling = (knows: Knows) => (s: Calling, a: CallingAction): Calling
       const { text } = echo ? { text: "" } : dropCarry(a.text, last?.text ?? "");
       if (text.trim() === "") return s;
       const start = s.now?.start ?? a.stand;
-      const calls = rename<Heard>(s.now?.calls ?? [], hearForFloor(text, start, knows.offers, knows.learned), a.at);
+      const calls = rename<Heard>(s.now?.calls ?? [], hearForFloor(text, start, knows.offers, knows.learned, knows.turn), a.at);
       const dealt = dealtIn(s.now?.calls ?? [], s.now?.dealt ?? 0, calls);
       const home = s.now?.home ?? (a.floor ?? STANDING).home;
       const read: Calling = { ...s, note: s.now === null ? null : s.note, now: { start, text, calls, dealt, missed: [], home } };

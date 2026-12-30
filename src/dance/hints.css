@@ -1,0 +1,15 @@
+/* In the place of the calls, and as tall as what it stands in for: a row of who and three of calls, or the list under the voice's beats. */
+.squares .hints { flex: 1 1 auto; box-sizing: border-box; height: 222px; min-height: 0; margin: 0; overflow-y: auto; overscroll-behavior: contain; }
+.calling .hints { height: 0; }
+.r2p.squares .hints button { width: 100%; border-radius: 0; background: none; color: inherit; font-weight: 400; text-align: left; }
+.r2p.squares .hints-set { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--rail); }
+.hints .set-table-checkers { flex: none; width: 82px; height: 82px; }
+.hints-set > span { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; line-height: 17px; }
+.hints b { font-size: 16px; font-weight: 650; line-height: 21px; }
+.r2p.squares .hints small { font-size: 13px; line-height: 17px; }
+.r2p.squares .hints [aria-expanded="true"] { padding: 5px 0 6px; }
+.hints [aria-expanded="true"] .set-table-checkers { height: 70px; }
+/* Set in from the set they get to. */
+.r2p.squares .hints .hints-way { display: flex; flex-direction: column; min-height: 48px; margin-bottom: 6px; padding: 7px 12px; border-radius: 8px; background: var(--rail); }
+.squares .hints .is-fun small { color: light-dark(#8b3fa3, #d6a1ea); }
+.squares .hints .is-change small { color: light-dark(#a82c1a, #ff9f8a); }

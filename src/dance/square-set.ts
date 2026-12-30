@@ -86,13 +86,33 @@ const SQUARES: ReadonlySet<FormationId> = new Set<FormationId>(["squared-set", "
 const COLUMN_GAP = 1.45;
 const IN_LINE: ReadonlySet<FormationId> = new Set<FormationId>(["rh-parallel-waves", "lh-parallel-waves", "rh-two-faced-lines", "lh-two-faced-lines"]);
 
+export const TIDAL: ReadonlySet<FormationId> = new Set<FormationId>(["rh-tidal-wave", "lh-tidal-wave", "rh-tidal-two-faced-line", "lh-tidal-two-faced-line"]);
+export const TAGS: ReadonlySet<FormationId> = new Set<FormationId>(["rh-quarter-tag", "lh-quarter-tag", "rh-three-quarter-tag", "lh-three-quarter-tag"]);
+
+/** As near as they stand hand in hand in a tidal line, which is a little nearer than in a wave of four. */
+const TIDAL_ARMS = 1.05;
+/** How far along a tidal line somebody at `place` on the grid (-7 to 7) stands from the middle of it (m). */
+function tidalAlong(s: SquareSet, at: Placements, place: number): number {
+  const order = [...DANCERS.keys()].sort((a, b) => { const [p, q] = [at[nth(DANCERS, a)], at[nth(DANCERS, b)]]; return p.x + p.y - q.x - q.y; });
+  const from = order.reduce<number[]>((so, d, i) => [...so, i === 0 ? 0 : nth(so, i - 1) + Math.max(TIDAL_ARMS, nth(nth(s.need, nth(order, i - 1)), d) + AIR)], []);
+  return nth(from, (place + 7) / 2) - nth(from, 7) / 2;
+}
 /** Where dancer `d` stands in this formation: couples at home hand in hand, everyone round the ring, or in their place in the lines. */
 export function standing(s: SquareSet, at: Placements, formation: FormationId, d: number): Spot {
   const key = nth(DANCERS, d);
   const p = at[key];
   if (formation === "rlg-circle") {
     const angle = ringAngle(slotOf(p) ?? 0);
-    return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + (d % 2 === 0 ? 1 : -1) * (HALF_TURN / 2) };
+    // Along the ring the way they face: boys counterclockwise for a Grand, and the other way after an Allemande Right.
+    const facing = (p.facing * Math.PI) / 180;
+    const way = p.x * Math.sin(facing) - p.y * Math.cos(facing) > 0 ? 1 : -1;
+    return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + way * (HALF_TURN / 2) };
+  }
+  if (formation === "circle" || formation === "alamo-ring") {
+    // The same ring, facing the middle of it; or in an Alamo ring, every other one facing out.
+    const angle = ringAngle(slotOf(p) ?? 0);
+    const facing = (p.facing * Math.PI) / 180;
+    return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + (p.x * Math.cos(facing) + p.y * Math.sin(facing) < 0 ? HALF_TURN : 0) };
   }
   if (IN_LINE.has(formation)) {
     // Shoulder to shoulder along the wave, and twice as far from the other one, so there's room to turn in the middle.
@@ -106,9 +126,17 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
     const [x, z] = alongX ? [COLUMN_GAP * p.x, -p.y] : [p.x, -COLUMN_GAP * p.y];
     return { x: x * s.near, z: z * s.near, yaw: yawOf(p) };
   }
+  if (TIDAL.has(formation)) {
+    // All eight shoulder to shoulder in one line, each two as near as they can be: it's the widest thing they stand in, and there's another square past the end.
+    const along = tidalAlong(s, at, p.x + p.y);
+    return { x: p.y === 0 ? along : 0, z: p.y === 0 ? 0 : -along, yaw: yawOf(p) };
+  }
+  // The wave across the middle is as close as any other, and the couples outside it are where they'd be anyway.
+  if (TAGS.has(formation) && (p.x === 0 || p.y === 0)) return { x: p.x * s.near, z: -p.y * s.near, yaw: yawOf(p) };
   const spot = onGrid(s, at, d);
   const beside = SQUARES.has(formation) ? besideOf(at, key) : null;
-  if (beside === null) return spot;
+  // In the middle there's as much room as in lines, to dance past each other from there.
+  if (beside === null || (Math.abs(p.x) === 1 && Math.abs(p.y) === 1)) return spot;
   const other = DANCERS.indexOf(beside);
   const half = halfOf(s, Math.min(d, other), Math.max(d, other));
   return Math.abs(p.x) === 1 ? { ...spot, x: Math.sign(spot.x) * half } : { ...spot, z: Math.sign(spot.z) * half };

@@ -17,6 +17,8 @@ export interface Floor {
   readonly home: boolean;
   /** How long a beat lasts (s). */
   readonly beat: number;
+  /** How far ahead of the end of what they're dancing the tall mark is, the beat to start saying the next call on. */
+  readonly cue?: number;
 }
 export const STANDING: Floor = { left: 0, waiting: 0, idle: true, home: true, beat: 0.5 };
 
@@ -25,6 +27,8 @@ export interface Lead {
   readonly ahead: number;
   /** How many are waiting, with this one. */
   readonly waiting: number;
+  /** How far ahead it was best said. */
+  readonly cue?: number;
 }
 /**
  * For a call taken now, after `before` beats of others taken with it. It was said `ago` seconds ago, and the dancers have gone on
@@ -33,6 +37,11 @@ export interface Lead {
 export const leadOf = (floor: Floor, before: { readonly calls: number; readonly beats: number }, ago: number): Lead => ({
   ahead: floor.left + before.beats + (floor.idle ? 0 : Math.max(0, ago) / floor.beat),
   waiting: floor.waiting + before.calls + (floor.idle ? 0 : 1),
+  ...(floor.cue === undefined ? {} : { cue: floor.cue }),
 });
 export type Early = "no" | "early" | "stacked";
 export const early = ({ ahead, waiting }: Lead): Early => (ahead <= FAR || waiting === 0 ? "no" : waiting >= STACKED ? "stacked" : "early");
+/** Said on the tall mark, or half a beat either side of it, for the call they're dancing: that earns a star. */
+export const onTheBeat = ({ ahead, waiting, cue }: Lead): boolean => waiting === 1 && cue !== undefined && ahead >= cue - 1.5 && ahead <= cue + 0.5;
+/** The same for a button, which takes no saying: 2 to 4 beats before they need it, as CALLERLAB's guidelines have it. */
+export const tappedOnTheBeat = ({ left, waiting, idle }: Floor): boolean => !idle && waiting === 0 && left >= 2 && left <= FAR;

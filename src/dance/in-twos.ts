@@ -11,7 +11,7 @@ import type { Spot } from "./square-set";
 import { bodyOf, segSeg, type Body, type Vec } from "./whole-move";
 
 type Figure = CallStep["figure"];
-const FIGURES = ["step-to-wave", "touch", "wave-turn", "run", "bend", "wheel", "circulate"] as const satisfies readonly Figure[];
+const FIGURES = ["step-to-wave", "touch", "wave-turn", "run", "bend", "wheel", "circulate", "extend", "single-circle"] as const satisfies readonly Figure[];
 export type InTwos = (typeof FIGURES)[number];
 export const inTwos = (figure: Figure): figure is InTwos => FIGURES.some((f) => f === figure);
 
@@ -28,7 +28,7 @@ function placeOn(from: Spot, to: Spot): { way: 1 | -1 | 0; at: (g: number) => { 
     return { x: cx + (from.x - cx) * c + out * Math.sin(from.yaw), z: cz + (from.z - cz) * c + out * Math.cos(from.yaw) };
   } };
 }
-/** Somebody circulating by themselves. */
+/** Somebody circulating by themselves, or going ahead in an Extend. */
 export function loneWalk(from: Spot, to: Spot): (u: number) => Middle {
   const { way, at } = placeOn(from, to);
   const turn = way === 0 ? short(from.yaw, to.yaw) : round(from.yaw, to.yaw, way);
@@ -117,7 +117,7 @@ export function twoWalk(figure: InTwos, hand: "left" | "right" | "none", from: r
     };
   }
 
-  // By the right is round to the right.
+  // By the right is round to the right, and so is circling to the left, face to face.
   const way = hand === "left" ? 1 : -1;
   const sweep = figure === "bend" ? short(r0.angle, r1.angle) : round(r0.angle, r1.angle, way);
   return (who, u) => {
@@ -129,7 +129,7 @@ export function twoWalk(figure: InTwos, hand: "left" | "right" | "none", from: r
     const side = who === 0 ? 0.5 : -0.5;
     return {
       x: mix(m0.x, m1.x, g), z: mix(m0.z, m1.z, g), dx: side * far * Math.sin(angle), dz: side * far * Math.cos(angle),
-      yaw: from[who].yaw + (figure === "wave-turn" ? turned(who, way) : turned(who)) * facing,
+      yaw: from[who].yaw + (figure === "wave-turn" || figure === "single-circle" ? turned(who, way) : turned(who)) * facing,
     };
   };
 }
@@ -144,13 +144,13 @@ const FAR = 1.12;
 
 type Dials = (beat: number, d: number) => Record<string, number>;
 type Pair<T> = readonly [T, T];
-const toOwn = (p: Vec, s: Spot): Vec => { const [x, z] = [p[0] - s.x, p[2] - s.z]; return [x * Math.cos(s.yaw) - z * Math.sin(s.yaw), p[1], x * Math.sin(s.yaw) + z * Math.cos(s.yaw)]; };
-const toFloor = (p: Vec, s: Spot): Vec => [s.x + p[0] * Math.cos(s.yaw) + p[2] * Math.sin(s.yaw), p[1], s.z + p[2] * Math.cos(s.yaw) - p[0] * Math.sin(s.yaw)];
+export const toOwn = (p: Vec, s: Spot): Vec => { const [x, z] = [p[0] - s.x, p[2] - s.z]; return [x * Math.cos(s.yaw) - z * Math.sin(s.yaw), p[1], x * Math.sin(s.yaw) + z * Math.cos(s.yaw)]; };
+export const toFloor = (p: Vec, s: Spot): Vec => [s.x + p[0] * Math.cos(s.yaw) + p[2] * Math.sin(s.yaw), p[1], s.z + p[2] * Math.cos(s.yaw) - p[0] * Math.sin(s.yaw)];
 
 const plus = (p: Vec, q: Vec): Vec => [p[0] + q[0], p[1] + q[1], p[2] + q[2]];
 const minus = (p: Vec, q: Vec): Vec => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
 /** Half an arm, `long` when it hangs, `u` of the way from hanging to `to`, swung evenly. */
-function swung(to: Vec, long: number, u: number): Vec {
+export function swung(to: Vec, long: number, u: number): Vec {
   const far = Math.max(1e-6, Math.hypot(...to));
   const angle = Math.acos(Math.max(-1, Math.min(1, -to[1] / far)));
   const flat = Math.hypot(to[0], to[2]);

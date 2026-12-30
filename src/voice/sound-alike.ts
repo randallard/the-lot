@@ -96,6 +96,7 @@ interface Spelling {
   readonly key: string;
 }
 
+const isCharted = (id: string): id is ApplicationCallId => id in STANDARD_APPLICATIONS;
 const SPELLINGS: readonly Spelling[] = VOICE_CALLS.flatMap((call) =>
   [call.say, ...call.heard].map((s) => {
     const words = wordsOf(s);
@@ -207,9 +208,10 @@ export function hearCalls(transcript: string, start: FormationId | readonly Form
       i++;
       continue;
     }
-    const call = best.s.call.id as ApplicationCallId /* cast: a call drawn from `STANDARD_APPLICATIONS` (ADR-0071) */;
-    const next: FormationId[] = at === null ? [] : [...new Set(at.flatMap((f) => endingsFrom(call, f)))];
-    const fixed = FIXED_ENDING.get(call);
+    const call = best.s.call.id;
+    // A few calls are on no chart, so there's nothing to say where they end.
+    const next: FormationId[] = at === null || !isCharted(call) ? [] : [...new Set(at.flatMap((f) => endingsFrom(call, f)))];
+    const fixed = isCharted(call) ? FIXED_ENDING.get(call) : undefined;
     const to = next.length > 0 ? next : fixed === undefined ? null : [fixed];
     out.push({ call: best.s.call, words: said.slice(i, i + best.n).join(" "), exact: best.exact, distance: best.d, from: at?.[0] ?? null, to });
     i += best.n;

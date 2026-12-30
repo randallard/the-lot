@@ -13,10 +13,12 @@ _Last updated: 2026-12-29_
 > ⏳ **Next:**
 >
 > 1. **Every Mainstream call,** in batches, on branches called `mainstream` in both repos. The engine first (square-one), then drawn here. The first batch is waves in the center: Centers Swing Thru, Centers Square Thru 4, Extend, Double Pass Thru.
+>    All 51 of the engine's are drawn.
+>    **Chains, branch `chains`** ([journal (25)](journal/2026-12-29-25-home-to-home.md)): each run of calls from home to home is kept, reviewed for length, variety, flow and turning ([journal (29)](journal/2026-12-29-29-how-a-chain-flows.md)), and can be danced again. Needs square-one `mainstream` with `turning.ts`, built. Waiting for Ryan to try it. The sheet lists the calls first, each marked by how it follows the ones before it, with two rough spots allowed for fun ([journal (30)](journal/2026-12-29-30-the-calls-come-first.md)). While calling, a Hint button shows the sets that are nearer to a Right and Left Grand, and a tap on one a few ways there that suit the chain so far ([journal (32)](journal/2026-12-29-32-the-set-first.md)), and the Grand from a right-hand wave goes the short way ([journal (31)](journal/2026-12-29-31-hints.md)). Next there: a call or two to swap in for a weak spot.
 > 2. **"Center Square 23" was heard for Centers Square Thru 3,** and turned down. The matching should forgive "center" and "23".
 > 3. **For Ryan to look at later** (he asked to hold these): does the band keep playing, loud enough, when the microphone opens on a phone; how do the four ready tunes sound; is the key it finds comfortable, and the same twice; does a wide square dash when it opens out (a Star Thru, or Heads Square Thru).
 > 4. Once he's tried `#key`: the bench offers that key to start from.
-> 5. California Twirl isn't drawn. ADR-0028 has couples who can't make the arch reshape or let go, at even odds. Ryan, 12-29: when they keep hold, their arms stretch too, so the hands stay together. It needs an ADR for the stretch.
+> 5. California Twirl is drawn ([ADR-1038](adr/1038-a-pair-who-keep-hold-of-an-arch-stretch-their-arms-to-it.md), [journal (27)](journal/2026-12-29-27-keeping-hold.md)), and Box the Gnat and Dive Thru share its arch. For Ryan's eye: how much dancers grow and shrink to make an arch, and the longest arms.
 >
 > ---
 >
@@ -5758,3 +5760,16 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   immediate defect: the full `SHAPE_BOUNDS` radius range dances without intersecting, the
   debug scene can prove it, 186/186 tests. See
   [`journal/2026-07-26-body-derived-frame-scale.md`](journal/2026-07-26-body-derived-frame-scale.md).
+- **2026-12-29** — `#squares`: heads or sides stay in between get-in calls, "sides" is said once, a Right and Left Grand promenades
+  home by itself, and a call on the beat gets a star. See
+  [`journal/2026-12-29-34-staying-in.md`](journal/2026-12-29-34-staying-in.md).
+- **2026-12-29** — `#squares`: the hints, the way home and the count to an Allemande Left are worked out in a worker, so the floor doesn't
+  freeze for them. See [`journal/2026-12-29-36-searches-in-a-worker.md`](journal/2026-12-29-36-searches-in-a-worker.md).
+- **2026-12-29** — `#squares`: going round the whole set doesn't count as turning in the chain review, and heads or sides stay in after a call from one. See
+  [`journal/2026-12-29-39-circles-in-the-review.md`](journal/2026-12-29-39-circles-in-the-review.md).
+- **2026-12-29** — `#squares`: one circle button each way, which asks how far. See
+  [`journal/2026-12-29-41-one-button-each-way.md`](journal/2026-12-29-41-one-button-each-way.md).
+- **2026-12-29** — `#squares`: facing lines fall back three steps while they wait, and come up for a call. See
+  [`journal/2026-12-29-43-up-to-the-middle.md`](journal/2026-12-29-43-up-to-the-middle.md).
+- **2026-12-29** — Everything up to here goes to townage.app, on square-one `v0.16.0`. **Next:** every call checked against its legal starts. See
+  [`journal/2026-12-29-45-out-to-townage.md`](journal/2026-12-29-45-out-to-townage.md).

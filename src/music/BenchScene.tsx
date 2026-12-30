@@ -8,7 +8,7 @@ import { NEW_BENCH, reduceBench, STEPS } from "./bench";
 import { coach, PULLS, SLOT_NAMES } from "./bench-words";
 import { TEMPO } from "./beat-clock";
 import { byHand, share, strikeUp, type Band } from "./player";
-import { deleteSong, saveSong, savedSongs } from "./saved-songs";
+import { asText, deleteSong, saveSong, savedSongs } from "./saved-songs";
 import { Bars, Disc, Feet, KeyRing, Strings } from "./bench-pictures";
 import { BAR, chimeOf, chordName, chordsIn, inMode, keyName, padsOf, PHRASE, phraseNotes, pitchOf, PROGRESSIONS, pullOf, tapOf, TOP, WHOLE, wholeNotes, type Song } from "./song";
 import { goingRound, type Note } from "./tune";
@@ -33,6 +33,8 @@ export function BenchScene() {
   const [note, setNote] = useState("");
   const [name, setName] = useState("");
   const [saved, setSaved] = useState(savedSongs);
+  /** Whether the tune's been copied: null before it's asked for, empty once it has, or the text itself if the browser wouldn't. */
+  const [sent, setSent] = useState<string | null>(null);
   const soundRef = useRef<Sound | null>(null);
   const bandRef = useRef<Band | null>(null);
   const leadRef = useRef(0);
@@ -118,6 +120,10 @@ export function BenchScene() {
   const one = b.picked === null ? undefined : song.melody[b.picked];
   const pluck = (s: number) => { sound().hand({ part: "melody", pitch: pitchOf(song, s), long: 0.35, loud: 1 }); };
   const nudge = (by: { readonly up?: number; readonly later?: number }) => { dispatch({ type: "nudge", ...by }); if (one !== undefined) pluck(Math.min(TOP, Math.max(0, one.step + (by.up ?? 0)))); };
+  const copy = async () => {
+    const text = asText(name.trim(), song, playing ? Math.max(0, at()) % WHOLE : null);
+    try { await navigator.clipboard.writeText(text); setSent(""); } catch { setSent(text); }
+  };
   const setChord = (chord: number) => { dispatch({ type: "chord", bar, chord }); strum(chord); };
 
   return (
@@ -202,6 +208,11 @@ export function BenchScene() {
             <button type="submit" className="is-main" disabled={name.trim() === ""}>{saved.some((s) => s.name === name.trim()) ? "Save over it" : "Save"}</button>
             <p role="status">{note}</p>
           </form>
+          <div className="bench-send">
+            <button onClick={() => { void copy(); }}>Copy this tune to send</button>
+            <p role="status">{sent === null ? "Does something sound wrong? Tap this just after you hear it, then paste it in a message." : sent === "" ? "Copied. Now paste it in a message." : "This browser wouldn't copy it. Hold the text to select it all, and copy it yourself."}</p>
+            {sent !== null && sent !== "" && <textarea aria-label="Your tune as text" readOnly rows={4} value={sent} onFocus={(e) => { e.target.select(); }} />}
+          </div>
         </section>
       )}
       {(step === "Key" || whole) && saved.length > 0 && (
