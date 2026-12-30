@@ -12,7 +12,7 @@ import { arrival, eveningAt, moving, type Moves } from "./arrival";
 import { samplePair } from "./body-sample";
 import { cornerOf, floorOf, oneMore, seenFrom, setOut, type Place } from "./floor-plan";
 import { fallenBack } from "./fall-back";
-import { drawnNow, type In } from "./get-in";
+import { drawnNow, OUT, type In } from "./get-in";
 import { called } from "./called";
 import { goneBy, leftOver } from "./star-turns";
 import { allStanding, squareOf, type Spot, type SquareSet } from "./square-set";
@@ -100,8 +100,8 @@ export const danceAt = (s: SquareSet, now: Pick<Clock, "stand" | "call" | "beat"
   const { from, danced } = drawnNow(now);
   const spot = danced === null ? fallenBack(nth(allStanding(s, from), d), now.apart ?? 0) : called(s, from, danced).spot(d, now.beat);
   const star = { turned: now.turned ?? 0, turning: now.turning ?? 0 };
-  const round = now.call === null || danced === null ? star.turned : leftOver(star, now.beat, called(s, from, danced).beats);
-  const by = goneBy(now.stand, d, round);
+  const round = now.out === true ? leftOver(star, now.beat, OUT) : now.call === null || danced === null ? star.turned : leftOver(star, now.beat, called(s, from, danced).beats);
+  const by = goneBy(now.stand, d, round, now.in ?? null);
   if (by === 0) return spot;
   // Everybody round the middle of the set.
   const [sin, cos] = [Math.sin(by), Math.cos(by)];
