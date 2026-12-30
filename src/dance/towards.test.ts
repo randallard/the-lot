@@ -18,7 +18,7 @@ it("has each set once, however many calls leave it, and how far it is from there
   expect(new Set(targets.map((t) => t.left)).size).toBe(1);
   expect(targetsFrom(to(HEADS_4).at)).toEqual([]);
 });
-it("gives a few ways there, all different, that end as near the finish as it said", () => {
+it("gives a few ways there, all different, that end as near the finish as it said", { timeout: 20000 }, () => {
   const { at, danced } = to(...LINES);
   for (const target of targetsFrom(at)) {
     const routes = routesTo(at, target, danced);

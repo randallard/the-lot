@@ -111,6 +111,12 @@ describe("hearForFloor", () => {
       ["circle left all the way around", ["Circle Left"]], ["circle left allemande left", ["Circle Left", "Allemande Left"]], ["circle left halfway heads square thru four", ["Circle Left Halfway", "Heads Square Thru 4"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
   });
+  it("hears an Allemande Left in the Alamo Style from a plain one, and a Balance that isn't a Step to a Wave", () => {
+    for (const [said, calls] of [
+      ["allemande left alamo style balance", ["Allemande Left, Alamo Style", "Balance"]], ["allemande left in the alamo style swing through", ["Allemande Left, Alamo Style", "Swing Thru"]], ["allemande left right and left grand", ["Allemande Left", "Right and Left Grand"]],
+      ["heads square through four step to a wave balance", ["Heads Square Thru 4", "Step to a Wave", "Balance"]],
+    ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
   it("tells an Allemande Right from an Allemande Left, and hears a Single Circle to a Wave", () => {
     const circle = after("heads square thru four allemande left");
     expect(names(take("allemande right allemande left", circle).taken)).toEqual(["Allemande Right", "Allemande Left"]);

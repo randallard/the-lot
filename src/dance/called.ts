@@ -92,13 +92,14 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       case "dosado": return home ? 8 : 6;
       case "promenade": return b - a + PROMENADE.more;
       case "back-out": return 2;
-      case "trade": case "arm-turn": case "courtesy-turn": case "step-to-wave": case "wave-turn": case "run": case "bend": case "circulate": case "extend":
+      case "arm-turn": return call.call === "alamo-style" ? 6 : b - a;
+      case "trade": case "courtesy-turn": case "step-to-wave": case "wave-turn": case "run": case "bend": case "circulate": case "extend":
       case "veer": case "lead": case "couples-trade": case "wheel-in": case "zoom": case "slide": case "turn-back": return b - a;
       case "dive": return 4;
       case "box": return home ? 6 : 5;
       case "star": return 6;
       case "sweep": return home ? 4 : 3;
-      case "flutter": case "wheel-around": case "go": case "circle": case "open-out": case "clover": case "separate": case "make-room": case "single-circle": case "ring": return b - a;
+      case "flutter": case "wheel-around": case "go": case "circle": case "open-out": case "clover": case "separate": case "make-room": case "single-circle": case "ring": case "balance": return b - a;
       case "hinge": case "cast": case "orbit": case "couples-hinge": case "cast-couple": case "scoot": case "flip": case "fold": case "cross-run": case "recycle": case "face-in": return b - a;
       // A beat more than it's charted at, or they run: one end of the line goes to the far side of the other. From lines they go by each other out there, which takes one more.
       case "cross-fold": return b - a + (formationOf(from) === "lines-facing-out" ? 2 : 1);
@@ -456,6 +457,35 @@ function ringed(s: SquareSet, { call: { call, count = 4 }, after }: Danced, { st
     return { x: r * Math.sin(angle), z: r * Math.cos(angle), yaw: angle + Math.PI + (near(p.yaw, a0 + Math.PI) - a0 - Math.PI) * (1 - on) };
   } };
 }
+/** Allemande Left in the Alamo Style: in to each other, round by the left hand, and up into the ring without letting go. */
+function alamo(s: SquareSet, [a, b]: readonly [number, number], { start, end, beats }: Stops, had: boolean, mine: number): Walk {
+  const [[a0, b0], [a1, b1]] = [[nth(start, a), nth(start, b)], [nth(end, a), nth(end, b)]] as const;
+  const rel = (p: Spot, q: Spot) => ({ angle: Math.atan2(p.x - q.x, p.z - q.z), far: Math.hypot(p.x - q.x, p.z - q.z) });
+  const [r0, r1] = [rel(a0, b0), rel(a1, b1)];
+  let to = r1.angle;
+  while (to < r0.angle + (had ? 0.9 : 0.8) * Math.PI) to += 2 * Math.PI;
+  const [close, me] = [closeOf(s, a, b), mine === a];
+  const [p, q] = me ? [a0, a1] : [b0, b1];
+  // They turn to each other the short way, and to the right again to have the left arm in.
+  const first = r0.angle + (me ? 0 : Math.PI);
+  const ready = p.yaw + turn(p.yaw, first + Math.PI) - Math.PI / 2;
+  return (beat, open) => {
+    const u = Math.min(1, Math.max(0, beat / beats));
+    const angle = mix(r0.angle, to, mix(u, ease(u), 0.5)) + (me ? 0 : Math.PI);
+    const m = ease(1.6 * u);
+    const off = 1 + open * ease(2.5 * u) * ease(2.5 * (1 - u));
+    const half = mix(mix(r0.far, close, ease(2.5 * u)), r1.far, ease(2.5 * u - 1.5)) / 2;
+    const turned = mix(p.yaw, ready, ease(3 * u)) + angle - first;
+    return {
+      x: mix((a0.x + b0.x) / 2, ((a1.x + b1.x) / 2) * off, m) + half * Math.sin(angle), z: mix((a0.z + b0.z) / 2, ((a1.z + b1.z) / 2) * off, m) + half * Math.cos(angle),
+      yaw: mix(turned, near(q.yaw, turned), ease(2.5 * u - 1.5)),
+    };
+  };
+}
+/** How far up they go in a Balance (m). */
+const ROCK = 0.22;
+/** Up and back where they stand, hands joined. */
+const rocked = (p: Spot, beats: number): Way => ({ walk: (beat) => { const by = ROCK * Math.sin(Math.PI * ease(Math.min(1, Math.max(0, beat / beats)))); return { x: p.x + by * Math.sin(p.yaw), z: p.z + by * Math.cos(p.yaw), yaw: p.yaw }; } });
 /** Beats to get to the ring. */
 const RINGED = 2;
 
@@ -754,7 +784,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   const uses: Use[][] = all.map(() => []);
   const stars: Star[] = [];
   const pulls: { who: readonly [number, number]; pull: PullBy }[] = [];
-  const ways: Way[] = all.map((d) => (TAG_CALLS.has(danced.call.call) ? tagged(s, danced, stops, d) : step.figure === "ring" ? ringed(s, danced, stops, d) : byTwos(danced) ? twos(s, danced, stops, d, from) : danced.call.call === "double-pass-thru" ? files(s, stops, d) : (danced.call.call === "right-and-left-grand" ? grand : straight)(s, from, danced, stops, d)));
+  const ways: Way[] = all.map((d) => (TAG_CALLS.has(danced.call.call) ? tagged(s, danced, stops, d) : step.figure === "ring" ? ringed(s, danced, stops, d) : step.figure === "balance" ? rocked(nth(start, d), beats) : byTwos(danced) ? twos(s, danced, stops, d, from) : danced.call.call === "double-pass-thru" ? files(s, stops, d) : (danced.call.call === "right-and-left-grand" ? grand : straight)(s, from, danced, stops, d)));
   const give = (a: number, b: number, [ua, ub]: readonly [readonly Use[], readonly Use[]]) => { uses[a]?.push(...ua); uses[b]?.push(...ub); };
   const pathOf = (a: number, b: number, of: (beau: boolean) => Walk) => { ways[a] = { walk: of(true) }; ways[b] = { walk: of(false) }; };
   /** The hands they have before it, and the ones they have after: the call's own carry on from the one and into the other. */
@@ -763,7 +793,12 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   for (const [a, b] of couples) {
     const [sa, sb] = [nth(s.shapes, a), nth(s.shapes, b)];
     const [from0, to0] = [[nth(start, a), nth(start, b)], [nth(end, a), nth(end, b)]] as const;
-    if (step.figure === "arm-turn" && !FLUTTERS.has(danced.call.call)) {
+    if (danced.call.call === "alamo-style") {
+      const lefts = ({ pair, sides }: Joined) => pair[0] === Math.min(a, b) && pair[1] === Math.max(a, b) && sides[0] === 0 && sides[1] === 0;
+      const had = [...before].some(lefts);
+      ways[a] = { walk: alamo(s, [a, b], stops, had, a) };
+      ways[b] = { walk: alamo(s, [a, b], stops, had, b) };
+    } else if (step.figure === "arm-turn" && !FLUTTERS.has(danced.call.call)) {
       const hold = armTurn(sa, sb);
       const by = step.hand === "right" ? 1 : 0;
       // In a wave they're side by side with that hand already, and half round will do.
@@ -885,12 +920,12 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
       hold(a, b, sides, !couple, had ? -Infinity : join, keep ? Infinity : release, had?.grip ?? keep?.grip);
     }
   } });
-  // All the way round a circle they have both hands, from when they're in reach.
-  if (step.figure === "ring") for (const j of [...after]) {
+  // All the way round a circle, or in a Balance, they have both hands, from when they're in reach; and into an Alamo ring the left, and the right as they get there.
+  if (step.figure === "ring" || step.figure === "balance" || danced.call.call === "alamo-style") for (const j of [...after]) {
     const had = [...before].find(({ pair, sides }) => pair[0] === j.pair[0] && pair[1] === j.pair[1] && sides[0] === j.sides[0] && sides[1] === j.sides[1]);
     if (had) before.delete(had);
     after.delete(j);
-    hold(j.pair[0], j.pair[1], j.sides, false, had ? -Infinity : 1.5, Infinity, j.grip);
+    hold(j.pair[0], j.pair[1], j.sides, j.up, had ? -Infinity : danced.call.call === "alamo-style" && j.sides[0] === 1 ? beats - 0.5 : 1.5, Infinity, j.grip);
   }
   // The rest they let go of as it starts, or take as it ends.
   // A Grand's first hand from a wave is the one they have, until they're round and stepping by.
@@ -1010,6 +1045,7 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   fold: "Fold", "cross-fold": "Cross Fold", "cross-run": "Cross Run", "centers-in": "Centers In",
   "tag-the-line": "Tag the Line", "three-quarter-tag": "Three-Quarter Tag", "half-tag": "Half Tag", "quarter-tag": "Quarter Tag",
   "allemande-right": "Allemande Right", "single-circle-to-a-wave": "Single Circle to a Wave", "circle-left": "Circle Left", "circle-right": "Circle Right",
+  "alamo-style": "Allemande Left, Alamo Style", balance: "Balance",
 };
 const QUARTERS = ["", " a Quarter", " Halfway", " Three Quarters", ""] as const;
 const FACE = { in: "Face In", out: "Face Out", left: "Face Left", right: "Face Right" } as const;

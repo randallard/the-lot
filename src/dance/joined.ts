@@ -10,7 +10,7 @@ import { allStanding, halfOf, nth, TAGS, TIDAL, type Spot, type SquareSet } from
 /** A hand between two of them, the lower number first, by each one's arm: 0 is their left. */
 export interface Joined { readonly pair: readonly [number, number]; readonly sides: readonly [0 | 1, 0 | 1]; readonly up: boolean; readonly grip: Grip }
 
-const JOINED: ReadonlySet<FormationId> = new Set<FormationId>(["rh-parallel-waves", "lh-parallel-waves", "rh-two-faced-lines", "lh-two-faced-lines", "rh-columns", "lh-columns", ...TAGS, ...TIDAL, "circle"]);
+const JOINED: ReadonlySet<FormationId> = new Set<FormationId>(["rh-parallel-waves", "lh-parallel-waves", "rh-two-faced-lines", "lh-two-faced-lines", "rh-columns", "lh-columns", ...TAGS, ...TIDAL, "circle", "alamo-ring"]);
 
 /** How near these two are when they turn or walk hand in hand. */
 export const closeOf = (s: SquareSet, a: number, b: number): number => Math.max(2 * halfOf(s, Math.min(a, b), Math.max(a, b)), nth(nth(s.need, a), b) + 0.05);
@@ -57,7 +57,7 @@ function work(s: SquareSet, at: Placements): readonly Joined[] {
     const apart = Math.abs((slotOf(p) ?? 0) - (slotOf(q) ?? 0));
     const [dx, dy] = [q.x - p.x, q.y - p.y];
     const rad = (p.facing * Math.PI) / 180;
-    if (b <= a || (formation === "circle" ? apart !== 1 && apart !== 7 : Math.abs(dx) + Math.abs(dy) !== 2 || Math.abs(dx * Math.cos(rad) + dy * Math.sin(rad)) > 0.1)) return [];
+    if (b <= a || (formation === "circle" || formation === "alamo-ring" ? apart !== 1 && apart !== 7 : Math.abs(dx) + Math.abs(dy) !== 2 || Math.abs(dx * Math.cos(rad) + dy * Math.sin(rad)) > 0.1)) return [];
     const [u, v] = [nth(spots, a), nth(spots, b)];
     const side = (o: Spot, to: Spot): 0 | 1 => ((to.x - o.x) * Math.cos(o.yaw) - (to.z - o.z) * Math.sin(o.yaw) > 0 ? 0 : 1);
     const sides = [side(u, v), side(v, u)] as const;

@@ -67,8 +67,8 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("box-the-gnat", "box the gnat", "basic", ["box the nat", "box a gnat", "box the knot"]),
   c("partner-trade", "partner trade", "basic", ["partner traded"], true),
   c("couples-trade", "couples trade", "basic"),
-  c("ocean-wave", "balance", "basic", ["step to a wave", "step to an ocean wave"]),
-  c("alamo-style", "alamo style", "basic"),
+  c("ocean-wave", "step to a wave", "basic", ["step to an ocean wave"]),
+  c("alamo-style", "allemande left alamo style", "basic", ["alamo style", "allemande left in alamo style", "allemande left in the alamo style"]),
   c("swing-thru", "swing thru", "basic", ["swing true", "swinging thru"]),
   c("left-swing-thru", "left swing thru", "basic"),
   c("run", "boys run", "basic", ["girls run", "centers run", "ends run"]),
@@ -126,5 +126,6 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("three-quarter-tag", "three quarter tag", "mainstream", ["3/4 tag"]),
   // In CALLERLAB's 2026 Mainstream, and on none of the older charts (2026-12-29)
   c("allemande-right", "allemande right", "mainstream", ["alaman right", "allemand right", "aleman right"]),
+  c("balance", "balance", "mainstream", ["everybody balance"]),
   c("single-circle-to-a-wave", "single circle to a wave", "mainstream", ["single circle to wave", "single circle"]),
 ];

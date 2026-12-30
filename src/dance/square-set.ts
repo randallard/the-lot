@@ -108,10 +108,11 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
     const way = p.x * Math.sin(facing) - p.y * Math.cos(facing) > 0 ? 1 : -1;
     return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + way * (HALF_TURN / 2) };
   }
-  if (formation === "circle") {
-    // The same ring, facing the middle of it.
+  if (formation === "circle" || formation === "alamo-ring") {
+    // The same ring, facing the middle of it; or in an Alamo ring, every other one facing out.
     const angle = ringAngle(slotOf(p) ?? 0);
-    return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + HALF_TURN };
+    const facing = (p.facing * Math.PI) / 180;
+    return { x: s.ring * Math.sin(angle), z: s.ring * Math.cos(angle), yaw: angle + (p.x * Math.cos(facing) + p.y * Math.sin(facing) < 0 ? HALF_TURN : 0) };
   }
   if (IN_LINE.has(formation)) {
     // Shoulder to shoulder along the wave, and twice as far from the other one, so there's room to turn in the middle.
