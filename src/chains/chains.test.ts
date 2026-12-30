@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { isHome, SQUARED_SET, wayHome, type SquareCall } from "square-one";
+import { isHome, legalNow, SQUARED_SET, wayHome, type SquareCall } from "square-one";
 import { formationName } from "../dance/fasr-words";
 import { offered } from "../dance/offers";
 import { FOR_FUN, inShort, relations, runsAgain } from "./relation";
@@ -39,6 +39,13 @@ describe("keeping chains", () => {
   it("leaves out anything that isn't a chain", () => {
     localStorage.setItem("square-dance-chains", JSON.stringify([{ id: 1 }, { id: 1, at: 1, times: 1, bpm: 120, star: false, calls: [{ call: "swing-thru", who: "nobody" }] }]));
     expect(savedChains()).toEqual([]);
+  });
+  it("keeps every hand of an Eight Chain Thru there is to call", () => {
+    const four: SquareCall = { call: "square-thru", who: "heads", count: 4 };
+    const box = danceChain(SQUARED_SET, [four])?.[0]?.after ?? SQUARED_SET;
+    const eights = legalNow(box).map((d) => d.call).filter((c) => c.call === "eight-chain-thru");
+    expect(eights.length).toBeGreaterThan(5);
+    for (const eight of eights) { storeChains(withDanced([], [four, eight], 120, 1)); expect(savedChains()[0]?.calls).toEqual([four, eight]); }
   });
   it("dances from home to home, and says so when a call doesn't fit", () => {
     expect(isHome(danceChain(SQUARED_SET, SQUARE_THRU)?.at(-1)?.after ?? { ...SQUARED_SET, "1b": SQUARED_SET["3b"] })).toBe(true);

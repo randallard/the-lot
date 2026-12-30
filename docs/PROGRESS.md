@@ -5805,3 +5805,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
 - **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.
   See [`journal/2026-12-30-78-the-thars-out-to-townage.md`](journal/2026-12-30-78-the-thars-out-to-townage.md).
+- **2026-12-30 (80):** a chain with an Eight Chain Thru of five hands or more isn't lost on a reload any more. On `lessons`, not released.
+  See [`journal/2026-12-30-80-all-eight-hands-kept.md`](journal/2026-12-30-80-all-eight-hands-kept.md).
