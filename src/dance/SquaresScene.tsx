@@ -8,7 +8,7 @@ import { createRef, useCallback, useEffect, useEffectEvent, useMemo, useRef, use
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
-import { callsNow, dance, DANCERS, fasr, isHome, SQUARED_SET, toAllemande, wayHome, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+import { dance, DANCERS, fasr, isAllemande, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 import { Object3D } from "three";
 import { eveningAt } from "./arrival";
 import { FOV, look, LOOK_AT, stageView } from "./floor-camera";
@@ -32,7 +32,9 @@ import { ChainsSheet } from "../chains/ChainsSheet";
 import { bodyOf, restArm, toDials, type Vec } from "./whole-move";
 import { finishing, formationName, inWords } from "./fasr-words";
 import { Hints } from "./Hints";
-import { sinceHome, targetsFrom } from "./towards";
+import { sinceHome } from "./towards";
+import { useFound } from "./use-found";
+import { findAway, findHome, findTargets } from "./ways";
 import { SetTable } from "./SetTable";
 import { useMedia } from "./use-media";
 import { CallingPanel, Mic } from "../voice/CallingPanel";
@@ -49,7 +51,7 @@ import { forget, inUse, keep, loadVoices, saveVoices, type Voice, type Voices } 
 import { MusicSheet, Notes } from "./MusicSheet";
 import { startsAt, stepOn } from "./floor-music";
 import { drawnFrom, drawnNow, goesOn, lengthsIn, OUT, sayingAfter } from "./get-in";
-import { offered, offersFrom, remember, turnOf } from "./offers";
+import { offersFrom, remember, turnOf } from "./offers";
 import { useBand } from "./use-band";
 import { KeyFinder } from "../key/KeyFinder";
 import "./review2-phone.css";
@@ -72,7 +74,6 @@ const offers = (at: Placements): readonly Danced[] => {
   return [...offersFrom(at)].sort((a, b) => square(a) - square(b));
 };
 /** The shortest way home by calls there are paths for. */
-const homeward = (at: Placements): readonly Danced[] => wayHome(at, 12, offered) ?? [];
 /** Where they'll be once everything in the line's been danced. */
 const after = (stand: Placements, line: readonly Danced[]): Placements => line.at(-1)?.after ?? stand;
 /** How much the dancers still have to do. */
@@ -382,8 +383,6 @@ function CameraCrew({ half, at, cue }: { half: { x: number; z: number }; at: { x
     return () => { controls?.removeEventListener("start", hold); };
   }, [controls]);
   useEffect(() => { heldRef.current = false; }, [cue]);
-  // The way home takes a while to work out the first time it's asked for, and this isn't when somebody's waiting for it.
-  useEffect(() => { const t = setTimeout(() => { homeward(callsNow(SQUARED_SET)[0]?.after ?? SQUARED_SET); }, 1500); return () => { clearTimeout(t); }; }, []);
   useEffect(() => {
     if (controls === null) return;
     const seen = seenRef.current;
@@ -521,16 +520,19 @@ export function SquaresScene() {
   /** Where they'll be when they've danced everything that's been called, and what fits there. */
   const then = after(stand, all);
   const fits = useMemo(() => offers(then), [then]);
-  /** Where that leaves the set, in words, and how far from an Allemande Left. */
-  const { facts, away } = useMemo(() => {
+  /** Where that leaves the set, in words, and whether an Allemande Left's next. */
+  const { facts, ready } = useMemo(() => {
     const now = fasr(then);
-    return { facts: now === null ? [] : [formationName(now.formation), ...inWords(now)], away: toAllemande(then, 12, offered)?.length ?? null };
+    return { facts: now === null ? [] : [formationName(now.formation), ...inWords(now)], ready: isAllemande(then) };
   }, [then]);
-  const finish = finishing(then, all.at(-1) ?? last, away);
+  /** How far it is from one, once that's been worked out. The way home is worked out along with it, so it's there when it's asked for. */
+  const found = useFound(useMemo(() => (ready ? null : () => findAway(then).then((calls) => { void findHome(then); return calls; })), [ready, then]));
+  const away = ready ? 0 : found;
+  const finish = finishing(then, all.at(-1) ?? last, ready ? 0 : null);
   /** The way to a Right and Left Grand, while it's asked for. The finish has a button of its own. */
   const [hinting, setHinting] = useState(false);
   const lost = hinting && calling && finish === null;
-  const targets = useMemo(() => (lost ? targetsFrom(then) : null), [lost, then]);
+  const targets = useFound(useMemo(() => (lost ? () => findTargets(then) : null), [lost, then]));
   const danced = useMemo(() => (lost ? sinceHome([...(danceChain(SQUARED_SET, chain) ?? []), ...(call === null ? line : [call, ...line])]) : []), [lost, chain, call, line]);
   const whos = [...new Set(fits.map(({ call }) => call.who))];
   // The last people picked, if there's anything for them here.
@@ -538,6 +540,8 @@ export function SquaresScene() {
   const add = (more: readonly Danced[], onBeat: readonly Danced[] = []) => { remember(more); if (onBeat.length > 0) nightRef.current.starred = new Set([...nightRef.current.starred, ...onBeat]); nightRef.current.line = [...nightRef.current.line, ...more]; setParty(hurried(party, nightRef.current)); showLine(); };
   /** By a button, which can be right on the beat too. */
   const press = (more: readonly Danced[]) => { add(more, tappedOnTheBeat(floorNow(nightRef.current, null)) ? more.slice(0, 1) : []); };
+  /** Where they'll be has to be the same when the way's been found, or it's the way from somewhere else. */
+  const takeHome = () => { void findHome(then).then((calls) => { const { stand, call, line } = nightRef.current; if (after(stand, call === null ? line : [call, ...line]) === then) add(calls); }); };
   /** Calling by voice, in place of the buttons. It hears the calls as said, and adds them to the same line. */
   const [voices, setVoices] = useState(loadVoices);
   const mine = inUse(voices);
@@ -648,7 +652,7 @@ export function SquaresScene() {
     : stage === "chatting" ? `${String(count * 8)} dancers and ${String(party.watchers.length)} watching`
     : `${stage !== "squaring" && call !== null ? saying(call.call) : idling}${line.length > 0 ? `, then ${line.map((d) => saying(d.call)).join(", ")}` : ""}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
 
-  const hints = targets === null ? null : <Hints at={then} targets={targets} danced={danced} colors={COLORS} onCall={press} />;
+  const hints = !lost ? null : targets === undefined ? <p className="hints" role="status">Looking for the way…</p> : <Hints at={then} targets={targets} danced={danced} colors={COLORS} onCall={press} />;
   /** With calling to do, how many squares and the rest of the evening go in here too. */
   const more = <button aria-expanded={settings} style={{ flex: "1 0 auto", minHeight: 44, paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>;
 
@@ -736,7 +740,7 @@ export function SquaresScene() {
               {/* Home, there's nowhere to take them, so what they just danced can be looked over. */}
               {toReview && all.length === 0 && isHome(then)
                 ? <button style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { setLooking("last"); }}>Review that</button>
-                : <button disabled={isHome(then)} style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { add(homeward(then)); }}>Take them home</button>}
+                : <button disabled={isHome(then)} style={{ flex: "1 1 auto", padding: "0 8px", whiteSpace: "nowrap" }} onClick={() => { takeHome(); }}>Take them home</button>}
               {more}
             </div>
           </>

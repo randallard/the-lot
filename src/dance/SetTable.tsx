@@ -44,7 +44,8 @@ export interface SetTableProps {
   /** Formation first, then who's where, what order they're in, and who's with whom. */
   readonly facts: readonly string[];
   /** Calls to an Allemande Left, or null when it's further than anybody looked. */
-  readonly away: number | null;
+  /** How many calls to an Allemande Left, null if there's no way, undefined while that's being worked out. */
+  readonly away: number | null | undefined;
   /** Whether the way to a Right and Left Grand is being shown, and how to have it shown or not. */
   readonly hinting: boolean;
   readonly onHint: () => void;
@@ -60,14 +61,14 @@ export function SetTable({ set, colors, coming, facts: [formation, ...facts], aw
         <Checkers set={set} colors={colors} />
         <span aria-hidden="true">?</span>
       </button>
-      {asked && <SetExplained set={set} away={away} onClose={() => { setAsked(false); }} />}
+      {asked && <SetExplained set={set} away={away ?? null} onClose={() => { setAsked(false); }} />}
       <div className="set-table-words">
         <p className={`set-table-formation${coming && (formation?.length ?? 0) > 22 ? " set-table-long" : ""}`}>{coming && formation !== undefined ? `Then ${formation[0]?.toLowerCase() ?? ""}${formation.slice(1)}` : formation}</p>
         {facts.map((fact) => <p key={fact}>{fact}</p>)}
         {finish === null ? (
           <div className="set-table-away">
             <button aria-pressed={hinting} onClick={onHint}>Hint</button>
-            <span>{away === null ? "A long way to go" : `${String(away)} ${away === 1 ? "call" : "calls"} to Allemande Left`}</span>
+            <span>{away === undefined ? "Counting the calls…" : away === null ? "A long way to go" : `${String(away)} ${away === 1 ? "call" : "calls"} to Allemande Left`}</span>
           </div>
         ) : <button className="set-table-finish" onClick={finish.call}>{finish.say}</button>}
       </div>

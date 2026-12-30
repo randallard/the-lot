@@ -5761,5 +5761,7 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   debug scene can prove it, 186/186 tests. See
   [`journal/2026-07-26-body-derived-frame-scale.md`](journal/2026-07-26-body-derived-frame-scale.md).
 - **2026-12-29** — `#squares`: heads or sides stay in between get-in calls, "sides" is said once, a Right and Left Grand promenades
-  home by itself, and a call on the beat gets a star. The promenade and the star are still to be seen on the page. See
+  home by itself, and a call on the beat gets a star. See
   [`journal/2026-12-29-34-staying-in.md`](journal/2026-12-29-34-staying-in.md).
+- **2026-12-29** — `#squares`: the hints, the way home and the count to an Allemande Left are worked out in a worker, so the floor doesn't
+  freeze for them. See [`journal/2026-12-29-36-searches-in-a-worker.md`](journal/2026-12-29-36-searches-in-a-worker.md).
