@@ -51,26 +51,26 @@ it("stays in after a call that would have them back out, and takes the two beats
   const star = drawnFrom(box.after, then("star-thru"), one.left);
   expect(beatsOf(star.from, star.danced)).toBeLessThan(beatsOf(box.after, then("star-thru")));
 });
-it("keeps the boys in their star, and goes straight on to a Star Promenade with their hands in", () => {
-  const star = offersFrom(SQUARED_SET).find((d) => d.call.call === "left-hand-star" && d.call.who === "boys" && d.call.count === 4);
+it.each([["boys", "left-hand-star", 0, [0, 2, 4, 6]], ["girls", "right-hand-star", 1, [1, 3, 5, 7]]] as const)("keeps the %s in their star, and goes straight on to a Star Promenade with their hands in", (who, call, side, four) => {
+  const star = offersFrom(SQUARED_SET).find((d) => d.call.call === call && d.call.who === who && d.call.count === 4);
   const on = star && offersFrom(star.after).find((d) => d.call.call === "star-promenade");
   if (star === undefined || on === undefined) throw new Error("no star");
   const one = drawnFrom(SQUARED_SET, star, null);
-  expect([one.left, beatsOf(one.from, one.danced)]).toEqual(["boys", beatsOf(SQUARED_SET, star) - 1]);
-  expect(goesOn("boys", on)).toBe(true);
+  expect([one.left, beatsOf(one.from, one.danced)]).toEqual([who, beatsOf(SQUARED_SET, star) - 1]);
+  expect(goesOn(who, on)).toBe(true);
   // Anything else, and they back out first.
-  expect(offersFrom(star.after).filter((d) => goesOn("boys", d)).map((d) => d.call.call).filter((c) => c !== "left-hand-star")).toEqual(["star-promenade"]);
-  const two = drawnFrom(star.after, on, "boys");
+  expect(offersFrom(star.after).filter((d) => goesOn(who, d)).map((d) => d.call.call).filter((c) => c !== call)).toEqual(["star-promenade"]);
+  const two = drawnFrom(star.after, on, who);
   expect([two.from, two.left]).toEqual([one.danced.after, null]);
   for (const s of lots) {
     const [a, b] = [called(s, one.from, one.danced), called(s, two.from, two.danced)];
-    for (const i of [0, 2, 4, 6]) {
+    for (const i of four) {
       const [p, q] = [a.spot(i, a.beats), b.spot(i, 0)];
       expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeLessThan(0.01);
       // Near the middle from when they've got there till they turn in at home, with a hand in all the while.
       for (let beat = 0; beat < b.beats - 3; beat += 0.25) { const at = b.spot(i, beat); expect(Math.hypot(at.x, at.z)).toBeLessThan(1.6); }
-      expect(a.uses[i]?.some((u) => u.side === 0 && u.to === Infinity)).toBe(true);
-      expect(b.uses[i]?.some((u) => u.side === 0 && u.from === -Infinity)).toBe(true);
+      expect(a.uses[i]?.some((u) => u.side === side && u.to === Infinity)).toBe(true);
+      expect(b.uses[i]?.some((u) => u.side === side && u.from === -Infinity)).toBe(true);
     }
   }
 });

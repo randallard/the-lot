@@ -22,13 +22,15 @@ export interface Chain {
 }
 
 const WHO: ReadonlySet<string> = new Set(["all", "couples", "heads", "sides", "centers", "outsides", "boys", "girls"]);
-/** The right shape for a call. Whether it's one square-one still knows is for {@link danceChain} to say. */
+/** The right shape for a call: an Eight Chain Thru has up to eight hands. Whether it's one square-one still knows is for {@link danceChain} to say. */
 const isCall = (x: unknown): x is SquareCall => isRecord(x) && isString(x.call) && isString(x.who) && WHO.has(x.who)
-  && (x.count === undefined || (isNumber(x.count) && [1, 2, 3, 4].includes(x.count))) && (x.way === undefined || x.way === "left" || x.way === "right") && (x.into === undefined || x.into === "middle")
-  && (x.face === undefined || x.face === "in" || x.face === "out" || x.face === "left" || x.face === "right") && (x.with === undefined || x.with === "partner" || x.with === "corner");
+  && (x.count === undefined || (isNumber(x.count) && Number.isInteger(x.count) && x.count >= 1 && x.count <= 8)) && (x.way === undefined || x.way === "left" || x.way === "right") && (x.into === undefined || x.into === "middle")
+  && (x.face === undefined || x.face === "in" || x.face === "out" || x.face === "left" || x.face === "right") && (x.with === undefined || x.with === "partner" || x.with === "corner")
+  && (x.on === undefined || x.on === 1 || x.on === 2 || x.on === 3);
 const isChain = (x: unknown): x is Chain => isRecord(x) && isNumber(x.id) && isNumber(x.at) && isNumber(x.times) && isNumber(x.bpm) && x.bpm > 0 && isBoolean(x.star)
   && Array.isArray(x.calls) && x.calls.length > 0 && x.calls.every(isCall) && (x.onBeat === undefined || (Array.isArray(x.onBeat) && x.onBeat.every(isNumber)));
 
+/** Which calls they are. How far a star had turned before one isn't part of that: nobody called it. */
 const keyOf = (calls: readonly SquareCall[]): string => calls.map(({ call, who, count, way, into, face, with: whom }) => [call, who, count, way, into, face, whom].join(" ")).join("/");
 
 /** The chain with this one danced: a new one first, or the same calls again brought to the front. The oldest without a star go. */

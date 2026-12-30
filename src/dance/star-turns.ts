@@ -1,0 +1,80 @@
+/**
+ * 🧪 **A thar's star backs up while they wait** (2026-12-30, exploratory), as it does on any floor: everybody goes round with it, the boys backwards and the girls forwards. Where they stand is always
+ * the nearest quarter to where they are, so what fits, the hints and the way home are from there, and the rest is only how they're drawn. A call starts on its beat, and what's left over goes as they dance it.
+ * square-one keeps the quarters with the call (`on`), so a chain of calls danced again comes out where it did.
+ */
+import { dance, DANCERS, formationOf, startOf, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+
+const QUARTER = Math.PI / 2;
+/** How long a quarter of the way round takes, and how long they are getting up to that, or losing what's left over in the next call (beats). */
+export const A_QUARTER = 4;
+const [UP_TO, LOSES] = [1, 4];
+/** Which way a star goes round: counterclockwise in a thar, clockwise in a wrong way one, or 0 if there isn't one. */
+export const starWay = (stand: Placements): 1 | -1 | 0 => { const f = formationOf(stand); return f === "thar" ? 1 : f === "wrong-way-thar" ? -1 : 0; };
+
+/** How far round they've gone since they got there (radians, counterclockwise from above), and how fast they're going (a beat). */
+export interface Turn { readonly turned: number; readonly turning: number }
+export const NO_TURN: Turn = { turned: 0, turning: 0 };
+/** `by` beats later. */
+export function turnsOn({ turned, turning }: Turn, by: number, stand: Placements): Turn {
+  const way = starWay(stand);
+  if (way === 0) return { turned, turning };
+  const most = QUARTER / A_QUARTER;
+  const now = Math.min(most, Math.abs(turning) + (most / UP_TO) * by);
+  return { turned: turned + (way * by * (Math.abs(turning) + now)) / 2, turning: way * now };
+}
+/** What's left of it `beat` beats into the next call: on as fast as they were going, and gone. */
+export function leftOver({ turned, turning }: Turn, beat: number): number {
+  const u = Math.min(1, Math.max(0, beat / LOSES));
+  return turned * (1 - u) ** 2 * (1 + 2 * u) + turning * LOSES * u * (1 - u) ** 2;
+}
+/** Beats till the star's as far round as a call that says so wants it. */
+export function starsLeft({ turned }: Turn, stand: Placements, next: SquareCall | undefined): number {
+  return next?.on === undefined || starWay(stand) === 0 ? 0 : Math.max(0, next.on * A_QUARTER - (Math.abs(turned) / QUARTER) * A_QUARTER);
+}
+
+const onward = new WeakMap<Placements, Placements>();
+const first = new WeakMap<Placements, Placements>();
+/** The same thar with its star a quarter further on. Four of those is where it began, and the very same set, so whatever's been worked out for it needn't be again. */
+export function aQuarterOn(stand: Placements): Placements {
+  const known = onward.get(stand);
+  if (known !== undefined) return known;
+  const all = [stand];
+  for (const on of [1, 2, 3] as const) all.push(startOf(stand, { call: "slip-the-clutch", who: "all", on }));
+  all.forEach((at, i) => { onward.set(at, all[(i + 1) % 4] ?? stand); first.set(at, stand); });
+  return onward.get(stand) ?? stand;
+}
+/** Where the star was when they got there. How far it is to an Allemande Left, and what's nearer to one, are the same from all four, so they're asked from here and don't change as it goes round. */
+export const asTheyCame = (stand: Placements): Placements => first.get(stand) ?? stand;
+/** Whether these are the same thar, however far its star's gone. */
+export const isSameStar = (a: Placements, b: Placements): boolean => starWay(a) !== 0 && [1, 2, 3].reduce<readonly Placements[]>((all) => [...all, aQuarterOn(all.at(-1) ?? a)], [a]).includes(b);
+/** Once they're nearer the next quarter, that's where they stand. */
+export function settled(stand: Placements, { turned, turning }: Turn): { readonly stand: Placements; readonly turn: Turn } | null {
+  return starWay(stand) === 0 || Math.abs(turned) < QUARTER / 2 ? null : { stand: aQuarterOn(stand), turn: { turned: turned - starWay(stand) * QUARTER, turning } };
+}
+/** Where a call that says how far round it wants them starts from, now they're there. */
+export function startsAt(stand: Placements, call: SquareCall, { turned, turning }: Turn): { readonly stand: Placements; readonly turn: Turn } {
+  const way = starWay(stand);
+  return call.on === undefined || way === 0 ? { stand, turn: { turned, turning } } : { stand: startOf(stand, call), turn: { turned: turned - way * call.on * QUARTER, turning } };
+}
+const same = (a: Placements, b: Placements): boolean => DANCERS.every((k) => a[k].x === b[k].x && a[k].y === b[k].y && (a[k].facing - b[k].facing) % 360 === 0);
+const picked = new WeakMap<Danced, Danced>();
+/** The call as it was picked, for whoever remembers it by that. */
+export const asPicked = (danced: Danced): Danced => picked.get(danced) ?? danced;
+/** Calls picked from another quarter of the star, from where it is now. */
+export function fromHere(stand: Placements, calls: readonly Danced[]): readonly Danced[] {
+  const [first] = calls;
+  if (first === undefined || starWay(stand) === 0) return calls;
+  const now = dance(stand, first.call);
+  if (now !== null && same(now.after, first.after)) return calls;
+  const out: Danced[] = [];
+  for (const was of calls) {
+    const { call, picksUp, round } = was;
+    const made = dance(out.at(-1)?.after ?? stand, call);
+    if (made === null) break;
+    const again = { ...made, ...(picksUp === undefined ? {} : { picksUp }), ...(round === undefined ? {} : { round }) };
+    picked.set(again, was);
+    out.push(again);
+  }
+  return out;
+}
