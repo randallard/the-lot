@@ -110,7 +110,11 @@ const askingRyan = (): Plugin => ({
 // `.ts.net`: the phone reaches the dev server through Tailscale Serve
 // (`tailscale serve --bg http://localhost:5173`), whose real certificate is the secure origin the
 // voice test's microphone needs. Vite blocks host names it doesn't know; this allows the tailnet's.
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // The chat's own function runs only on Vercel. With VITE_NPC_CHAT_URL set, the dev server passes the page's questions on to that
+  // deployment, as from one of its own pages: it answers no others (ADR-0082).
+  const chat = loadEnv(mode, import.meta.dirname, '').VITE_NPC_CHAT_URL
+  return {
   plugins: [
     react(),
     fileVerdicts(),
@@ -124,5 +128,9 @@ export default defineConfig({
       { path: '/__timing', format: 'townage-timing', prefix: 'townage-timing' },
     ]),
   ],
-  server: { allowedHosts: ['.ts.net'] },
+  server: {
+    allowedHosts: ['.ts.net'],
+    ...(chat ? { proxy: { '/api/npc-chat': { target: chat, changeOrigin: true, headers: { origin: new URL(chat).origin } } } } : {}),
+  },
+  }
 })

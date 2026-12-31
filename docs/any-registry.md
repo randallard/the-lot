@@ -4,7 +4,7 @@ Every `any`, and every `as` other than `as const`, in `src/` and `api/` (test fi
 why it's sound ([ADR-0071](adr/0071-every-cast-is-registered.md)). Each one also carries its reason
 inline, as a `/* cast: … (ADR-0071) */` comment right after the cast.
 
-**91 casts, 0 `any`** (2026-11-01; 1 added 2026-12-29 for calling by voice). Making the registry removed 86 others: they
+**0 `any`**, and 91 casts when this was made (2026-11-01). The rows are the count since. Making the registry removed 86 others: they
 were replaced by guards over untrusted JSON, `instanceof` checks, `satisfies`, or by typing the
 code that needed them ([journal 11-01 (3)](journal/2026-11-01-3-the-cast-registry.md)).
 
@@ -58,3 +58,7 @@ can replace is replaced instead. Like casts share a row; one-offs have their own
 | `src/voice/chain.ts`:98 | `out[j] as T` | A Fisher–Yates swap: `i` runs from `length - 1` down to 1 and `j` is in `[0, i]`, so both elements exist. |
 | `src/voice/chain.ts`:98 | `out[i] as T` | A Fisher–Yates swap: `i` runs from `length - 1` down to 1 and `j` is in `[0, i]`, so both elements exist. |
 | `src/voice/voice-test.test.ts`:243 | `step.id as ApplicationCallId` | The chain's steps are built from `STANDARD_APPLICATIONS`, so each id is an `ApplicationCallId`. |
+| `src/dance/SquaresScene.tsx`, `CameraCrew` (×2) | `controls as unknown as Hands \| null` | The scene's controls are drei's `OrbitControls`; fiber types them as an event dispatcher. The same as in `Review2Scene.tsx`. Found 2026-12-31. |
+| `src/dance/get-in.ts`, `inner` | `Object.fromEntries(DANCERS.map(…)) as unknown as Placements` | One entry for every dancer, which `fromEntries` can't say. Found 2026-12-31. |
+| `src/guide/ask.ts`, `readReply` | `why as Why` | `Object.hasOwn(SORRY, why)` was just checked, and `SORRY` is a record of exactly the `Why`s. Found 2026-12-31. |
+| `src/services/haiku-npc.test.ts`, "what the page asks" | `init.body as string` | `askNpc` sends `JSON.stringify(…)`, and the test's own `fetch` is the only one called. |

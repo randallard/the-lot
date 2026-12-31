@@ -161,8 +161,9 @@ export function ChatInfoModal({ onClose, mode }: ChatInfoModalProps) {
             >
               <strong style={{ color: "#ccc" }}>When AI is enabled</strong>,
               your messages are sent through a secure proxy to Anthropic's API
-              (Claude Haiku). Our proxy does not store any messages — it's
-              stateless.
+              (Claude Haiku). Our proxy doesn't store any messages. It counts how
+              many come from each connection in a day, under a code made from
+              your address that changes daily and is gone in two days.
             </p>
             <p
               style={{

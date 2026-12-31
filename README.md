@@ -13,6 +13,17 @@ are separate applications townage launches you into and catches you coming back 
 
 The repo is named `the-lot`; the package and the world are called **townage**.
 
+It's also where square-dance callers practice. These pages open by themselves, by the end of the address:
+
+| Page | What it's for |
+|---|---|
+| `#squares` | Call for one to five squares, by button or out loud, over a band. Lessons, hints, classes, and a review of each dance |
+| `#timing` | When to start each call, with music and no dancers |
+| `#music` and `#key` | Make a tune to call over, and find the key you call in |
+| `#review2` | Pose and solve how two dancers hold hands |
+
+The dancing itself, who goes where on which beat, comes from [square-one](https://github.com/randallard/square-one).
+
 ## Running it
 
 ```bash
@@ -37,9 +48,14 @@ version works — CI and a fresh clone resolve the pin.
 Typecheck with `tsc -b` (which `pnpm build` does), never `tsc --noEmit`.
 
 NPC dialogue needs `ANTHROPIC_API_KEY` set on the deployment for the `api/npc-chat.ts` edge
-function. **Without it the game is fully playable** — NPCs reply with emoji instead of
+function, and the Redis settings in `.env.example` for its counts ([ADR-0082](docs/adr/0082-npcs-are-told-what-to-be-by-the-server-and-their-talk-is-counted.md)). **Without it the game is fully playable** — NPCs reply with emoji instead of
 sentences ([ADR-0006](docs/adr/0006-npc-dialogue-through-a-serverless-proxy.md)). Nothing
 about the world, the tutorial, or the games requires it.
+
+Asking NPC Ryan a question on the dance pages (`api/ask-ryan.ts`) has a key of its own and needs somewhere to
+keep its counts; `.env.example` names all three settings. Without them he says he can't be asked
+([ADR-0079](docs/adr/0079-questions-to-npc-ryan-are-counted-in-a-shared-store.md),
+[ADR-0080](docs/adr/0080-npc-ryans-answers-have-a-key-with-its-own-limit.md)).
 
 Player data lives entirely in your browser's `localStorage`. There is no account and no
 backend to point at ([ADR-0007](docs/adr/0007-localstorage-with-a-versioned-backup-file.md)).
@@ -62,6 +78,9 @@ can't see: townage.app, one real NPC chat round-trip, both games, Spaces Game's 
 each game's agent server, which gets one real move request. A failure fails the run and opens or
 updates a `daily-check` issue, which closes itself on the next passing day. Run it locally with
 `node scripts/daily-check/run.ts` ([ADR-0076](docs/adr/0076-a-daily-check-of-the-live-services.md)). **Its schedule is paused** while the Railway agent servers are down; it runs only by hand until they're back (`daily-check.yml`'s `on:` block says how to turn it on).
+
+**The page may only load what `vercel.json` lists** ([ADR-0083](docs/adr/0083-the-site-says-what-its-pages-may-load.md)). The debug console is on the dev server,
+and on the live site with `?debug`: `townage.app/?debug#squares`.
 
 ## Controls
 

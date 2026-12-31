@@ -7,7 +7,7 @@
  * - A part is picked on the strip, a dancer laid out hand to hand in their own floor colour. Hands are
  *   a few pixels wide in the scene, and the upper arm isn't drawn there at all.
  */
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useRef, useState, type ReactNode, type Ref } from "react";
 import { dragDial, PX_PER, snapTo } from "./phone-dial";
 import { dialKey, PARTS, WIDTH_KEY, type Aspect, type PartId } from "./pose-dials";
 import type { DialKey, Keyframe, ReviewFlag, Source } from "./pose-events";
@@ -232,12 +232,6 @@ export function PhoneControls({ headRef, readRef, clock, ...p }: PhoneProps) {
   const open = (to: Session["sheet"]) => { dispatch({ type: "sheet", to: sheet === to ? null : to }); };
   const edit = (key: DialKey, v: number | null) => { dispatch({ type: "edit", key, value: v }); };
   const pause = () => { dispatch({ type: "pause", at: clock.current }); };
-
-  // The debug console's gear (eruda, index.html) starts at the bottom right, under the thumb.
-  useEffect(() => {
-    const tool = (window as unknown as { eruda?: { position?: (at: { x: number; y: number }) => void } }).eruda /* cast: a script tag's global, absent when the CDN is (ADR-0071) */;
-    tool?.position?.({ x: window.innerWidth - 48, y: 8 });
-  }, []);
 
   /** Where the thumb went down, until it moves: a tap catches on a keyframe or named moment, a drag never does. */
   const tapAt = useRef<number | null>(null);

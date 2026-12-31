@@ -178,6 +178,8 @@ Copy [`TEMPLATE.md`](TEMPLATE.md).
 | [0079](0079-questions-to-npc-ryan-are-counted-in-a-shared-store.md) | Questions to NPC Ryan are counted in a shared store, and nobody's answered without it | Accepted |
 | [0080](0080-npc-ryans-answers-have-a-key-with-its-own-limit.md) | NPC Ryan's answers use a key of their own, with the month's limit set at Anthropic too | Proposed |
 | [0081](0081-npc-ryan-is-told-everything-with-each-question.md) | NPC Ryan is told everything he knows with each question, and looks nothing up | Accepted |
+| [0082](0082-npcs-are-told-what-to-be-by-the-server-and-their-talk-is-counted.md) | The server writes what NPCs are told, and their talk is counted and limited | Accepted |
+| [0083](0083-the-site-says-what-its-pages-may-load.md) | The site says what its pages may load, and loads nobody else's scripts | Accepted |
 | [1000](1000-template-standards-adrs-are-inherited.md) | Template standards ADRs are inherited, numbered 1000 and up | Accepted |
 | [1001](1001-project-conventions-is-the-canonical-standard.md) | project-conventions is the canonical provable-code standard | Accepted |
 | [1002](1002-provable-is-a-four-rung-ladder.md) | "Provable" means a four-rung ladder, and a project claims only the rungs CI enforces | Accepted |

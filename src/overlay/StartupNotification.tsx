@@ -37,7 +37,7 @@ export function StartupNotification({ onOpenSettings }: StartupNotificationProps
   const serverColor = serverStatus === "ok" ? "#4caf50" : serverStatus === "unavailable" ? "#e74c3c" : "#888";
   const serverLabel =
     serverStatus === "ok" ? "chat server ✓" :
-    serverStatus === "unavailable" ? "chat server ✗ — set VITE_NPC_CHAT_URL in .env.local" :
+    serverStatus === "unavailable" ? "chat server ✗ — the NPCs answer with emoji" :
     "chat server...";
 
   return (

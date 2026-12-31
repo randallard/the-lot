@@ -356,7 +356,7 @@ function CameraCrew({ half, at, cue }: { half: { x: number; z: number }; at: { x
   /** The floor it's looking at now, and the step it's taking to see another. */
   const seenRef = useRef<{ half: unknown; cue: number; width: number; height: number } | null>(null);
   const stepRef = useRef<{ t: number; from: readonly [Vec, Vec]; to: readonly [Vec, Vec] } | null>(null);
-  const controls = useThree((s) => s.controls) as unknown as Hands | null;
+  const controls = useThree((s) => s.controls) as unknown as Hands | null /* cast: the controls are `OrbitControls`, and fiber types them as events only (ADR-0071) */;
   const camera = useThree((s) => s.camera);
   const { width, height } = useThree((s) => s.size);
   const canvas = useThree((s) => s.gl.domElement);
@@ -388,7 +388,7 @@ function CameraCrew({ half, at, cue }: { half: { x: number; z: number }; at: { x
     };
   }, [controls, camera, canvas]);
   useFrame((now, frame) => {
-    const hands = now.controls as unknown as Hands | null;
+    const hands = now.controls as unknown as Hands | null /* cast: the controls are `OrbitControls`, and fiber types them as events only (ADR-0071) */;
     if (hands === null) return;
     const p = now.camera.position;
     const t = hands.target;

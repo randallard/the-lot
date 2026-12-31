@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import { debugConsole } from "./debug-console.ts";
 import { DanceDebugScene } from "./dance/DanceDebugScene.tsx";
 import { danceSceneFigure } from "./dance/dance-route.ts";
 import { DanceReviewScene } from "./dance/DanceReviewScene.tsx";
@@ -53,6 +54,7 @@ const danceFigure = reviewCell === null ? danceSceneFigure(window.location.hash)
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root");
 
+await debugConsole();
 createRoot(root).render(
   <StrictMode>
     {judge ? (

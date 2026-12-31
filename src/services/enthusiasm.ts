@@ -100,17 +100,3 @@ export function getEffectiveLevel(npcId: string): number {
   const shift = settings.moodToday - DEFAULT_LEVEL;
   return clamp(base + shift);
 }
-
-/**
- * Prompt suffix based on effective level.
- * Controls energy/warmth, NOT length — all levels stay short.
- */
-export function enthusiasmPromptSuffix(level: number): string {
-  const base = " Keep it short — a few words to a sentence, max two sentences. Mostly common vernacular, only lightly peppered with character personality.";
-  if (level <= 0) return base + " The player is very low energy right now. Match that — minimal words, flat tone, no flair.";
-  if (level === 1) return base + " The player is pretty mellow. Keep it subdued and quiet. Low warmth.";
-  if (level === 2) return base + " The player is chill. Easygoing tone, don't push energy.";
-  if (level === 3) return base + " The player is in a normal mood. Casual and natural, like talking to a friend.";
-  if (level === 4) return base + " The player is in a good mood. A little more warmth and personality than usual.";
-  return base + " The player is pumped. Match their energy — more personality, more fun, but still brief.";
-}

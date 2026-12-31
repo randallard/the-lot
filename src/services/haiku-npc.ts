@@ -1,12 +1,8 @@
 import type { NpcConfig } from "../config/npcs";
-
-const NPC_CHAT_BASE = import.meta.env.VITE_NPC_CHAT_URL ?? "";
 import type { GameResults } from "./parse-results";
 import type { ChatMessage } from "./chat-storage";
-import { getEffectiveLevel, enthusiasmPromptSuffix } from "./enthusiasm";
+import { getEffectiveLevel } from "./enthusiasm";
 import { getFriendlinessLevel } from "./npc-friendliness";
-import { getGameKnowledge, AVAILABLE_GAMES } from "../config/game-knowledge";
-import { SUPPORT_CONFIG } from "../config/support";
 import { getMessageCount } from "./npc-sleep";
 import { shouldWarn } from "../config/sleep";
 import { isRecord, isString } from "./json-guards";
@@ -22,41 +18,23 @@ async function readReply(response: Response): Promise<{ dialogue: string; escala
   return { dialogue: data.dialogue, escalate: data.escalate === true };
 }
 
-/**
- * Build a full NPC system prompt combining:
- * 1. NPC personality
- * 2. Enthusiasm suffix (player mood + per-NPC energy)
- * 3. Friendliness context (relationship tone)
- *
- * Friendliness levels (-1 to 4):
- *  -1: Player has been cold/mean. NPC is guarded.
- *   0: Professional, cordial. Default starting point.
- *   1: Warming up. Slight familiarity.
- *   2: Friendly. Comfortable.
- *   3: Good friends. Easy banter.
- *   4: Close. Inside jokes, real warmth.
- */
-function buildSystemPrompt(npc: NpcConfig): string {
-  const enthusiasm = enthusiasmPromptSuffix(getEffectiveLevel(npc.id));
-  const friendliness = getFriendlinessLevel(npc.id);
+/** The server cuts a message here too (`api/_npc/limits.ts`). */
+const LONGEST = 1000;
+export interface Line { role: "user" | "assistant"; content: string }
+type About =
+  | { kind: "chat"; messages: Line[]; sleepy: boolean }
+  | { kind: "mood"; answer: string; intro: boolean; messages: Line[] }
+  | { kind: "accept"; chose: "spaces-game" | "kings-cooking" | "npc-choice" }
+  | { kind: "result"; winner: GameResults["winner"]; playerScore: number; opponentScore: number };
 
-  let friendlinessContext: string;
-  if (friendliness <= -1) {
-    friendlinessContext = " The player has been cold to you. Keep it short and professional — no warmth, no jokes. You're doing your job.";
-  } else if (friendliness === 0) {
-    friendlinessContext = " You and the player are acquaintances. Polite and professional — you enjoy your role helping them but it's still early days. 'Good game' energy.";
-  } else if (friendliness === 1) {
-    friendlinessContext = " You're starting to warm up to the player. A little more relaxed, slight familiarity creeping in. Still mostly professional.";
-  } else if (friendliness === 2) {
-    friendlinessContext = " You and the player are becoming friends. Comfortable, easy tone. You remember past interactions.";
-  } else if (friendliness === 3) {
-    friendlinessContext = " You and the player are good friends. Easy banter, you can tease a little. Natural and relaxed.";
-  } else {
-    friendlinessContext = " You and the player are close. Real warmth, maybe a callback to something you've talked about. The kind of vibe where you don't need to fill silence.";
-  }
-
-  const gameKnowledge = getGameKnowledge(npc.id, npc.games?.["spaces-game"]?.skillLevel);
-  return npc.personality.systemPrompt + gameKnowledge + enthusiasm + friendlinessContext;
+/** Asks for an NPC's next line. What they're told is written on the server (ADR-0082): this only says who, how they're getting on, and what's been said. */
+export function askNpc(npcId: string, about: About): Promise<Response> {
+  const said = "messages" in about ? { ...about, messages: about.messages.slice(-20).map((m) => ({ ...m, content: m.content.slice(0, LONGEST) })) } : about;
+  return fetch("/api/npc-chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ npcId, energy: getEffectiveLevel(npcId), friendliness: getFriendlinessLevel(npcId), about: said }),
+  });
 }
 
 export async function getNpcCommentary(
@@ -64,29 +42,8 @@ export async function getNpcCommentary(
   results: GameResults,
 ): Promise<string> {
   try {
-    const response = await fetch(`${NPC_CHAT_BASE}/api/npc-chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        npcId: npc.id,
-        systemPrompt: buildSystemPrompt(npc),
-        gameResults: {
-          playerScore: results.playerScore,
-          opponentScore: results.opponentScore,
-          winner: results.winner,
-          rounds: results.rounds,
-        },
-        context:
-          results.winner === "incomplete"
-            ? "You and the player were playing together but they had to leave before finishing. Be understanding — suggest picking it up later."
-            : results.winner === "player"
-              ? "You just played a game together and the player beat you."
-              : results.winner === "opponent"
-                ? "You just played a game together and you beat the player."
-                : "You just played a game together and it was a tie.",
-      }),
-    });
-
+    const { winner, playerScore, opponentScore } = results;
+    const response = await askNpc(npc.id, { kind: "result", winner, playerScore, opponentScore });
     return (await readReply(response)).dialogue;
   } catch {
     // Fall back to static personality strings
@@ -110,22 +67,7 @@ export async function getGameAcceptText(
   npc: NpcConfig,
   playerChose: "spaces-game" | "kings-cooking" | "npc-choice",
 ): Promise<{ dialogue: string; chosenGame: string }> {
-  const games = AVAILABLE_GAMES.join(", ");
-  const prompt =
-    playerChose === "npc-choice"
-      ? `The player asked you to choose a game from this list: ${games}. Pick one at random and let them know which one you chose. Keep it chill and short — like texting a friend.`
-      : `The player chose ${playerChose === "spaces-game" ? "Spaces Game" : "King's Cooking"}. Acknowledge it casually — you're about to play. Keep it short, like between friends.`;
-
-  const response = await fetch(`${NPC_CHAT_BASE}/api/npc-chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemPrompt: buildSystemPrompt(npc),
-      messages: [{ role: "user", content: prompt }],
-      useTool: true,
-    }),
-  });
-
+  const response = await askNpc(npc.id, { kind: "accept", chose: playerChose });
   const { dialogue } = await readReply(response);
   const chosenGame = playerChose === "npc-choice" ? "spaces-game" : playerChose;
   return { dialogue, chosenGame };
@@ -140,39 +82,17 @@ export async function chatWithNpc(
   npc: NpcConfig,
   history: ChatMessage[],
 ): Promise<ChatResponse> {
-  const recentHistory = history.slice(-20);
-  const messages = recentHistory.map((msg) => ({
-    role: msg.sender === "player" ? ("user" as const) : ("assistant" as const),
-    content: msg.text,
-  }));
-
-  let systemPrompt = buildSystemPrompt(npc);
-  if (shouldWarn(getMessageCount(npc.id))) {
-    systemPrompt += " You're getting really sleepy and need to rest soon. Mention that you're getting tired and need to take a nap, but reassure the player you'll pick up right where you left off when you wake up. Stay in character — don't break the fourth wall about message limits.";
-  }
-
-  // Ryan gets the escalation tool when support is enabled
-  const useEscalate = npc.id === "ryan" && SUPPORT_CONFIG.enabled;
-
-  const response = await fetch(`${NPC_CHAT_BASE}/api/npc-chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemPrompt,
-      messages,
-      ...(useEscalate ? { useEscalate: true } : {}),
-    }),
-  });
-
+  const messages = history.map((msg): Line => ({ role: msg.sender === "player" ? "user" : "assistant", content: msg.text }));
+  const response = await askNpc(npc.id, { kind: "chat", messages, sleepy: shouldWarn(getMessageCount(npc.id)) });
   const { dialogue, escalate } = await readReply(response);
   return { text: dialogue, escalate };
 }
 
-/** Health check — GET returns 405 if the server is reachable. No API credits used. */
+/** Health check — GET returns 405 if the NPCs can talk, and 503 if it isn't set up. No API credits used. */
 export async function checkChatServerHealth(): Promise<boolean> {
   try {
-    const res = await fetch(`${NPC_CHAT_BASE}/api/npc-chat`, { method: "GET" });
-    return res.status === 405; // expected "Method not allowed" = server is up
+    const res = await fetch("/api/npc-chat", { method: "GET" });
+    return res.status === 405; // "Method not allowed" = it's up
   } catch {
     return false;
   }

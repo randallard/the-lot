@@ -44,8 +44,8 @@ async function probe(url: string, init?: RequestInit): Promise<Probe> {
   }
 }
 
-const postJson = (url: string, body: unknown): Promise<Probe> =>
-  probe(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const postJson = (url: string, body: unknown, headers: Readonly<Record<string, string>> = {}): Promise<Probe> =>
+  probe(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
 
 /** The agent server a live game calls: an override, or the URL compiled into its bundle. */
 async function agentUrl(game: string, override: string | undefined, page: Probe, pageUrl: string): Promise<string | Result> {
@@ -76,7 +76,7 @@ async function agentChecks(
 async function main(): Promise<void> {
   const [townage, chat, spaces, kings, boards] = await Promise.all([
     probe(TOWNAGE_URL),
-    postJson(new URL("api/npc-chat", TOWNAGE_URL).toString(), CHAT_REQUEST),
+    postJson(new URL("api/npc-chat", TOWNAGE_URL).toString(), CHAT_REQUEST, { Origin: new URL(TOWNAGE_URL).origin }), // As its own page asks (ADR-0082).
     probe(SPACES_GAME_URL),
     probe(KINGS_COOKING_URL),
     probe(CPU_BOARDS_HEALTH_URL),

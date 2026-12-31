@@ -1,10 +1,12 @@
 # Progress & Status
 
-_Last updated: 2026-12-30_
+_Last updated: 2026-12-31_
 
 ## Status / next
 
-**Standards:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
+**Standards:** last compliance review 2026-12-31: 1 security gap (the NPC chat had no limits), closed since by [journal 136](journal/2026-12-31-136-closing-the-gaps.md), and 10 smaller ones, two of them closed there too ([note](compliance/2026-12-31.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25.
+
+**Before that:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
 > ### ▶ PICK UP HERE — 2026-12-29 (19) — `#squares` goes out, and next is all of Mainstream
 >
@@ -5905,3 +5907,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-31-125-making-dancers.md`](journal/2026-12-31-125-making-dancers.md). **Next:** Ryan to try it; then choosing who partners whom, and five squares on a phone.
 - **2026-12-31 (127):** (125) goes to townage.app on Ryan's word, with taps reaching the looks and the dancers along the wall.
   See [`journal/2026-12-31-127-taps-reach-the-dancers.md`](journal/2026-12-31-127-taps-reach-the-dancers.md). **Next:** choosing who partners whom, and five squares on a phone.
+- **2026-12-31 (135, 136):** docs brought up to date and a [review](compliance/2026-12-31.md); then the NPC chat is told what to be by the server, answers only this site and is counted, the debug console is our own, and the site sends security headers.
+  See [`journal/2026-12-31-136-closing-the-gaps.md`](journal/2026-12-31-136-closing-the-gaps.md). **Next:** Redis on Vercel, without which the NPCs answer only with emoji; then the review's other gaps.
