@@ -177,7 +177,7 @@ export function trailWalk(figure: Trails, { from, to, first, hand, near, home, r
       const [m, t1, t2] = [2.05 * most, 0.45, 0.7] as const;
       const put = (f: number, l: number, yaw: number): Middle => ({ x: f * sin, z: f * cos, dx: -way * l * cos, dz: way * l * sin, yaw: from.yaw + way * yaw });
       // In their own frame, along z and out along x, going round to the right.
-      const path = (places: readonly (readonly [number, number])[], end: number) => { const walk = route(places.map(([f, l]) => ({ x: -l, z: f })), 0, -end); return (u: number) => { const p = walk(Math.min(1, Math.max(0, u))); return { f: p.z, l: -p.x, yaw: -p.yaw }; }; };
+      const path = (places: readonly (readonly [number, number])[], end: number) => { const walk = route(places.map(([f, l]) => ({ x: -l, z: f })), 0, end); return (u: number) => { const p = walk(Math.min(1, Math.max(0, u))); return { f: p.z, l: -p.x, yaw: p.yaw }; }; };
       if (f0 > 0 && f0 < 1.5 * near) {
         const walk = path([[f0, l0], [m + 0.7 * room, 1.3 * near], [m + room, -1.3 * near], [f1, l1]], 2 * Q);
         return (u) => { const p = walk(u); return put(p.f, p.l, p.yaw); };

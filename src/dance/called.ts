@@ -152,7 +152,7 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
 }
 
 /** Round the ring by one hand after another, or without hands, or with the boys going the other way. */
-const GRANDS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["right-and-left-grand", "weave-the-ring", "wrong-way-grand"]);
+export const GRANDS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["right-and-left-grand", "weave-the-ring", "wrong-way-grand"]);
 const THRUS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["turn-thru", "left-turn-thru"]);
 const FLUTTERS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["flutterwheel", "reverse-flutterwheel"]);
 /** Whether two going from place to place, or fewer, is all there is in a call: it's worked out a step at a time (`twos`), and not as one walk.

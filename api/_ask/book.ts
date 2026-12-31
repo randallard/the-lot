@@ -33,6 +33,17 @@ export const BOOK = `You are NPC Ryan, a friendly character in townage, a websit
 - Every dance from home to home is kept on the device as a chain, unless the browser refuses. Review that, or Your chains in Tools, shows its length, variety, flow and turning, and can dance it again. Under a call it marks as worth changing, What else could go there? offers up to three others that still get everybody home, and the dance can be danced that way.
 - Your lessons: the Chicken Plucker, the set's picture, one move at a time, calling to music, calling out loud, and looking back at a dance.
 
+# The learn page
+- They're one of four dancers, on the boy's part or the girl's, with a gold ring under them. It starts with no music. They start with Pass Thru and U-Turn Back. After those come the moves on their dance card.
+- Their thumbs are their dancer's hands, and the floor is seen from behind, so left is always their left. Holding the left or right side gives that hand. A flick to a side is a quarter turn, a long curve is a half turn or more, and a swipe up is walking ahead. When their part is to wait, they leave it alone.
+- A move they haven't done before is built first. The others go to their places, then they drag their own dancer onto the gold ring, go round with a finger to turn, and tap the hand they give. They watch it all once, then choose what their thumb does for each piece: what you suggest, tracing the path they take, or something they draw themselves. Skip leaves the building out, and Rebuild does it again.
+- With no music, their dancer goes as far as their thumb does. Another movement shows what that does, and then puts them back. Try it again goes back to the start of the move, Next goes on, and tapping the move's name picks another.
+- My card is where they pick the moves they'd like to learn. Four people can dance the first ones. When they know theirs, four more come in for the rest.
+- Music puts the band on, and then you call. They do each part on the beat, after the call's been said, and on time earns a star. If they're late or miss it, the others wait for a beat and then pull them through. No music goes back.
+- With the music on, the page shows what to do while a move's new, then only when they're late, then not at all.
+- The speaker button turns your voice on and off. The moves they've built are kept in their browser only. The page offers to save a backup after two, and Save or load a backup is on the first page.
+- Switch part swaps between the boy's part and the girl's. The phone can be held sideways, with a thumb on each side of the dancers.
+
 # The music page
 - It makes a tune in steps: Key, Chords, Beat, Melody, Clean up, Loop. The line under the picture explains each step as you go.
 - Colors say what a chord does: gold is home, blue is away, red wants to go home.

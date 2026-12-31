@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { askRyan, isShut, mayAsk, readReply, sayYes, SORRY } from "./ask";
+import { answeredIt, askRyan, isShut, leaveForHim, leftForHim, mayAsk, moreToday, readReply, sayYes, SORRY } from "./ask";
 
 const here = { page: "squares", calls: [], set: [] } as const;
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
@@ -29,4 +29,16 @@ describe("asking NPC Ryan, on the page", () => {
     expect(await askRyan("Hi", here, [])).toMatchObject({ answer: null, why: "off" });
   });
   it("only shuts for what waiting will mend", () => { expect(Object.keys(SORRY).filter((w) => isShut(w as keyof typeof SORRY))).toEqual(["day", "month", "off"]); });
+  it("says when there's one more today, and that a question can be left once there are none", () => {
+    expect([9, 2, null].map(moreToday)).toEqual([null, null, null]);
+    expect(moreToday(1)).toBe("You’ve got one more question today.");
+    expect(moreToday(0)).toContain("I’ll answer it tomorrow");
+  });
+  it("keeps one for tomorrow until it's answered", () => {
+    expect(leftForHim()).toBeNull();
+    leaveForHim("What's a thar?");
+    expect(leftForHim()).toBe("What's a thar?");
+    answeredIt();
+    expect(leftForHim()).toBeNull();
+  });
 });

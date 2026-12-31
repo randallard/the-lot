@@ -8,6 +8,7 @@ interface PhoneOverlayProps {
   onSettingsClick?: () => void;
   onTownReportClick?: () => void;
   onGamesClick?: () => void;
+  onDanceClick?: () => void;
   onClose: () => void;
   chatUnreadCount?: number;
   children?: ReactNode;
@@ -20,6 +21,7 @@ export function PhoneOverlay({
   onSettingsClick,
   onTownReportClick,
   onGamesClick,
+  onDanceClick,
   onClose,
   chatUnreadCount = 0,
   children,
@@ -35,9 +37,10 @@ export function PhoneOverlay({
       if (onSettingsClick) actions.push(onSettingsClick);
       if (onTownReportClick) actions.push(onTownReportClick);
       if (onGamesClick) actions.push(onGamesClick);
+      if (onDanceClick) actions.push(onDanceClick);
     }
     return actions;
-  }, [mode, onFindClick, onChatClick, onSettingsClick, onTownReportClick, onGamesClick]);
+  }, [mode, onFindClick, onChatClick, onSettingsClick, onTownReportClick, onGamesClick, onDanceClick]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -138,9 +141,15 @@ export function PhoneOverlay({
                 );
               }
               if (onGamesClick) {
-                const i = idx;
+                const i = idx++;
                 icons.push(
                   <HomeIcon key="games" icon={<span style={{ fontSize: 20 }}>🎮</span>} label="games" bg="#2a2a3e" onClick={onGamesClick} selected={selectedIcon === i} />
+                );
+              }
+              if (onDanceClick) {
+                const i = idx;
+                icons.push(
+                  <HomeIcon key="dance" icon={<span style={{ fontSize: 20 }}>💃</span>} label="square dance" bg="#2a2a3e" onClick={onDanceClick} selected={selectedIcon === i} />
                 );
               }
               return icons;

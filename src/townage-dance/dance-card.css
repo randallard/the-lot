@@ -1,0 +1,22 @@
+/* The dance card, in the phone's dark and in the room's own light or dark: it takes its color from where it is. */
+.card { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; }
+.card summary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; font-size: 15px; font-weight: 650; cursor: pointer; }
+.card summary span { font-weight: 400; font-size: 13px; opacity: 0.75; }
+.card label { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); cursor: pointer; }
+.card input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: #3f808d; }
+.card label > span { flex: 1; min-width: 0; }
+.card b { display: block; font-size: 15px; font-weight: 600; }
+.card small { display: block; font-size: 13px; line-height: 1.35; color: inherit; opacity: 0.8; }
+.card i { flex: none; font-style: normal; font-size: 12px; letter-spacing: 1px; color: #d99a00; }
+.card s { text-decoration: none; opacity: 0.25; }
+/* The dance app on the phone. */
+.dance-app { display: flex; flex-direction: column; gap: 12px; padding: 14px 8px; color: #ddd; font: 15px/1.4 system-ui, sans-serif; }
+.dance-app h2 { margin: 0; color: #c39bd3; font-size: 17px; }
+.dance-app p { margin: 0; }
+.dance-app ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dance-app li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1px solid #2a2a3e; border-radius: 12px; background: #1a1a2e; }
+.dance-app li > span { flex: 1; min-width: 0; }
+.dance-app li small { display: block; color: #b8b8c6; font-size: 13px; }
+.dance-app button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #6a4c93; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.dance-app .is-quiet { background: #2a2a3e; color: #ddd; font-weight: 400; }
+.dance-app :focus-visible { outline: 3px solid #ffc247; outline-offset: 2px; }

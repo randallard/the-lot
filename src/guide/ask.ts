@@ -1,6 +1,6 @@
 /** 🧪 Asking NPC Ryan (2026-12-30, exploratory): what goes to the server and what comes back. `api/_ask/` answers. Nothing's sent until they've said it may be. */
 export interface Asked { readonly q: string; readonly a: string }
-export type Page = "squares" | "music";
+export type Page = "squares" | "music" | "learn";
 /** What's on the page, which he's told along with the question. */
 export interface Here { readonly page: Page; readonly calls: readonly string[]; readonly set: readonly string[] }
 export type Why = "day" | "month" | "off" | "wont" | "unclear";
@@ -10,7 +10,7 @@ export const LONGEST = 300;
 /** For things that only wait for a new day. */
 export const isShut = (why: Why | null): boolean => why === "day" || why === "month" || why === "off";
 export const SORRY: Readonly<Record<Why, string>> = {
-  day: "That’s your questions for today. I’ll have more answers tomorrow!",
+  day: "That’s all my answers for today, but the rest carries on. Leave me a question, and I’ll answer it tomorrow.",
   month: "I’ve answered all the questions I can this month. My lessons still work.",
   off: "I can’t answer questions right now. My lessons still work.",
   wont: "I haven’t got an answer for that one. Try asking it another way?",
@@ -18,15 +18,23 @@ export const SORRY: Readonly<Record<Why, string>> = {
 };
 export const TRY: Readonly<Record<Page, readonly string[]>> = {
   squares: ["How do I know it’s time for an Allemande Left?", "How far ahead should I call?", "What can I do when they’re out of sequence?"],
+  learn: ["What’s the difference between Star Thru and Swing Thru?", "How do I know which hand to give?", "What if I get lost?"],
   music: ["Which key should I pick?", "What do the colors mean?", "How do I call to the tune I made?"],
 };
 
 const OK = "townage-ask-ryan";
 const WHO = "townage-asker";
+const LATER = "townage-ask-tomorrow";
 const load = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
 const save = (key: string, value: string): void => { try { localStorage.setItem(key, value); } catch {} };
 export const mayAsk = (): boolean => load(OK) === "yes";
 export const sayYes = (): void => { save(OK, "yes"); };
+/** Once today's are used up, one can be left for him (Ryan, 2026-12-30). It stays on this device until there's an answer to it. */
+export const leftForHim = (): string | null => { const q = load(LATER)?.trim() ?? ""; return q === "" ? null : q.slice(0, LONGEST); };
+export const leaveForHim = (question: string): void => { save(LATER, question.slice(0, LONGEST)); };
+export const answeredIt = (): void => { try { localStorage.removeItem(LATER); } catch {} };
+/** What he adds to an answer, when there's one more to come today, or none. */
+export const moreToday = (left: number | null): string | null => (left === 1 ? "You’ve got one more question today." : left === 0 ? "That’s all my answers for today, but the rest carries on. Leave me a question, and I’ll answer it tomorrow." : null);
 let me: string | null = null;
 /** A number for this browser, made up here, so that ten a day can be counted. */
 function asker(): string {

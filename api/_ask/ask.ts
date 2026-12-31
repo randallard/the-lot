@@ -11,7 +11,7 @@ import type { Model, Turn } from "./model.js";
 /** `off` is that it isn't set up or can't be reached, and `wont` that he had no answer. */
 export type Why = Over | "off" | "wont" | "unclear";
 export interface Behind { readonly store: Store; readonly model: Model; /** For making names nobody can be found by. */ readonly secret: string; readonly now: () => Date }
-interface Question { readonly question: string; readonly page: "squares" | "music"; readonly earlier: readonly { readonly q: string; readonly a: string }[]; readonly calls: readonly string[]; readonly set: readonly string[] }
+interface Question { readonly question: string; readonly page: "squares" | "music" | "learn"; readonly earlier: readonly { readonly q: string; readonly a: string }[]; readonly calls: readonly string[]; readonly set: readonly string[] }
 
 const field = (v: unknown, key: string): unknown => (typeof v === "object" && v !== null && key in v ? (Reflect.get(v, key) as unknown) : undefined);
 const text = (v: unknown, most: number): string | null => (typeof v === "string" && v.trim() !== "" && v.length <= most ? v.trim() : null);
@@ -24,7 +24,7 @@ export function readQuestion(body: string): Question | null {
   try { v = JSON.parse(body); } catch { return null; }
   const question = text(field(v, "question"), LONGEST.question);
   const page = field(v, "page");
-  if (question === null || (page !== "squares" && page !== "music")) return null;
+  if (question === null || (page !== "squares" && page !== "music" && page !== "learn")) return null;
   const was = field(v, "earlier");
   const earlier = (Array.isArray(was) ? was.slice(-LONGEST.earlier) : []).flatMap((x: unknown) => { const [q, a] = [text(field(x, "q"), LONGEST.question), text(field(x, "a"), LONGEST.answer)]; return q === null || a === null ? [] : [{ q, a }]; });
   return { question, page, earlier, calls: names(field(v, "calls")), set: names(field(v, "set")) };

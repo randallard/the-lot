@@ -8,7 +8,21 @@ _Last updated: 2026-12-31_
 
 **Before that:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-29 (19) — `#squares` goes out, and next is all of Mainstream
+> ### ▶ PICK UP HERE — 2026-12-31 — Ryan's trying `#learn`, where a move's built first
+>
+> **On townage.app:** `main` at #86, on square-one `v0.26.0`: every Mainstream and Plus call on the squares, lessons through Plus, timing, and making dancers.
+> **Going out with (138):** dancing it yourself, in `#learn` and by way of NPC Ryan in town (journals [128](journal/2026-12-31-128-dancing-in-townage.md) to [137](journal/2026-12-31-137-build-it-first.md)), and Coordinate's dancers facing the right way.
+>
+> ⏳ **Next:**
+>
+> 1. **Ryan tries building a move in `#learn`** ([137](journal/2026-12-31-137-build-it-first.md)): dragging, turning, choosing their thumbs, and hearing NPC Ryan. For Ryan to say: whether it's the right order, and what comes after Pass Thru and U-Turn Back.
+> 2. **The NPC chat, the debug console and the headers are fixed and live** (#86, [136](journal/2026-12-31-136-closing-the-gaps.md)). **The NPCs answer only with emoji until the Redis database on Vercel can be reached:** the settings are there, and the function says it can't count. The [review's](compliance/2026-12-31.md) other gaps wait for Ryan's yes.
+> 3. **After the release,** what Ryan finds on a phone: the voice, dragging and tracing, and saving and loading a backup.
+> 4. **Ask Ryan is live and switched off:** it needs its key, a $5 limit on that workspace, and a Redis database that can be reached, all of them Ryan's to set up.
+>
+> ---
+>
+> ### 2026-12-29 (19) — `#squares` goes out, and next is all of Mainstream
 >
 > [`journal/2026-12-29-19-good-to-go.md`](journal/2026-12-29-19-good-to-go.md). Ryan: *"this is good to go to production"*. One PR from `calling-to-music`, pinned to square-one `v0.15.0`: calling by voice, the band, the music bench, finding your key, Right and Left Thru, and the Grand from its other starts.
 >
@@ -5907,5 +5921,26 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-31-125-making-dancers.md`](journal/2026-12-31-125-making-dancers.md). **Next:** Ryan to try it; then choosing who partners whom, and five squares on a phone.
 - **2026-12-31 (127):** (125) goes to townage.app on Ryan's word, with taps reaching the looks and the dancers along the wall.
   See [`journal/2026-12-31-127-taps-reach-the-dancers.md`](journal/2026-12-31-127-taps-reach-the-dancers.md). **Next:** choosing who partners whom, and five squares on a phone.
-- **2026-12-31 (135, 136):** docs brought up to date and a [review](compliance/2026-12-31.md); then the NPC chat is told what to be by the server, answers only this site and is counted, the debug console is our own, and the site sends security headers.
-  See [`journal/2026-12-31-136-closing-the-gaps.md`](journal/2026-12-31-136-closing-the-gaps.md). **Next:** Redis on Vercel, without which the NPCs answer only with emoji; then the review's other gaps.
+- **2026-12-31 (129):** `#learn` reads every call right for a dancer's thumbs, and there's a list of what a class learns, in order, for four and for eight. On `lessons`, not released.
+  See [`journal/2026-12-31-129-what-a-dancer-is-asked-for.md`](journal/2026-12-31-129-what-a-dancer-is-asked-for.md). **Next:** the arrows for a slide and for backing up in `LearnScene.tsx`; Ryan to look over the order and the lines.
+- **2026-12-31 (130):** all 127 moves give a star to somebody who does what they're asked, on the beat or a little off it.
+  See [`journal/2026-12-31-130-a-class-danced.md`](journal/2026-12-31-130-a-class-danced.md). **Next:** the same by touch on the page, and whether the arrows agree with the dancer.
+- **2026-12-31 (128):** the player can dance: thumbs for hands at `#learn`, and a way into it in townage, from asking NPC Ryan to gathering three more. On `data`, not released.
+  Next: Ryan tries it on a phone. Then whether his calls should be heard, and what the thumbs get wrong.
+  See [`journal/2026-12-31-128-dancing-in-townage.md`](journal/2026-12-31-128-dancing-in-townage.md).
+- **2026-12-31 (131):** what a dancer's asked for agrees with how they're drawn, in every move; a Grand is right, left, right, left; Coordinate's drawn facing the right way. On `lessons`, not released.
+  See [`journal/2026-12-31-131-asked-for-as-its-drawn.md`](journal/2026-12-31-131-asked-for-as-its-drawn.md). **Next:** a view that shows who to follow in a Track 2; Ryan to try it on a phone.
+- **2026-12-31 (132):** the learning page and the story in town, played through on a built page; a Grand asks only for hands wherever it's called from; no debug gear under a thumb. On `lessons`, not released.
+  See [`journal/2026-12-31-132-the-story-by-touch.md`](journal/2026-12-31-132-the-story-by-touch.md). **Next:** Ryan to try it on a phone, then release.
+- **2026-12-31 (133):** `#learn` with the phone held sideways: a hand down each outside edge, and the dancers between them. On `lessons`, not released.
+  See [`journal/2026-12-31-133-held-sideways.md`](journal/2026-12-31-133-held-sideways.md). **Next:** Ryan to try it on a phone, then the rest of what he wants changed.
+- **2026-12-31 (134):** `#learn` starts with no music: one piece of a move at a time, and the player's thumb is what moves their dancer. It begins with Pass Thru and U-Turn Back. On `lessons`, not released.
+  See [`journal/2026-12-31-134-no-music.md`](journal/2026-12-31-134-no-music.md). **Next:** Ryan to try it on a phone, and say which moves come after those two; then whether the thumb should lead with the music on as well.
+- **2026-12-31 (135):** docs brought up to date, and a compliance and security review of the three projects. On `lessons`, not released.
+  See [`journal/2026-12-31-135-docs-and-reviews.md`](journal/2026-12-31-135-docs-and-reviews.md). **Next:** Ryan to pick which gaps to fix.
+- **2026-12-31 (136):** the NPC chat is told what to be by the server, answers only this site and is counted; the debug console is our own; the site sends security headers. Live since #86.
+  See [`journal/2026-12-31-136-closing-the-gaps.md`](journal/2026-12-31-136-closing-the-gaps.md). **Next:** the Redis database on Vercel, which can't be reached.
+- **2026-12-31 (137):** in `#learn`, a move's built first: drag your dancer, turn them, give a hand, watch it, then choose what your thumbs do, or trace the path. Kept on the device and in townage's backup. NPC Ryan speaks. On `legal-starts` and `lessons`, not released.
+  See [`journal/2026-12-31-137-build-it-first.md`](journal/2026-12-31-137-build-it-first.md). **Next:** Ryan to try it on a phone.
+- **2026-12-31 (138):** `#learn` goes to townage.app on Ryan's word, and the README links every page.
+  See [`journal/2026-12-31-138-learn-goes-out.md`](journal/2026-12-31-138-learn-goes-out.md). **Next:** Ryan to try it on a phone, and say what comes after Pass Thru and U-Turn Back.

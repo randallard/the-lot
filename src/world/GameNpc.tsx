@@ -12,6 +12,9 @@ import {
 } from "../services/body-shapes";
 import { Eyes } from "./Eyes";
 
+/** Going somewhere: by these places in turn, once they've waited (s), this fast (m/s). */
+export interface GoingTo { readonly by: readonly (readonly [number, number])[]; readonly after: number; readonly pace: number; /** There already, as when the page is opened again. */ readonly there: boolean }
+
 interface GameNpcProps {
   position: [number, number, number];
   bodyColor: string;
@@ -20,6 +23,7 @@ interface GameNpcProps {
   screenPos: React.RefObject<ScreenPos>;
   worldPosRef?: React.RefObject<THREE.Vector3 | null>;
   asleep?: boolean | undefined;
+  going?: GoingTo | null;
   bodyShape?: CharacterBodyShape | undefined;
 }
 
@@ -47,10 +51,14 @@ export function GameNpc({
   onClick,
   screenPos,
   worldPosRef,
-  asleep,
+  asleep: tired,
+  going = null,
   bodyShape,
 }: GameNpcProps) {
+  // Nobody sleeps through a dance.
+  const asleep = tired === true && going === null;
   const shape = bodyShape ?? NPC_DEFAULTS;
+  const trip = useRef<{ of: GoingTo; waited: number; leg: number } | null>(null);
   const groupRef = useRef<THREE.Group>(null);
   const hovered = useRef(false);
   const { camera } = useThree();
@@ -59,6 +67,25 @@ export function GameNpc({
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
+
+    // On their way, they look where they're going; a new trip starts from wherever they are.
+    let walking = false;
+    if (going === null) { if (trip.current !== null) { trip.current = null; groupRef.current.position.set(...position); } }
+    else {
+      const at = groupRef.current.position;
+      if (trip.current?.of !== going) { trip.current = { of: going, waited: 0, leg: 0 }; const last = going.by.at(-1); if (going.there && last) { at.set(last[0], 0, last[1]); trip.current.leg = going.by.length; } }
+      const now = trip.current;
+      now.waited += delta;
+      const to = going.by[now.leg];
+      if (to !== undefined && now.waited >= going.after) {
+        walking = true;
+        const [dx, dz] = [to[0] - at.x, to[1] - at.z];
+        const far = Math.hypot(dx, dz);
+        const step = going.pace * Math.min(delta, 0.1);
+        if (far <= step) { at.set(to[0], 0, to[1]); now.leg += 1; }
+        else { at.set(at.x + (dx / far) * step, Math.abs(Math.sin(now.waited * 9)) * 0.06, at.z + (dz / far) * step); groupRef.current.rotation.set(0, Math.atan2(dx, dz), 0); }
+      } else at.y = 0;
+    }
 
     // Expose world position for tracker arrow
     if (worldPosRef) {
@@ -80,7 +107,7 @@ export function GameNpc({
     screenPos.current.screenHeight = Math.abs((-headTop.y + 1) / 2 - (-feet.y + 1) / 2) * window.innerHeight;
 
     // Face the player (freeze on hover, skip when asleep)
-    if (!asleep && playerPosition.current && !hovered.current) {
+    if (!asleep && !walking && playerPosition.current && !hovered.current) {
       groupRef.current.lookAt(
         playerPosition.current.x,
         groupRef.current.position.y,

@@ -33,3 +33,16 @@
 .ask footer { display: flex; align-items: center; gap: 12px; }
 .ask footer span { flex: 1; color: var(--quiet); font-size: 15px; }
 .ask footer button { flex: 1; }
+.ask-more { display: block; margin-top: 8px; }
+.ask-left button { min-height: 44px; margin-left: 6px; }
+.ask-left small { display: block; color: var(--quiet); font-size: 14px; }
+/* On a phone held sideways, what he says is on the left, and where to type is at the top on the right, clear of the keyboard. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .ask { display: grid; grid-template: auto minmax(0, 1fr) auto / 1fr 1fr; column-gap: 20px; }
+  .ask > * { grid-column: 2; max-width: none; }
+  .ask > .ask-top { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
+  .ask-him { width: 58px; height: 82px; }
+  .ask-him > * { width: 140px !important; height: 140px !important; }
+  .ask-says { margin-top: 0; min-height: 0; padding: 9px 12px; }
+  .ask-says p { max-height: calc(100dvh - 90px); }
+}

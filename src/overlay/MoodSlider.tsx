@@ -1,3 +1,4 @@
+import { wantsToDance } from "../townage-dance/gather";
 import { useState, useCallback, useRef, useEffect } from "react";
 import { DEFAULT_LEVEL, MIN_LEVEL, MAX_LEVEL, setMoodToday } from "../services/enthusiasm";
 import { getMoodResponse } from "../services/mood-responses";
@@ -22,6 +23,8 @@ interface MoodSliderProps {
   isIntro?: boolean;
   /** Called when the player wants to play a game with this NPC. */
   onPlayGame?: (() => void) | undefined;
+  /** They'd like NPC Ryan to teach them to square dance. */
+  onLearnDance?: (() => void) | undefined;
 }
 
 type Step = "greeting" | "asking" | "responding" | "npc-reply" | "player-reply" | "npc-followup";
@@ -41,6 +44,7 @@ export function MoodSlider({
   onShowCustomize,
   isIntro,
   onPlayGame,
+  onLearnDance,
 }: MoodSliderProps) {
   const [step, setStep] = useState<Step>("greeting");
   const [value, setValue] = useState(DEFAULT_LEVEL);
@@ -122,9 +126,10 @@ export function MoodSlider({
   }, [pendingSubmit, doSubmitMood]);
 
   const handleDone = useCallback(() => {
+    if (onLearnDance && wantsToDance(freeText)) { onLearnDance(); return; }
     const answer = freeText.trim() || `Hi, I'm ${getMoodResponse(value)}`;
     submitMood(value, answer);
-  }, [value, freeText, submitMood]);
+  }, [value, freeText, submitMood, onLearnDance]);
 
   const handleSkip = useCallback(() => {
     submitMood(SKIP_LEVEL, "I'd rather not say");
@@ -262,6 +267,7 @@ export function MoodSlider({
         onSend={handlePlayerReply}
         onClose={onDone}
         onPlayGame={onPlayGame}
+        onLearnDance={onLearnDance}
         continueMode
         defaultText={replyText}
         defaultPlay={defaultActionRef.current === "play"}
