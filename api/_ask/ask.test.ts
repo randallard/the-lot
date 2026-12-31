@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { ask, readQuestion, turnsOf, type Behind } from "./ask";
-import { BOOK } from "./book";
-import { CALL_LINES } from "./calls";
-import { A_DAY, A_DAY_HERE, costOf, dayOf, LONGEST, MONTH_CAP, mostFor } from "./limits";
-import { inMemory, overHttps, type Store } from "./store";
-import type { Model } from "./model";
+import { ask, readQuestion, turnsOf, type Behind } from "./ask.js";
+import { BOOK } from "./book.js";
+import { CALL_LINES } from "./calls.js";
+import { A_DAY, A_DAY_HERE, costOf, dayOf, LONGEST, MONTH_CAP, mostFor } from "./limits.js";
+import { inMemory, overHttps, type Store } from "./store.js";
+import type { Model } from "./model.js";
 import { VOICE_CALLS } from "../../src/voice/call-vocabulary";
 
 const HERE = "https://townage.test";

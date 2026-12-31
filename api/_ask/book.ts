@@ -2,7 +2,7 @@
  * 🧪 Everything NPC Ryan is told before he answers. It all goes with every question, as it's short enough to cost about a tenth of a cent, and then there's nothing to look up and get wrong.
  * What it says about the pages has to be kept true when they change.
  */
-import { CALL_LINES } from "./calls";
+import { CALL_LINES } from "./calls.js";
 
 const title = (id: string): string => id.split("-").map((w) => (["and", "the", "to", "a", "by", "in"].includes(w) ? w : w.slice(0, 1).toUpperCase() + w.slice(1))).join(" ").replace(/^./, (c) => c.toUpperCase());
 const lines = Object.entries(CALL_LINES).map(([id, says]) => `- ${title(id)}: ${says}`).join("\n");

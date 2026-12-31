@@ -2,10 +2,10 @@
  * 🧪 A question for NPC Ryan (2026-12-30, exploratory): who may ask, how much, and what he's told. `api/ask-ryan.ts` puts the real store and Claude behind it. Nothing anybody asks is kept
  * or logged here. If the counts can't be read, nobody's answered.
  */
-import { BOOK } from "./book";
-import { A_DAY, dayOf, LONGEST, mostFor, overBy, type Over } from "./limits";
-import { nameFor, type Store, type Tab } from "./store";
-import type { Model, Turn } from "./model";
+import { BOOK } from "./book.js";
+import { A_DAY, dayOf, LONGEST, mostFor, overBy, type Over } from "./limits.js";
+import { nameFor, type Store, type Tab } from "./store.js";
+import type { Model, Turn } from "./model.js";
 
 /** `off` is that it isn't set up or can't be reached, and `wont` that he had no answer. */
 export type Why = Over | "off" | "wont" | "unclear";

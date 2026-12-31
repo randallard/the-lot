@@ -2,7 +2,7 @@
  * 🧪 Where the counts are kept. The site's functions remember nothing between questions and there are many of them at once, so it has to be somewhere they share. Only counts go in, under
  * names nobody can be found by, and each is gone soon after it stops mattering.
  */
-import type { Counts } from "./limits";
+import type { Counts } from "./limits.js";
 
 /** The counts one question adds to. */
 export interface Tab { readonly mine: string; readonly here: string; readonly month: string }
