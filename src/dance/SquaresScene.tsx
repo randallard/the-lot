@@ -44,6 +44,7 @@ import { Guide, type Place, type Say } from "../guide/Guide";
 import { BEATING, howWas, nextRound, STARS } from "../guide/beat";
 import { Aloud } from "../guide/Aloud";
 import { ENOUGH_CALLS, forTheirs, LOOKS, lookOver, marked, verdict } from "../guide/look";
+import { AskRyan } from "../guide/AskRyan";
 import { LookBack } from "../guide/LookBack";
 import { MISSES, missedSince } from "../guide/misses";
 import { FIRST, HOMES, HOMEWARD, inMove, isLike, MOVES, PLUCKERS } from "../guide/moves";
@@ -726,6 +727,8 @@ export function SquaresScene() {
   const spotting = guide?.spot ?? SPOTTING;
   const pictureRef = useRef<HTMLElement>(null);
   const [explaining, setExplaining] = useState(false);
+  /** Asking NPC Ryan something, from his menu or the settings. */
+  const [asking, setAsking] = useState(false);
   /** Whose sequence he's showing on the picture, and what follows it. */
   const [tracing, setTracing] = useState<"boys" | "girls" | null>(null);
   const spotRef = useRef<HTMLElement>(null);
@@ -828,7 +831,7 @@ export function SquaresScene() {
         { name: "Calling to music", here: from === "music", go: () => { beginAt({ part: "tune", beat: BEATING }); } },
         { name: "Calling out loud", here: from === "voice", go: () => { beginAt({ part: "mic" }); } },
         { name: "Looking back at a dance", here: from === "review", go: () => { beginAt({ part: "back" }); } },
-      ].sort((a, b) => Number(b.here) - Number(a.here)), know] }
+      ].sort((a, b) => Number(b.here) - Number(a.here)), { name: "Ask me a question", go: () => { setAsking(true); } }, know] }
     : part === "picture" ? { text: "That’s your set from above. Squares are boys, circles are girls, and the point’s the way they face. Couples share a number.", picks: [{ name: "Got it", go: () => { turnTo("words"); } }] }
     : tracing !== null ? { text: reads(then, tracing), picks: [{ name: tracing === "boys" ? "And the girls?" : "I see it", go: () => { setTracing(tracing === "boys" ? "girls" : null); if (tracing === "girls" && part === "words") turnTo("corners"); } }] }
     : part === "words" ? { text: "An Allemande Left needs two things. The first is everyone in sequence.", picks: [{ name: "Show me", go: () => { setTracing("boys"); } }] }
@@ -907,7 +910,8 @@ export function SquaresScene() {
         </Canvas>
       </div>
       {finding && <KeyFinder band={band} onClose={() => { setFinding(false); }} />}
-      {guide !== null && <Guide place={place} say={say} side={lookingAt !== null || (pictured && (speaks || steps.length === 0))} spotRef={spotRef} nextRef={part === "picture" || part === "words" || part === "corners" || tracing !== null ? pictureRef : nextRef} />}
+      {asking && <AskRyan here={{ page: "squares", calls: [...chain, ...all.map((d) => d.call)].map(saying), set: calling ? facts : [] }} onClose={() => { setAsking(false); }} />}
+      {guide !== null && !asking && <Guide place={place} say={say} side={lookingAt !== null || (pictured && (speaks || steps.length === 0))} spotRef={spotRef} nextRef={part === "picture" || part === "words" || part === "corners" || tracing !== null ? pictureRef : nextRef} />}
       {guide !== null && calling && (
         <div className="r2p squares">
           <div style={{ display: "flex", gap: 6, height: 44 }}>
@@ -990,7 +994,10 @@ export function SquaresScene() {
               <button style={{ flex: 1, minHeight: 44, padding: "0 6px" }} onClick={() => { setLooking("list"); }}>Your chains: {chains.length === 0 ? "none yet" : chains.length}</button>
               <button style={{ flex: 1, minHeight: 44, padding: "0 6px" }} onClick={() => { setCue((k) => k + 1); }}>View from the stage</button>
             </div>
-            <button style={{ minHeight: 44 }} onClick={meetAgain}>Learn to call with NPC Ryan</button>
+            <div style={{ display: "flex", gap: 6 }}>
+              <button style={{ flex: 1, minHeight: 44, padding: "0 6px" }} onClick={meetAgain}>Lessons with NPC Ryan</button>
+              <button style={{ flex: 1, minHeight: 44, padding: "0 6px" }} onClick={() => { voice.stop(); setAsking(true); }}>Ask NPC Ryan</button>
+            </div>
           </div>
         )}
         {calling && (

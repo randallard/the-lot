@@ -1,5 +1,7 @@
 # Documentation Chat Resource Plan
 
+> **2026-12-30:** on the squares page and the music page he answers without looking anything up ([ADR-0081](../adr/0081-npc-ryan-is-told-everything-with-each-question.md)). This is still the plan for townage's own docs.
+
 NPC Ryan has a "booklet" — a structured documentation set that he can look up during chat. Instead of stuffing all game/system knowledge into his system prompt, we use Anthropic tool use to let him fetch relevant docs on demand.
 
 ## User Experience

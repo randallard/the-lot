@@ -5867,3 +5867,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
 
 - **2026-12-30 (106):** NPC Ryan teaches the Chicken Plucker Ryan learned, with a Trade By, and five more moves. On `lessons`, not released. **Next:** questions, then the music page. See
   [the journal](journal/2026-12-30-106-ryans-chicken-plucker.md).
+- **2026-12-30 (107):** people can ask NPC Ryan a question, on the squares page and the music page: ten a day each, $5 a month in all. Pretend answers until there's a key.
+  See [`journal/2026-12-30-107-ask-npc-ryan.md`](journal/2026-12-30-107-ask-npc-ryan.md). **Needs Ryan:** an Anthropic workspace with a $5 limit and its key, and Redis on Vercel. **Next:** read real answers.

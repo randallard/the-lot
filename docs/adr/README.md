@@ -175,6 +175,9 @@ Copy [`TEMPLATE.md`](TEMPLATE.md).
 | [0076](0076-a-daily-check-of-the-live-services.md) | A daily check of the live services a player touches, with agents asked to play | Accepted |
 | [0077](0077-renovate-stays-off-the-vercel-build-quota.md) | Renovate stays off the Vercel build quota: no previews for its branches, and it runs on Monday mornings | Accepted |
 | [0078](0078-renovate-opens-every-waiting-pr-in-its-window.md) | Renovate opens every waiting PR in its Monday window, with no hourly limit | Accepted |
+| [0079](0079-questions-to-npc-ryan-are-counted-in-a-shared-store.md) | Questions to NPC Ryan are counted in a shared store, and nobody's answered without it | Accepted |
+| [0080](0080-npc-ryans-answers-have-a-key-with-its-own-limit.md) | NPC Ryan's answers use a key of their own, with the month's limit set at Anthropic too | Proposed |
+| [0081](0081-npc-ryan-is-told-everything-with-each-question.md) | NPC Ryan is told everything he knows with each question, and looks nothing up | Accepted |
 | [1000](1000-template-standards-adrs-are-inherited.md) | Template standards ADRs are inherited, numbered 1000 and up | Accepted |
 | [1001](1001-project-conventions-is-the-canonical-standard.md) | project-conventions is the canonical provable-code standard | Accepted |
 | [1002](1002-provable-is-a-four-rung-ladder.md) | "Provable" means a four-rung ladder, and a project claims only the rungs CI enforces | Accepted |
