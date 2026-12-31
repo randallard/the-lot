@@ -124,7 +124,7 @@ export function Guide({ place, say, side = false, spotRef, nextRef }: { readonly
       {say !== null && (
         <div className={`guide-bubble${side ? " is-side" : ""}`} ref={bubble} role="group" aria-label="NPC Ryan says">
           <p role="status">{poked ? "Hey, that tickles!" : say.text}</p>
-          {say.picks.length > 0 && <div>{say.picks.map(({ name, go }, i) => <button key={name} className={i === 0 ? "is-main" : undefined} onClick={go}>{name}</button>)}</div>}
+          {say.picks.length > 0 && <div className={say.picks.length > 4 ? "is-menu" : undefined}>{say.picks.map(({ name, go }, i) => <button key={name} className={i === 0 ? "is-main" : undefined} onClick={go}>{name}</button>)}</div>}
         </div>
       )}
       <button className="guide-him" ref={him} aria-label="NPC Ryan" tabIndex={place === "away" ? -1 : 0} onPointerDown={down} onPointerMove={drag} onPointerUp={letGo} onPointerCancel={letGo} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") poke(); }}><Ryan doing={doing} /></button>

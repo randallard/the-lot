@@ -2,6 +2,7 @@ import { dance, fasr, isAllemande, isGrand, isHome, SQUARED_SET, type Danced, ty
 import { expect, it } from "vitest";
 import { offersFrom } from "../dance/offers";
 import { BEATING, howWas, nextRound, STARS } from "./beat";
+import { forTheirs, LOOKS, lookOver, marked, verdict } from "./look";
 import { missedSince } from "./misses";
 import type { Said } from "../voice/calling-session";
 import { gotHome, PLUCKER } from "./plucker";
@@ -165,4 +166,26 @@ it("counts what was missed since the last call that was taken, or since they sai
   expect(missedSince([talk(0), taken, talk(2), talk(3)], 0).map((s) => s.n)).toEqual([2, 3]);
   expect(missedSince([talk(0), taken, talk(2), talk(3)], 3)).toHaveLength(1);
   expect(missedSince([talk(0), taken], 0)).toHaveLength(0);
+});
+it("says of the two dances he looks back at what the review says", () => {
+  const back = lookOver(LOOKS.back);
+  const again = lookOver(LOOKS.again);
+  expect(LOOKS.back.map((c) => c.call)).toEqual(["square-thru", "allemande-left", "right-and-left-grand", "promenade"]);
+  expect(marked(back?.all ?? [], (r) => r.join === "rough")).toEqual([1]);
+  expect(back?.all[1]?.why[0]).toMatch(/left hand/);
+  // "Smooth, but 5 to 7 are 2 to 4 over again."
+  expect(marked(again?.all ?? [], (r) => r.tone === "change")).toEqual([4, 5, 6]);
+  expect(again?.all.some((r) => r.join === "rough")).toBe(false);
+});
+it("knows when one of theirs has nothing to change, and otherwise where to look", () => {
+  const good: readonly SquareCall[] = [{ call: "slide-thru", who: "heads" }, { call: "star-thru", who: "centers" }, { call: "pass-thru", who: "sides" }, { call: "square-thru", who: "heads", count: 4 }, { call: "california-twirl", who: "outsides" }, ...GRAND];
+  expect(verdict(good)).toMatchObject({ good: true, text: expect.stringMatching(/^7 calls and nothing to change!/) as string });
+  expect(verdict(LOOKS.back)).toMatchObject({ good: false, text: expect.stringMatching(/only 3 calls/) as string });
+  const long = verdict(LOOKS.again);
+  expect(long).toMatchObject({ good: false, at: [4, 5, 6] });
+  expect(long.text).toMatch(/^Look at call 5, Right and Left Thru\. Calls 2 to 4 over again\./);
+  expect(gotHome({ part: "better", homes: 0 }, good)).toMatchObject({ part: "looked", theirs: good });
+  // Every call of the good one is there to press, when it's wanted.
+  let at: SquareSet = SQUARED_SET;
+  for (const c of good.slice(0, -1)) { expect(forTheirs({ home: isHome(at), grand: isGrand(at) }, offersFrom(at)).map((d) => d.call)).toContainEqual(expect.objectContaining(c)); at = to(at, c); }
 });

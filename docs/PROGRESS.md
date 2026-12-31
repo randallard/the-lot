@@ -5853,3 +5853,6 @@ and [`reviews/`](reviews/README.md) for stance reviews._
 
 - **2026-12-30 (104):** NPC Ryan teaches calling out loud: a dance read off a card, then one with nothing to read. On `lessons`, not released, and not yet tried with a real voice. **Next:** review,
   a part at a time. See [the journal](journal/2026-12-30-104-calling-out-loud.md).
+
+- **2026-12-30 (105):** NPC Ryan looks back at two dances with them, and then wants one with nothing worth changing. On `lessons`, not released. **Next:** more moves, then questions. See
+  [the journal](journal/2026-12-30-105-looking-back-at-a-dance.md).

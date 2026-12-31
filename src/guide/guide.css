@@ -10,6 +10,10 @@
 .guide-bubble p { margin: 0; }
 .guide-bubble div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .guide-bubble button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--rail); color: var(--ink); font: inherit; touch-action: manipulation; }
+/* Too many to go one under another and leave room for him: the first across the top, and the rest by twos. */
+.guide-bubble .is-menu { display: grid; grid-template-columns: 1fr 1fr; }
+.guide-bubble .is-menu button { min-height: 50px; padding: 4px 12px; line-height: 1.2; text-align: left; }
+.guide-bubble .is-menu .is-main { grid-column: 1 / -1; }
 .guide-bubble .is-main { background: var(--ink); color: var(--said); }
 .guide-bubble button:focus-visible { outline: 3px solid var(--his); outline-offset: 2px; }
 .guide-bubble::before, .guide-bubble::after { content: ""; position: absolute; left: var(--tail); border: solid transparent; transform: translateX(-50%); }
@@ -40,3 +44,15 @@
 .guide-cue b { font-size: 24px; line-height: 1.15; }
 .guide-hears { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
 .guide-calls.is-teaching { display: block; }
+/* A dance to look back at, across the page, with him and what he says under it. */
+.guide-calls.is-looking { grid-template-rows: 190px 168px; gap: 6px; height: 364px; }
+.guide-look { --fun: light-dark(#8b3fa3, #d6a1ea); --change: light-dark(#b4321f, #ff9f8a); grid-column: 1 / -1; height: 100%; overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid var(--rail); }
+.r2p .guide-look .chain-calls li { display: grid; grid-template-columns: 20px 32px 1fr; align-items: stretch; column-gap: 4px; min-height: 0; padding: 0; transition: opacity 200ms; }
+.guide-look li[data-lit="false"] { opacity: 0.4; }
+.guide-look .is-fun em, .guide-look .thread.is-fun { color: var(--fun); font-weight: 650; }
+.guide-look .is-change em, .guide-look .thread.is-change { color: var(--change); font-weight: 650; }
+.guide-calls.is-looking > i { grid-column: 2; height: 164px; }
+/* More calls to pick from than go down one side, so they have it all, and he comes over them only to speak. */
+.guide-calls.is-many { display: block; }
+.guide-calls.is-many > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.guide-calls.is-many > i { display: none; }

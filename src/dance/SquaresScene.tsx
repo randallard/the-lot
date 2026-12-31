@@ -43,6 +43,8 @@ import { SetTable } from "./SetTable";
 import { Guide, type Place, type Say } from "../guide/Guide";
 import { BEATING, howWas, nextRound, STARS } from "../guide/beat";
 import { Aloud } from "../guide/Aloud";
+import { ENOUGH_CALLS, forTheirs, LOOKS, lookOver, marked, verdict } from "../guide/look";
+import { LookBack } from "../guide/LookBack";
 import { MISSES, missedSince } from "../guide/misses";
 import { FIRST, HOMES, HOMEWARD, inMove, isLike, MOVES } from "../guide/moves";
 import { answered, nextLook, reads, roundOf, SPOTTED, SPOTTING, WORDS_FOR } from "../guide/picture";
@@ -576,9 +578,10 @@ export function SquaresScene() {
   /** What the dancers know: a class what it's been taught, or a level. Everything, while he's leading. */
   const taught = useMemo(() => (guide === null ? knownTo(lessons) : null), [guide, lessons]);
   const guided = guide !== null;
+  const bettering = part === "better";
   const learn = guide?.learn ?? FIRST;
   const move = part === "tell" || part === "way" || part === "own" || part === "next" || part === "mine" || part === "free" || part === "moved" ? MOVES[learn.move] ?? null : null;
-  const offersNow = useMemo(() => { const may = allowed(taught); return (at: Placements) => (move !== null ? inMove(move, offers(at), isHome(at), isGrand(at)) : guided ? inPlucker(at, offers(at)) : offers(at).filter(may)); }, [taught, guided, move]);
+  const offersNow = useMemo(() => { const may = allowed(taught); return (at: Placements) => (move !== null ? inMove(move, offers(at), isHome(at), isGrand(at)) : bettering ? forTheirs({ home: isHome(at), grand: isGrand(at) }, offers(at)) : guided ? inPlucker(at, offers(at)) : offers(at).filter(may)); }, [taught, guided, move, bettering]);
   /** Where they'll be when they've danced everything that's been called, and what fits there. */
   const then = after(stand, all);
   const fits = useMemo(() => offersNow(then), [offersNow, then]);
@@ -678,7 +681,7 @@ export function SquaresScene() {
   };
   // While he's leading they do one at a time, and he says what's next once they're there.
   const still = all.length === 0;
-  const theirs = part === "own" || part === "free";
+  const theirs = part === "own" || part === "free" || bettering;
   /** The call that goes the shortest way home, which they're always offered: they may not know a way out of everything yet. */
   const seeking = theirs && !isHome(then);
   const ways = useFound(useMemo(() => (seeking ? () => findLesson(came, HOMEWARD) : null), [seeking, came]));
@@ -716,6 +719,10 @@ export function SquaresScene() {
   const [triedAt, setTriedAt] = useState(0);
   const misses = aloud ? missedSince(said, triedAt) : [];
   const speakUp = () => { band.stop(); mic(true); voice.start(); };
+  /** The dance he's looking back at, what of it he's talking about, and what he makes of one of theirs. */
+  const judged = useMemo(() => (part === "looked" ? verdict(guide?.theirs ?? []) : null), [part, guide?.theirs]);
+  const lookingAt = part === "back" || part === "rough" ? LOOKS.back : part === "again" || part === "yours" ? LOOKS.again : part === "looked" ? guide?.theirs ?? null : null;
+  const lit = useMemo(() => judged?.at ?? (part === "rough" ? marked(lookOver(LOOKS.back)?.all ?? [], (x) => x.join === "rough") : part === "again" ? marked(lookOver(LOOKS.again)?.all ?? [], (x) => x.tone === "change") : []), [judged, part]);
   const spotting = guide?.spot ?? SPOTTING;
   const pictureRef = useRef<HTMLElement>(null);
   const [explaining, setExplaining] = useState(false);
@@ -726,7 +733,7 @@ export function SquaresScene() {
   const turnTo = (next: Part) => { setGuide((g) => (g === null ? null : { ...g, part: next })); };
   const knowIt = () => { setTracing(null); metHim(); setGuide(null); };
   const tour = (next: Partial<Lesson>) => { setGuide((g) => (g === null ? null : { ...g, ...next })); };
-  const at = part === "picture" ? "picture" : part === "tell" ? learn.move : part === "tune" ? "music" : part === "mic" ? "voice" : null;
+  const at = part === "picture" ? "picture" : part === "tell" ? learn.move : part === "tune" ? "music" : part === "mic" ? "voice" : part === "back" ? "review" : null;
   useEffect(() => { if (at !== null) keepReached(at); }, [at]);
   const peeking = part === "peek";
   useEffect(() => {
@@ -820,6 +827,7 @@ export function SquaresScene() {
         { name: typeof from === "number" && from > 0 ? `Moves, from ${MOVES[from]?.name ?? ""}` : "One move at a time", here: typeof from === "number", go: () => { beginAt({ part: "tell", learn: { ...FIRST, move: typeof from === "number" ? from : 0 } }); } },
         { name: "Calling to music", here: from === "music", go: () => { beginAt({ part: "tune", beat: BEATING }); } },
         { name: "Calling out loud", here: from === "voice", go: () => { beginAt({ part: "mic" }); } },
+        { name: "Looking back at a dance", here: from === "review", go: () => { beginAt({ part: "back" }); } },
       ].sort((a, b) => Number(b.here) - Number(a.here)), know] }
     : part === "picture" ? { text: "That’s your set from above. Squares are boys, circles are girls, and the point’s the way they face. Couples share a number.", picks: [{ name: "Got it", go: () => { turnTo("words"); } }] }
     : tracing !== null ? { text: reads(then, tracing), picks: [{ name: tracing === "boys" ? "And the girls?" : "I see it", go: () => { setTracing(tracing === "boys" ? "girls" : null); if (tracing === "girls" && part === "words") turnTo("corners"); } }] }
@@ -846,14 +854,19 @@ export function SquaresScene() {
     : part === "tempo" ? { text: `They take a step on every beat. This is ${String(band.choice.bpm)} beats a minute. How’s that for you?`, picks: [{ name: "Just right", go: () => { turnTo("ahead"); } }, ...(band.choice.bpm > TEMPO.least ? [{ name: "Slower", go: () => { band.set({ bpm: Math.max(TEMPO.least, band.choice.bpm - 4) }); } }] : []), ...(band.choice.bpm < TEMPO.most ? [{ name: "Faster", go: () => { band.set({ bpm: Math.min(TEMPO.most, band.choice.bpm + 4) }); } }] : [])] }
     : part === "ahead" ? { text: "Call the next one two to four beats before they finish this one. It turns gold when it’s time, and that earns a star.", picks: [{ name: "Let’s dance", go: () => { turnTo("beat"); } }] }
     : part === "beaten" ? { text: howWas(beating), picks: beating.stars < STARS ? [{ name: "Again", go: () => { turnTo("beat"); } }, { name: "Move on", go: () => { turnTo("mic"); } }] : beating.gold ? [{ name: "By ear, then", go: () => { tour({ part: "beat", beat: { gold: false, stars: 0 } }); } }] : [{ name: "What’s next?", go: () => { turnTo("mic"); } }] }
-    : part === "mic" ? { text: "Now let’s hear you! Your browser may send what it hears to Apple or Google, to turn it into words.", picks: [{ name: "Use the microphone", go: () => { speakUp(); tour({ part: "aloud", helped: false }); } }, { name: "Not now", go: () => { turnTo("finished"); } }] }
-    : aloud && deaf !== null ? { text: note?.kind === "trouble" && note.trouble === "blocked" ? "The microphone’s blocked. Allow it for this browser in your phone’s settings, or reload the page and choose Allow." : deaf, picks: [{ name: "Try the microphone", go: speakUp }, { name: "Not now", go: () => { turnTo("finished"); } }] }
-    : aloud && !voice.session.on ? { text: "If your browser asks, choose Allow, so it can hear you.", picks: [{ name: "Try the microphone", go: speakUp }, { name: "Not now", go: () => { turnTo("finished"); } }] }
+    : part === "mic" ? { text: "Now let’s hear you! Your browser may send what it hears to Apple or Google, to turn it into words.", picks: [{ name: "Use the microphone", go: () => { speakUp(); tour({ part: "aloud", helped: false }); } }, { name: "Not now", go: () => { turnTo("back"); } }] }
+    : aloud && deaf !== null ? { text: note?.kind === "trouble" && note.trouble === "blocked" ? "The microphone’s blocked. Allow it for this browser in your phone’s settings, or reload the page and choose Allow." : deaf, picks: [{ name: "Try the microphone", go: speakUp }, { name: "Not now", go: () => { turnTo("back"); } }] }
+    : aloud && !voice.session.on ? { text: "If your browser asks, choose Allow, so it can hear you.", picks: [{ name: "Try the microphone", go: speakUp }, { name: "Not now", go: () => { turnTo("back"); } }] }
     : misses.length >= MISSES && still ? { text: `I heard “${misses.at(-1)?.words ?? ""}”. Phones write every voice differently. Say ten calls and it learns yours.`, picks: [{ name: "Teach it", go: startTeaching }, { name: "Keep trying", go: () => { setTriedAt((said.at(-1)?.n ?? -1) + 1); } }] }
     : part === "aloud" && called === 0 ? { text: "Read them the call on the card, the way you’d say it at a dance.", picks: [] }
-    : part === "heard" ? { text: "They danced to your voice! Now once more, with nothing to read. If you’re stuck, tap What’s next.", picks: [{ name: "My turn", go: () => { speakUp(); setRemindedAt(null); tour({ part: "byvoice", helped: false }); } }, { name: "Move on", go: () => { turnTo("finished"); } }] }
-    : part === "voiced" ? { text: "Home, by voice alone! That’s what callers do. You can call out loud any time: tap the microphone.", picks: [{ name: "What’s next?", go: () => { turnTo("finished"); } }] }
-    : part === "finished" ? { text: "That’s all I teach for now. The rest of the page is yours: every call, hints, and more tunes.", picks: [bye] }
+    : part === "heard" ? { text: "They danced to your voice! Now once more, with nothing to read. If you’re stuck, tap What’s next.", picks: [{ name: "My turn", go: () => { speakUp(); setRemindedAt(null); tour({ part: "byvoice", helped: false }); } }, { name: "Move on", go: () => { turnTo("back"); } }] }
+    : part === "voiced" ? { text: "Home, by voice alone! That’s what callers do. You can call out loud any time: tap the microphone.", picks: [{ name: "What’s next?", go: () => { turnTo("back"); } }] }
+    : part === "back" ? { text: "Every dance you call is kept, home to home. Here’s the first way I showed you.", picks: [{ name: "What’s rough?", go: () => { turnTo("rough"); } }] }
+    : part === "rough" ? { text: "Square Thru 4 ends on a left hand, and the Allemande wants it again. A rough spot or two is fun.", picks: [{ name: "And the long way?", go: () => { turnTo("again"); } }] }
+    : part === "again" ? { text: "Smooth, but 5 to 7 are 2 to 4 over again. Good practice, and dancers notice.", picks: [{ name: "I can do better", go: () => { turnTo("yours"); } }] }
+    : part === "yours" ? { text: `Then call me one with nothing to change, ${String(ENOUGH_CALLS)} calls or more. You’ve got a few new ones.`, picks: [{ name: "My turn", go: () => { tour({ part: "better", hint: false, helped: false }); } }] }
+    : judged !== null ? { text: judged.text, picks: judged.good ? [{ name: "What’s next?", go: () => { turnTo("finished"); } }] : [{ name: "Again", go: () => { tour({ part: "better", hint: false, helped: false }); } }, { name: "Move on", go: () => { turnTo("finished"); } }] }
+    : part === "finished" ? { text: "That’s all I teach for now. The rest of the page is yours: every call, hints, more tunes, and your dances to look back at.", picks: [bye] }
     : null;
   const say: Say | null = wrong !== null ? { text: wrong, picks: [{ name: "Get them home", go: bringHome }] }
     : part === "hello" ? { text: "Oh, hi there! I’m NPC Ryan. Want to call a square dance?", picks: [{ name: "Let’s go", go: begin }, { name: "What’s an NPC?", go: () => { turnTo("npc"); } }, know] }
@@ -865,7 +878,7 @@ export function SquaresScene() {
     : lessonSays;
   const speaks = wrong !== null || (theirs && still && (guide?.hint === true || (part === "free" && learn.again && isHome(then))));
   const place: Place = part === "peek" ? "peek" : part === "hello" || part === "npc" || part === "menu" ? "front" : part === null || learning || (aloud && say === null) || ((part === "alone" || part === "beat" || theirs) && !speaks) ? "away" : "beside";
-  const pictured = part === "picture" || part === "words" || part === "corners" || part === "spot" || part === "seen" || move !== null;
+  const pictured = part === "picture" || part === "words" || part === "corners" || part === "spot" || part === "seen" || bettering || move !== null;
   /** With calling to do, how many squares and the rest of the evening go in here too. */
   const more = <button aria-expanded={settings} style={{ flex: "1 0 auto", minHeight: 44, paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>;
 
@@ -893,7 +906,7 @@ export function SquaresScene() {
         </Canvas>
       </div>
       {finding && <KeyFinder band={band} onClose={() => { setFinding(false); }} />}
-      {guide !== null && <Guide place={place} say={say} side={pictured && (speaks || steps.length === 0)} spotRef={spotRef} nextRef={part === "picture" || part === "words" || part === "corners" || tracing !== null ? pictureRef : nextRef} />}
+      {guide !== null && <Guide place={place} say={say} side={lookingAt !== null || (pictured && (speaks || steps.length === 0))} spotRef={spotRef} nextRef={part === "picture" || part === "words" || part === "corners" || tracing !== null ? pictureRef : nextRef} />}
       {guide !== null && calling && (
         <div className="r2p squares">
           <div style={{ display: "flex", gap: 6, height: 44 }}>
@@ -904,8 +917,8 @@ export function SquaresScene() {
           {explaining && <SetExplained set={then} away={away ?? null} onClose={() => { setExplaining(false); }} />}
           {learning ? <div className="guide-calls is-teaching"><TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); setTriedAt((said.at(-1)?.n ?? -1) + 1); if (trouble !== undefined) voice.fail(trouble); }}
             onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); setTriedAt((said.at(-1)?.n ?? -1) + 1); mic(true); voice.start(); }} /></div>
-          : <div className="guide-calls" data-picture={pictured}>
-            {aloud ? <Aloud session={voice.session} quiet={deaf !== null || misses.length >= MISSES} cue={saidNext === null ? null : saying(saidNext)} saying={saying} /> : <div role="group" aria-label="Call">
+          : <div className={`guide-calls${lookingAt !== null ? " is-looking" : bettering && !speaks ? " is-many" : ""}`} data-picture={pictured}>
+            {lookingAt !== null ? <LookBack calls={lookingAt} lit={lit} /> : aloud ? <Aloud session={voice.session} quiet={deaf !== null || misses.length >= MISSES} cue={saidNext === null ? null : saying(saidNext)} saying={saying} /> : <div role="group" aria-label="Call">
               {(pictured && speaks ? [] : steps).map((d) => <button key={saying(d.call)} ref={part === "led" || setUp ? nextRef : undefined} className={part === "led" || setUp || (due && round !== null && isLike(d.call, { ...round, who: round.who === "heads" ? d.call.who : round.who })) ? "is-next" : undefined} onClick={() => { press([d]); }}>{saying(d.call)}</button>)}
             </div>}
             <i ref={spotRef} />
