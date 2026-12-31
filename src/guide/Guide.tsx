@@ -43,7 +43,7 @@ export function Guide({ place, say, side = false, spotRef, nextRef }: { readonly
     const big = place === "peek" || place === "front" ? BIG : 1;
     const spot = spotRef.current?.getBoundingClientRect();
     const next = place === "beside" ? nextRef.current?.getBoundingClientRect() : undefined;
-    const usual: Spot = place === "peek" ? { x: w - 6, y: h * 0.5 } : place === "front" ? { x: w / 2, y: Math.max(h * 0.62, Math.min(h - TALL * BIG - 10, (bubble.current?.offsetHeight ?? 0) + TALL * BIG + 26)) }
+    const usual: Spot = place === "peek" ? { x: w - 6, y: h * 0.5 } : place === "front" ? { x: w / 2, y: Math.max(h * 0.62, Math.min(h - TALL * BIG - 10, (bubble.current?.offsetHeight ?? 0) + TALL * BIG + 36)) }
       : place === "away" ? { x: w + 110, y: h * 0.62 } : spot === undefined ? { x: w - 80, y: h * 0.6 } : { x: spot.left + spot.width / 2, y: spot.top + spot.height / 2 };
     const goal = place === "front" || place === "beside" ? put.current ?? usual : usual;
     const was = body.current ?? { x: w + 110, y: h * 0.5, vx: 0, vy: 0, tilt: 0, spin: 0, squash: 0 };

@@ -21,11 +21,13 @@ export interface Floor {
   readonly beat: number;
   /** How far ahead of the end of what they're dancing the tall mark is, the beat to start saying the next call on. */
   readonly cue?: number;
+  /** If they're idle, how long they have been (beats). */
+  readonly stood?: number;
 }
 export const STANDING: Floor = { left: 0, waiting: 0, idle: true, home: true, beat: 0.5 };
 
 export interface Lead {
-  /** Beats, counted from when they started to say it. */
+  /** Beats, counted from when they started to say it: less than nothing if the dancers had already stopped. */
   readonly ahead: number;
   /** How many are waiting, with this one. */
   readonly waiting: number;
@@ -35,14 +37,17 @@ export interface Lead {
 }
 /** A beat before the tall mark is in time as well. */
 const EASY = 1;
+/** How far the dancers have gone since. If they've stopped, that may only be because the phone took so long to write it down. */
+const aheadOf = ({ idle, stood, beat }: Floor, ago: number): number => (!idle ? Math.max(0, ago) / beat : stood === undefined ? 0 : Math.max(0, ago) / beat - stood);
 /**
  * For a call taken now, after `before` beats of others taken with it. They started to say it `ago` seconds ago, and the dancers have gone on
- * since then, if they were dancing. The tall mark leaves time for the phone to hear it, so a call said there's never too soon.
+ * since then, if they were dancing. The tall mark leaves time for the phone to hear it, so a call said there's never too soon. Nor is one they
+ * stood waiting for.
  */
 export const leadOf = (floor: Floor, before: { readonly calls: number; readonly beats: number }, ago: number, moment?: Pick<Moment, "least" | "most">): Lead => ({
-  ahead: floor.left + before.beats + (floor.idle ? 0 : Math.max(0, ago) / floor.beat),
-  waiting: floor.waiting + before.calls + (floor.idle ? 0 : 1),
-  ...(moment === undefined ? {} : { least: moment.least, most: Math.max(moment.most, floor.cue === undefined ? 0 : floor.cue + EASY) }),
+  ahead: floor.left + before.beats + aheadOf(floor, ago),
+  waiting: floor.waiting + before.calls + (floor.idle && aheadOf(floor, ago) <= 0 ? 0 : 1),
+  ...(moment === undefined ? {} : { least: moment.least, most: Math.max(moment.most, floor.cue === undefined ? 0 : floor.cue + EASY, floor.idle ? aheadOf(floor, ago) : 0) }),
 });
 export type Early = "no" | "early" | "stacked";
 export const early = ({ ahead, waiting, most = 0 }: Lead): Early => (ahead <= Math.max(FAR, most) || waiting === 0 ? "no" : waiting >= STACKED ? "stacked" : "early");

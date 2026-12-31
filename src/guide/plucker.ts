@@ -77,6 +77,8 @@ export interface Lesson {
   readonly theirs?: readonly SquareCall[];
   /** They've asked what's next, and he's saying. */
   readonly hint?: boolean;
+  /** The way they just called ended at home, so he hasn't said where it left them. */
+  readonly ended?: boolean;
   /** He got them home, so it isn't one of theirs. */
   readonly helped?: boolean;
 }
@@ -88,8 +90,13 @@ export function gotHome(l: Lesson, calls: readonly SquareCall[], stars = 0): Les
   if (l.part === "aloud" || l.part === "byvoice") return l.helped === true ? { ...l, helped: false } : { ...l, part: l.part === "aloud" ? "heard" : "voiced" };
   if (l.part === "better") return l.helped === true ? { ...l, helped: false } : { ...l, part: "looked", theirs: calls };
   if (l.part === "led") return { ...l, part: "turn" };
+  if (l.part === "way") {
+    // One that takes them all the way home, like a Swing.
+    const learn = homeWith(l.learn ?? FIRST, calls);
+    return learn.way === l.learn?.way ? l : { ...l, helped: false, learn, ended: true, part: learn.way >= (MOVES[learn.move]?.ways.length ?? 0) ? "mine" : "next" };
+  }
   if (l.part === "own" || l.part === "free") {
-    const { helped = false, hint: _, ...rest } = l;
+    const { helped = false, hint: _, ended: __, ...rest } = l;
     const was = l.learn ?? FIRST;
     // From a way he's shown them, however they got home, they've called it and seen where it goes.
     if (l.part === "free" && helped) return { ...rest, helped: false };
@@ -113,7 +120,15 @@ export const metHim = (): void => { write("met"); };
 /** How far through they'd got, for when they're back: the picture, which move, the music, calling out loud, or looking back. */
 export type Reached = "picture" | "music" | "voice" | "review" | number;
 const REACHED = "square-dance-guide-at";
-export const reached = (): Reached | null => { try { const at = localStorage.getItem(REACHED); return at === "picture" || at === "music" || at === "voice" || at === "review" ? at : at !== null && /^\d$/.test(at) && Number(at) < MOVES.length ? Number(at) : null; } catch { return null; } };
-export const keepReached = (at: Reached): void => { try { localStorage.setItem(REACHED, String(at)); } catch { /* They can pick it from the menu. */ } };
+/** A move's kept by its name, as there'll be more of them. It was a number when there were nine. */
+export const reached = (): Reached | null => {
+  try {
+    const at = localStorage.getItem(REACHED);
+    if (at === null || at === "picture" || at === "music" || at === "voice" || at === "review") return at;
+    const n = /^\d$/.test(at) ? Number(at) : MOVES.findIndex((m) => m.id === at);
+    return n >= 0 && n < MOVES.length ? n : null;
+  } catch { return null; }
+};
+export const keepReached = (at: Reached): void => { try { localStorage.setItem(REACHED, typeof at === "number" ? MOVES[at]?.id ?? "picture" : at); } catch { /* They can pick it from the menu. */ } };
 /** Whether he's somebody they know, so he asks where to start in place of saying who he is. */
 export const knowsHim = (): boolean => { try { return localStorage.getItem(WHERE) === "met" || reached() !== null; } catch { return false; } };

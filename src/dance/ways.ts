@@ -3,7 +3,8 @@
  * phone each can take most of a second, and the first has to go through every kind of set there is, so the floor would stop for it. One
  * worker does them in turn. What's asked is remembered for as long as anybody holds on to the set it was asked about.
  */
-import { toAllemande, wayHome, type Danced, type SquareSet as Placements } from "square-one";
+import { toAllemande, wayHome, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
+import { swapsFor, type Swap } from "../chains/swaps";
 import { knows, type Taught } from "../lessons/classes";
 import { mayBy, beyond, routesTo, targetsFrom, type Route, type Target } from "./towards";
 
@@ -13,7 +14,8 @@ export type Ask = { readonly taught?: Taught } & (
   | { readonly what: "home"; readonly at: Placements }
   | { readonly what: "lesson"; readonly at: Placements }
   | { readonly what: "targets"; readonly at: Placements }
-  | { readonly what: "routes"; readonly at: Placements; readonly target: Target; readonly danced: readonly Danced[] });
+  | { readonly what: "routes"; readonly at: Placements; readonly target: Target; readonly danced: readonly Danced[] }
+  | { readonly what: "swaps"; readonly calls: readonly SquareCall[]; readonly n: number });
 export interface Answers {
   /** How many calls to an Allemande Left, or null if there's no way. */
   readonly away: number | null;
@@ -22,6 +24,7 @@ export interface Answers {
   readonly lesson: readonly Danced[];
   readonly targets: readonly Target[];
   readonly routes: readonly Route[];
+  readonly swaps: readonly Swap[];
 }
 export type Answer = Answers[Ask["what"]];
 export interface WayRequest { readonly id: number; readonly ask: Ask }
@@ -35,11 +38,12 @@ export function work(ask: Ask): Answer {
     case "home": return wayHome(ask.at, 12, mayBy(taught), beyond(taught)) ?? [];
     case "lesson": {
       const may = mayBy(taught);
-      const [straight, corners] = [wayHome(ask.at, 8, may), toAllemande(ask.at, 8, may)];
+      const [straight, corners] = [wayHome(ask.at, 8, may, beyond(taught)), toAllemande(ask.at, 8, may, beyond(taught))];
       return (straight !== null && (corners === null || straight.length <= corners.length) ? straight : corners) ?? [];
     }
     case "targets": return targetsFrom(ask.at, taught);
     case "routes": return routesTo(ask.at, ask.target, ask.danced, taught);
+    case "swaps": return swapsFor(ask.calls, ask.n, taught);
   }
 }
 
@@ -113,3 +117,4 @@ export const findHome = (at: Placements, taught: Taught) => once(found(taught).h
 export const findLesson = (at: Placements, taught: Taught) => once(found(taught).lesson, at, () => theWays.find<"lesson">({ what: "lesson", at, taught }));
 export const findTargets = (at: Placements, taught: Taught) => once(found(taught).targets, at, () => theWays.find<"targets">({ what: "targets", at, taught }));
 export const findRoutes = (at: Placements, target: Target, danced: readonly Danced[], taught: Taught) => theWays.find<"routes">({ what: "routes", at, target, danced, taught });
+export const findSwaps = (calls: readonly SquareCall[], n: number, taught: Taught) => theWays.find<"swaps">({ what: "swaps", calls, n, taught });

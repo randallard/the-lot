@@ -161,7 +161,7 @@ export function TimingPractice({ band, first, onClose }: { readonly band: FloorB
     const at = clockRef.current.now;
     setRun((was) => (maySay(layOut(moves, was.said, at, at + PHRASE), at) ? { ...was, said: [...was.said, at] } : was));
   };
-  const press = () => { if (!playing) { again(); band.play(tune); } else if (mode !== "watch") say(); };
+  const press = () => { if (!playing) { again(); band.play(tune); } else if (mode === "watch") { setMode("gold"); again(); } else say(); };
   const stop = () => { heard.stop(); band.stop(); again(); };
   const talk = () => {
     if (listening) { heard.stop(); return; }
@@ -204,8 +204,9 @@ export function TimingPractice({ band, first, onClose }: { readonly band: FloorB
       <div className="timing-how"><p role="status">{status}</p>{mode !== "watch" && playing && <b aria-label={`${String(stars)} ${stars === 1 ? "star" : "stars"} this time round`}>★ {stars}</b>}</div>
       <div className="timing-row">
       <button className="timing-mic" aria-label="Call by voice" aria-pressed={listening} onClick={talk}><Mic /></button>
-      <button className={`timing-say${golden && playing ? " is-gold" : ""}`} aria-disabled={playing && mode === "watch"} onPointerDown={(e) => { if (playing) { e.preventDefault(); press(); } }} onClick={(e) => { if (!playing || e.detail === 0) press(); }}>
+      <button className={`timing-say${golden && playing ? " is-gold" : ""}${playing && mode === "watch" ? " is-watching" : ""}`} onPointerDown={(e) => { if (playing) { e.preventDefault(); press(); } }} onClick={(e) => { if (!playing || e.detail === 0) press(); }}>
         {!playing ? "Start the music" : words?.step.words.map((word, k) => <span key={k} className={k <= lit ? "is-said" : undefined}>{word} </span>)}
+        {playing && <small>{mode === "watch" ? "Tap to call it yourself" : listening ? "Say it, or tap as you’d start to" : "Tap as you’d start to say it"}</small>}
       </button>
       </div>
       {choosing && <MusicSheet band={band} onClose={() => { setChoosing(false); }} onFindKey={() => { window.open("#key", "_blank", "noreferrer"); }} />}

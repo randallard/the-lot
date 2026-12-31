@@ -5883,3 +5883,15 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-111-the-timing-page-in-the-phones-font.md`](journal/2026-12-30-111-the-timing-page-in-the-phones-font.md). **Next:** as for (110).
 - **2026-12-30 (112):** one rule for a star on the floor and on `#timing`, going by the call; calling out loud on `#timing`; a Tools sheet in the settings; NPC Ryan offers the page with the stars. On `lessons`, not released.
   See [`journal/2026-12-30-112-one-rule-for-a-star.md`](journal/2026-12-30-112-one-rule-for-a-star.md). **Next:** Ryan calling out loud on it.
+- **2026-12-30 (113):** RELEASED to townage.app: dancers show to their feet while calling, and Load the Boat has room for everybody (122).
+  See [`journal/2026-12-30-113-feet-and-load-the-boat-go-to-townage.md`](journal/2026-12-30-113-feet-and-load-the-boat-go-to-townage.md). **Next:** (112), once Ryan's tried it.
+- **2026-12-30 (114):** on `#timing`, tapping the button while it's calling by itself hands the calling over, and the button says what a tap does. On `lessons`, not released.
+  See [`journal/2026-12-30-114-tapping-while-it-calls.md`](journal/2026-12-30-114-tapping-while-it-calls.md). **Next:** as for (112).
+- **2026-12-30 (115):** a call worth changing in a dance's review can be asked about: up to three other calls that would go there, and the dance can be danced that way. On `lessons`, not released.
+  See [`journal/2026-12-30-115-what-else-could-go-there.md`](journal/2026-12-30-115-what-else-could-go-there.md). **Next:** Ryan trying it on his own dances.
+- **2026-12-30 (116):** RELEASED to townage.app: one rule for a star, calling out loud on `#timing`, Tools, and swaps in a dance's review (112, 114, 115).
+  See [`journal/2026-12-30-116-stars-voice-tools-and-swaps-go-to-townage.md`](journal/2026-12-30-116-stars-voice-tools-and-swaps-go-to-townage.md). **Next:** timing in the review, then NPC Ryan teaching every call through Plus.
+- **2026-12-30 (118):** NPC Ryan teaches every move through Plus: 73 moves in eight groups, picked from his menu, each word about the set held to square-one. On `lessons`, not released.
+  See [`journal/2026-12-30-118-every-move-through-plus.md`](journal/2026-12-30-118-every-move-through-plus.md). **Next:** Ryan trying a few, above all for the order and the wording.
+- **2026-12-30 (117):** a dance's review says which calls were late or too soon, and whether the words are on the beat, from the microphone. Two faults in the stars by voice fixed. On `lessons`, not released.
+  See [`journal/2026-12-30-117-was-it-on-the-beat.md`](journal/2026-12-30-117-was-it-on-the-beat.md). **Next:** Ryan calling a dance out loud over the band.

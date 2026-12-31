@@ -4,13 +4,13 @@ import type { Danced, SquareCall, SquareSet, Who } from "square-one";
 import type { Moment } from "../timing/timing";
 import { calling, NOT_CALLING, patience, pending, type Calling, type CallingAction, type Trouble } from "./calling-session";
 import type { Offers } from "./floor-calls";
-import { letGo, listen, openMicrophone } from "./listen";
+import { hearSyllables, letGo, listen, openMicrophone } from "./listen";
 import { onTheBeat, type Floor, type Lead } from "./lead";
 import type { Voice } from "./voice-profile";
 import { LAG_MS } from "./when-to-call";
 import { recognitionHere } from "./web-speech";
 
-export function useCalling({ offers, turn, length, moment, floor, voice, standing, onCalls }: { offers: Offers; /** Whose turn it still is, heads' or sides'. */ turn: (at: SquareSet) => Who | null; /** How long a call takes from there (beats). */ length: (from: SquareSet, danced: Danced) => number; /** When it's best to start saying one, and in how many beats. */ moment: (call: SquareCall) => Moment & { readonly words: number }; /** Where the dancers have got to. */ floor: () => Floor; /** What it's learned about whoever's calling. */ voice: Voice | null; /** Where the set will be after everything in the line. */ standing: () => SquareSet; onCalls: (calls: readonly Danced[], /** Those said right on the beat. */ onBeat: readonly Danced[], /** How far ahead each was. */ leads: readonly (Lead | null)[]) => void }): { session: Calling; start: () => void; stop: () => void; /** The microphone wouldn't go for somebody else on the page. */ fail: (why: Trouble) => void; /** Calls taken back out of the line. */ back: (calls: readonly Danced[]) => void; clearLog: () => void } {
+export function useCalling({ offers, turn, length, moment, floor, voice, standing, onCalls, onSyllable }: { /** Something was said, and when each syllable of it landed (ms), a moment after. */ onSyllable?: (at: number) => void; offers: Offers; /** Whose turn it still is, heads' or sides'. */ turn: (at: SquareSet) => Who | null; /** How long a call takes from there (beats). */ length: (from: SquareSet, danced: Danced) => number; /** When it's best to start saying one, and in how many beats. */ moment: (call: SquareCall) => Moment & { readonly words: number }; /** Where the dancers have got to. */ floor: () => Floor; /** What it's learned about whoever's calling. */ voice: Voice | null; /** Where the set will be after everything in the line. */ standing: () => SquareSet; onCalls: (calls: readonly Danced[], /** Those said right on the beat. */ onBeat: readonly Danced[], /** How far ahead each was. */ leads: readonly (Lead | null)[]) => void }): { session: Calling; start: () => void; stop: () => void; /** The microphone wouldn't go for somebody else on the page. */ fail: (why: Trouble) => void; /** Calls taken back out of the line. */ back: (calls: readonly Danced[]) => void; clearLog: () => void } {
   const [session, setSession] = useState(NOT_CALLING);
   const nowRef = useRef<Calling>(NOT_CALLING);
   const send = useEffectEvent((action: CallingAction) => {
@@ -43,6 +43,9 @@ export function useCalling({ offers, turn, length, moment, floor, voice, standin
 
   const begin = useEffectEvent(() => { send({ type: "start" }); });
   const over = useEffectEvent((why?: Trouble) => { send(why === undefined ? { type: "stop" } : { type: "stop", trouble: why }); setOpen(null); });
+  const landed = useEffectEvent((at: number) => { onSyllable?.(at); });
+  const wanted = onSyllable !== undefined;
+  useEffect(() => (open === null || !wanted ? undefined : hearSyllables(open, (at) => { landed(at); })), [open, wanted]);
   useEffect(() => {
     if (open === null) return;
     begin();
