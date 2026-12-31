@@ -14,8 +14,14 @@ const UP = (23.8 * Math.PI) / 180;
 /** An upright phone's picture, width over height: his. */
 const PHONE = 0.76;
 
-/** How far back it stands (m). Three metres more each side, for the people round the edge: that matters most for one square. */
-const backFor = (half: { readonly x: number; readonly z: number }, screen: number) => Math.max((1.965 * (half.x + 3)) / Math.min(1.6, screen), 2.2 * half.z);
+/** How far in front of where a square stands a dancer can go in the middle of a call, and still be seen to their feet (m): the widest of them is a Teacup Chain, or a Track 2. */
+const OUT_FRONT = 1.5;
+/** How far below straight ahead the bottom of the picture is. */
+const DOWN = UP + (FOV * Math.PI) / 360;
+/** How far back it has to stand to see the floor that far toward it (m). */
+const backToSee = (z: number) => (z + LOOK_AT[1] / Math.tan(DOWN)) / (Math.cos(UP) - Math.sin(UP) / Math.tan(DOWN));
+/** How far back it stands (m). Three metres more each side, for the people round the edge: that matters most for one square. A short, wide picture sees less of the floor in front, so there it's that which counts. */
+const backFor = (half: { readonly x: number; readonly z: number }, screen: number) => Math.max((1.965 * (half.x + 3)) / Math.min(1.6, screen), 2.2 * half.z, backToSee(half.z + OUT_FRONT));
 
 /** How far to either side of the middle of the floor an upright phone sees from the stage, `z` toward it (m). */
 export const seenAt = (half: { readonly x: number; readonly z: number }, z: number): number =>

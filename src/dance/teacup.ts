@@ -19,8 +19,8 @@ interface Place { readonly x: number; readonly z: number }
 /** Where one of them is, and which way they face. `at` is when each step starts, and the last ends. */
 export function cupWalk(s: SquareSet, { steps }: Danced, { start, end, at, beats }: { readonly start: readonly Spot[]; readonly end: readonly Spot[]; readonly at: readonly number[]; readonly beats: number }, d: number): (beat: number, open: number) => Spot {
   const lady = d % 2 === 1;
-  /** Where each man turns whoever comes to him: between where he stands and where his partner does. */
-  const middleOf = (man: number): Place => { const [p, q] = [nth(start, man), nth(start, man + 1)]; return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 }; };
+  /** Where each man turns whoever comes to him: between where he stands and where whoever's beside him does, who may not be his partner. */
+  const middleOf = (man: number): Place => { const p = nth(start, man); const q = [1, 3, 5, 7].map((girl) => nth(start, girl)).reduce((best, v) => (Math.hypot(v.x - p.x, v.z - p.z) < Math.hypot(best.x - p.x, best.z - p.z) ? v : best)); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 }; };
   const out = (man: number) => { const c = middleOf(man); return Math.atan2(c.x, c.z); };
   const turns = [1, 3, 5, 7].map((i) => nth(steps, i));
   /** For the lady in a turn: where she comes to it, round the man's place, and how far she goes round it. */
