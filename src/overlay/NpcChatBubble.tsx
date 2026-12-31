@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { wantsToDance } from "../townage-dance/gather";
 import type { ScreenPos } from "../world/useScreenPosition";
 import { loadBubbleOffset, saveBubbleOffset } from "./bubble-offset";
 import { allocBubbleId, registerBubble, unregisterBubble, avoidOverlaps, computeTailStyles } from "./bubble-registry";
@@ -8,6 +9,8 @@ interface NpcChatBubbleProps {
   onSend: (message: string) => void;
   onClose: () => void;
   onPlayGame?: (() => void) | undefined;
+  /** Asking NPC Ryan to teach them to square dance: by the button, or by saying so. */
+  onLearnDance?: (() => void) | undefined;
   continueMode?: boolean;
   /** Pre-fill the text input (e.g. Haiku's suggested reply). */
   defaultText?: string;
@@ -20,6 +23,7 @@ export function NpcChatBubble({
   onSend,
   onClose,
   onPlayGame,
+  onLearnDance,
   continueMode,
   defaultText,
   defaultPlay,
@@ -188,7 +192,8 @@ export function NpcChatBubble({
   }, [playerScreenPos]);
 
   // 0 = text input, 1 = play game
-  const optionCount = onPlayGame ? 2 : 1;
+  const optionCount = 1 + (onPlayGame ? 1 : 0) + (onLearnDance ? 1 : 0);
+  const danceAt = onPlayGame ? 2 : 1;
 
   // Keyboard navigation (only when input is not focused)
   useEffect(() => {
@@ -204,13 +209,14 @@ export function NpcChatBubble({
         });
       } else if (e.key === "Enter") {
         if (selected === 1 && onPlayGame) onPlayGame();
+        else if (selected === danceAt) onLearnDance?.();
       } else if (e.key === "Escape") {
         onClose();
       }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [selected, onClose, onPlayGame, optionCount]);
+  }, [selected, onClose, onPlayGame, onLearnDance, danceAt, optionCount]);
 
   const playGameButton = onPlayGame && (
     <OptionButton
@@ -270,16 +276,17 @@ export function NpcChatBubble({
           setText={setText}
           selected={selected === 0}
           onFocus={() => setSelected(0)}
-          onSend={(msg) => { onSend(msg); setText(""); }}
+          onSend={(msg) => { if (onLearnDance && wantsToDance(msg)) onLearnDance(); else onSend(msg); setText(""); }}
           onClose={onClose}
           onPrevNext={(dir) => {
-            if (onPlayGame && dir === "down") {
+            if (optionCount > 1 && dir === "down") {
               setSelected(1);
               inputRef.current?.blur();
             }
           }}
         />
         {playGameButton}
+        {onLearnDance && <OptionButton label="teach me to square dance" selected={selected === danceAt} onClick={onLearnDance} onFocus={() => setSelected(danceAt)} />}
       </div>
     </>
   );

@@ -8,7 +8,7 @@ import { createRef, useCallback, useEffect, useEffectEvent, useMemo, useRef, use
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
-import { dance, DANCERS, fasr, isAllemande, isGrand, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet as Placements, type Gone } from "square-one";
+import { dance, fasr, isAllemande, isGrand, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet as Placements, type Gone } from "square-one";
 import { Object3D } from "three";
 import { eveningAt } from "./arrival";
 import { FOV, look, LOOK_AT, stageView } from "./floor-camera";
@@ -16,13 +16,14 @@ import { DOOR } from "./floor-plan";
 import { changing, gathered, hurried, joined, newParty, readyFor, squared, whereIs, type Clock, type Party, type Who } from "./party";
 import { hugAt, hugDials, shakeAt, shakeDials } from "./greeting";
 import { chat, fade, fidget, idleDials, STILL, stride, wave, type Idle } from "./idle";
-import { applyBaked, blendPoses, sampleBaked, type BakedTrack, bakedGrow } from "./baked-tracks";
+import { applyBaked, bakedGrow } from "./baked-tracks";
 import type { CharacterBodyShape } from "../services/body-shapes";
 import { Dancer } from "./Dancer";
 import { wear } from "./wear";
 import { applyToRigs } from "./pose-dials";
-import { coupleKey, theQuickFloor } from "./quick-floor";
-import { beatsOf, called, callName, saying, STAR, type Called } from "./called";
+import { theQuickFloor } from "./quick-floor";
+import { beatsOf, called, callName, saying, STAR } from "./called";
+import { armsAt, armsIn, bakeOf, LET_GO, lowered, pairIn, starsOf } from "./dancing";
 import { standingHands } from "./joined";
 import { quartersTo, starOn, waitsFor } from "./star-on";
 import { wayOf } from "./in-star";
@@ -33,7 +34,7 @@ import { DEFAULT_BPM } from "./useDancePerformance";
 import { TEMPO } from "../music/beat-clock";
 import { danceChain, savedChains, storeChains, withDanced, type Chain } from "../chains/saved-chains";
 import { ChainsSheet } from "../chains/ChainsSheet";
-import { bodyOf, restArm, toDials, type Vec } from "./whole-move";
+import type { Vec } from "./whole-move";
 import { finishing, formationName, inWords } from "./fasr-words";
 import { Hints } from "./Hints";
 import { sinceHome } from "./towards";
@@ -115,8 +116,6 @@ function floorNow({ rest, stand, call, beat, line, bpm, in: now = null, apart = 
 }
 /** The sound of a call and the phone's writing of it are about the same one if they put its start this close (beats). */
 const AGREED = 1.25;
-/** Beats to raise the arms out of a hang, or drop them back. */
-const ARMS = 1;
 /** How long everyone takes to stand still for a call (s). */
 const CALM = 0.3;
 /** The watchers' colours, none of them a dancer's. */
@@ -182,68 +181,6 @@ function squaringIdle(night: Night, { gone, speed, home, since, wave: waves }: {
 }
 /** From one to the other. Arms go by way of hanging, so nobody's elbow swings through them. */
 const blend = (a: Idle, b: Idle, u: number): Idle => (u < 0.5 ? fade(a, 1 - 2 * u) : fade(b, 2 * u - 1));
-
-type Pair = readonly [CharacterBodyShape, CharacterBodyShape];
-interface Dance { readonly pair: Pair; readonly key: string; readonly rest: Record<string, number>; readonly sides: readonly [number, number] }
-
-const danceOf = (a: CharacterBodyShape, b: CharacterBodyShape): Dance => {
-  const rest: Record<string, number> = {};
-  [a, b].forEach((shape, d) => {
-    const arm = restArm(bodyOf(shape));
-    for (const [key, v] of Object.entries(toDials({ x: 0, z: 0, yaw: 0, arms: [arm, arm] }, d))) if (!key.includes(".torso.")) rest[key] = v;
-    for (const side of ["left", "right"]) rest[`${String(d)}.forearm-${side}.turn`] = 0;
-    rest[`${String(d)}.offset.x`] = 0;
-    rest[`${String(d)}.offset.z`] = 0;
-  });
-  return { pair: [a, b], key: coupleKey([a, b]), rest, sides: [a.forearm.radialSegments, b.forearm.radialSegments] };
-};
-const known = new WeakMap<SquareSet, Map<string, Dance>>();
-/** Two of a square as a pair, him first. */
-function pairIn(set: SquareSet, beau: number, belle: number): Dance {
-  const mine = known.get(set) ?? new Map<string, Dance>();
-  known.set(set, mine);
-  const name = `${String(beau)} ${String(belle)}`;
-  const [a, b] = [set.shapes[beau], set.shapes[belle]];
-  if (a === undefined || b === undefined) throw new RangeError("SquaresScene: a square without its eight");
-  const dance = mine.get(name) ?? danceOf(a, b);
-  mine.set(name, dance);
-  return dance;
-}
-/** The pairs in this square who need their arms worked out for a call. */
-const starsOf = (set: SquareSet, { steps: [step] }: Danced): Dance[] => (step?.figure === "star-thru" ? step.pairs.map((two) => { const [a, b] = two.map((k) => DANCERS.indexOf(k)).sort((x, y) => (x % 2) - (y % 2)); return pairIn(set, a ?? 0, b ?? 1); }) : []);
-
-const bakeOf = (key: string): BakedTrack | undefined => {
-  const a = theQuickFloor.answer(key);
-  return typeof a === "object" ? a.bake : undefined;
-};
-
-/** The pair's arms, `t` through their call: out of a hang before it, back to one after. */
-function armsAt({ rest, sides }: Dance, bake: BakedTrack | undefined, t: number): Record<string, number> {
-  if (bake === undefined) return rest;
-  const away = (t < 0 ? -t : Math.max(0, t - 1)) * STAR / ARMS;
-  if (away >= 1) return rest;
-  const pose = sampleBaked(bake, t, sides);
-  return away === 0 ? pose : blendPoses(pose, rest, away * away * (3 - 2 * away));
-}
-
-/** What someone's arms do in a call: a hand to each in turn, and a step to the beat, the arms swinging a little when they aren't giving one. */
-function armsIn(plan: Called, dancer: number, beat: number): { idle: Idle; hand: Record<string, number> } {
-  const uses = plan.uses[dancer] ?? [];
-  const free = (side: 0 | 1) => Math.min(1, ...uses.filter((a) => a.side === side).map((a) => Math.max(0, a.from - beat, beat - a.to) / 0.4));
-  const step = stride(0.62 * beat, plan.active[dancer] === true ? 0.6 * Math.max(0, Math.min(1, beat, plan.beats - beat)) : 0);
-  const [l, r] = [fade(step, free(0)).arms[0], fade(step, free(1)).arms[1]];
-  return { idle: { ...step, arms: [l, r] }, hand: Object.assign({}, ...uses.filter((a) => beat > a.from && beat < a.to).map((a) => a.dials(beat, 0))) as Record<string, number> };
-}
-
-/** How long hands take to drop when a wave breaks up to go and chat (s). */
-const LET_GO = 0.35;
-/** Dancer `i`'s joined hands, `u` of the way up from hanging. */
-function lowered(set: SquareSet, i: number, hands: Readonly<Record<string, number>>, u: number): Record<string, number> {
-  if (u >= 1) return hands;
-  const rest = pairIn(set, i, i).rest;
-  const hang = Object.fromEntries(Object.keys(hands).map((k) => [k, rest[k] ?? 0]));
-  return blendPoses(hang, hands, u * u * (3 - 2 * u));
-}
 
 function Square({ set, square, party, nightRef }: { set: SquareSet; square: number; party: Party; nightRef: NightRef }) {
   const rigs = useMemo(() => set.shapes.map(() => createRef<THREE.Group>()), [set]);

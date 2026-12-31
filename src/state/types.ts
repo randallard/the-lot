@@ -31,6 +31,9 @@ export type PhaseOverride =
   | { type: "board-creation" } // player building their board
   | { type: "phone-home" } // phone homescreen in free-play
   | { type: "games-app" } // games menu in phone
+  | { type: "dance-app" } // square dancing: asking people along, and the dance card
+  | { type: "dance-invite" } // NPC Ryan says he'll teach them
+  | { type: "dancing" } // in the room, with NPC Ryan calling
   | { type: "find-app" } // find NPC app
   | { type: "chat-app" } // messaging app
   | { type: "settings-app" } // settings app

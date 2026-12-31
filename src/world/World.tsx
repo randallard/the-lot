@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from "react";
+import { useMemo, useRef, useState, useEffect } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Ground } from "./Ground";
@@ -18,7 +18,9 @@ const FIST_BUMP_CONSTRAINT = ((): ContactConstraint => {
   return c;
 })();
 import { PLAYER_LOOK, RYAN_LOOK } from "../services/body-shapes";
-import { GameNpc } from "./GameNpc";
+import { GameNpc, type GoingTo } from "./GameNpc";
+import { DanceFloor } from "./DanceFloor";
+import { FLOOR, PACE, walkOf, type Folk, type Gather, type Spot } from "../townage-dance/gather";
 import { useTrinketTracker, type TrinketTrackerState } from "./useTrinketTracker";
 import type { RushMode } from "./Player";
 import type { ScreenPos } from "./useScreenPosition";
@@ -39,6 +41,13 @@ const NPC_IDLE_TIME = 2; // seconds player must stand still near NPC
 const MYCO_POS: [number, number, number] = [25, 0, -20];
 const EMBER_POS: [number, number, number] = [-30, 0, 15];
 const SPROUT_POS: [number, number, number] = [15, 0, 25];
+const flat = ([x, , z]: readonly [number, number, number]): Spot => [x, z];
+const HOMES: Readonly<Record<Folk, Spot>> = { myco: flat(MYCO_POS), ember: flat(EMBER_POS), sprout: flat(SPROUT_POS) };
+const FLOOR_POS = new THREE.Vector3(FLOOR.x, 0.75, FLOOR.z);
+/** What the arrow points at when it's the dance floor and not somebody. */
+const AT_FLOOR = "dance-floor";
+/** This near the middle of it, they've got there (m). */
+const ON_FLOOR = 5;
 
 interface WorldProps {
   onPart1Pickup?: () => void;
@@ -87,9 +96,11 @@ interface WorldProps {
   playerWorldPos?: React.RefObject<{ x: number; z: number } | null>;
   bodyShapes?: Record<string, CharacterBodyShape>;
   playerAnimController?: React.RefObject<AnimationController>;
+  /** Whether there's a dance floor yet, who's on their way to it, and what to do when the player gets there with everybody. */
+  danceFloor?: { readonly gather: Gather; /** They were there when the page opened. */ readonly there: boolean; readonly onArrive: (() => void) | null } | null;
 }
 
-export function World({ onPart1Pickup, onPart2Pickup, part1CutsceneDone, inputDir, rushMode, rushTarget, trinketTracker, showNpc, npcRelaxing, onNpcClick, npcWheelHandlers, bumpRequest, bumpAvailability, onNpcWalkAway, onNpcApproach, cameraOffset, cameraLookAtOffset, hidePlayer, npcScreenPos, playerScreenPos, showGameNpcs, onMycoClick, onEmberClick, onSproutClick, mycoScreenPos, emberScreenPos, sproutScreenPos, mycoAsleep, emberAsleep, sproutAsleep, findTargetNpcId, npcTalking, partsCollected, initialPlayerPos, playerWorldPos, bodyShapes, playerAnimController }: WorldProps) {
+export function World({ onPart1Pickup, onPart2Pickup, part1CutsceneDone, inputDir, rushMode, rushTarget, trinketTracker, showNpc, npcRelaxing, onNpcClick, npcWheelHandlers, bumpRequest, bumpAvailability, onNpcWalkAway, onNpcApproach, cameraOffset, cameraLookAtOffset, hidePlayer, npcScreenPos, playerScreenPos, showGameNpcs, onMycoClick, onEmberClick, onSproutClick, mycoScreenPos, emberScreenPos, sproutScreenPos, mycoAsleep, emberAsleep, sproutAsleep, findTargetNpcId, npcTalking, partsCollected, initialPlayerPos, playerWorldPos, bodyShapes, playerAnimController, danceFloor = null }: WorldProps) {
   // While the bump owns the arms, both characters draw the hand shape the move is solved
   // on — otherwise a closed-fist bump is measured at the fist's radius and drawn at the
   // open hand's, and the two fists overlap by the difference.
@@ -211,6 +222,20 @@ export function World({ onPart1Pickup, onPart2Pickup, part1CutsceneDone, inputDi
     }
   });
 
+  // Who's going to the dance, kept the same until somebody else says yes, so nobody sets off twice.
+  const gather = danceFloor?.gather;
+  const there = danceFloor?.there ?? false;
+  const going = useMemo(() => {
+    const of = (who: Folk): GoingTo | null => { const walk = gather === undefined ? null : walkOf(gather, who, HOMES); return walk === null ? null : { ...walk, pace: PACE, there }; };
+    return { myco: of("myco"), ember: of("ember"), sprout: of("sprout") };
+  }, [gather, there]);
+  const lastGoing = useRef(going);
+  const steady = (who: Folk): GoingTo | null => { const [was, now] = [lastGoing.current[who], going[who]]; return was !== null && now !== null && JSON.stringify(was.by) === JSON.stringify(now.by) ? was : now; };
+  const walks = { myco: steady("myco"), ember: steady("ember"), sprout: steady("sprout") };
+  useEffect(() => { lastGoing.current = walks; });
+  const arrived = danceFloor?.onArrive ?? null;
+  useFrame(() => { if (arrived !== null && Math.hypot(playerPos.current.x - FLOOR.x, playerPos.current.z - FLOOR.z) < ON_FLOOR) arrived(); });
+
   // Current tracking target
   const currentTarget = useRef<THREE.Vector3 | null>(null);
 
@@ -258,6 +283,8 @@ export function World({ onPart1Pickup, onPart2Pickup, part1CutsceneDone, inputDi
       currentTarget.current = sproutWorldPos.current;
     } else if (findTargetNpcId === "ryan" && npcWorldPos.current) {
       currentTarget.current = npcWorldPos.current;
+    } else if (findTargetNpcId === AT_FLOOR) {
+      currentTarget.current = FLOOR_POS;
     }
     rushTarget.current = currentTarget.current;
   });
@@ -375,6 +402,8 @@ export function World({ onPart1Pickup, onPart2Pickup, part1CutsceneDone, inputDi
         />
       )}
 
+      {danceFloor !== null && <DanceFloor />}
+
       {/* Game NPCs — visible after tutorial */}
       {showGameNpcs && (
         <>
@@ -386,6 +415,7 @@ export function World({ onPart1Pickup, onPart2Pickup, part1CutsceneDone, inputDi
             screenPos={mycoScreenPos}
             worldPosRef={mycoWorldPos}
             asleep={mycoAsleep}
+            going={walks.myco}
             bodyShape={bodyShapes?.["myco"]}
           />
           <GameNpc
@@ -396,6 +426,7 @@ export function World({ onPart1Pickup, onPart2Pickup, part1CutsceneDone, inputDi
             screenPos={emberScreenPos}
             worldPosRef={emberWorldPos}
             asleep={emberAsleep}
+            going={walks.ember}
             bodyShape={bodyShapes?.["ember"]}
           />
           <GameNpc
@@ -406,6 +437,7 @@ export function World({ onPart1Pickup, onPart2Pickup, part1CutsceneDone, inputDi
             screenPos={sproutScreenPos}
             worldPosRef={sproutWorldPos}
             asleep={sproutAsleep}
+            going={walks.sprout}
             bodyShape={bodyShapes?.["sprout"]}
           />
         </>

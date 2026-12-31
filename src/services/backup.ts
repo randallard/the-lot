@@ -1,8 +1,8 @@
 import { getPlayerName } from "./player-name";
 import { getPlayerId } from "./player-id";
-import { isRecord, isString } from "./json-guards";
+import { isNumber, isRecord, isString } from "./json-guards";
 
-const BACKUP_VERSION = "1.1.0";
+const BACKUP_VERSION = "1.2.0";
 
 // Fixed localStorage keys to include in backup
 const FIXED_KEYS = [
@@ -19,6 +19,9 @@ const FIXED_KEYS = [
   "townage-game-state",
   "townage-chat-prefs",
   "townage-mood-responses",
+  "townage-dance-card",
+  "townage-dance-moves",
+  "townage-square-dance",
 ];
 
 // Dynamic keys matching this prefix (mid-game saves)
@@ -99,6 +102,31 @@ export function downloadBackup(includeChats = false): void {
   a.download = `townage-backup-${date}.json`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/** Into the share sheet where a file can go in one, and to the downloads where it can't. */
+export async function sendBackup(): Promise<"shared" | "saved" | "cancelled"> {
+  const backup = exportBackup();
+  const name = `townage-backup-${new Date(backup.timestamp).toISOString().slice(0, 10)}.json`;
+  const file = new File([JSON.stringify(backup, null, 2)], name, { type: "application/json" });
+  if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name });
+      return "shared";
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return "cancelled";
+    }
+  }
+  downloadBackup();
+  return "saved";
+}
+
+/** What's in a backup, before anything's replaced with it. */
+export function peekBackup(json: string): { readonly timestamp: number; readonly data: Readonly<Record<string, unknown>> } | null {
+  let it: unknown;
+  try { it = JSON.parse(json); } catch { return null; }
+  if (!isRecord(it) || !isString(it.version) || !it.version || !isRecord(it.data) || !isNumber(it.timestamp)) return null;
+  return { timestamp: it.timestamp, data: it.data };
 }
 
 export type RestoreResult =

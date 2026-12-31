@@ -333,8 +333,8 @@ components:
           maxLength: 300
         page:
           type: string
-          enum: [squares, music]
-          description: "The page they're on. `squares` is calling, `music` is making a tune."
+          enum: [squares, music, learn]
+          description: "The page they're on. `squares` is calling, `music` is making a tune, `learn` is dancing it yourself."
         earlier:
           type: array
           description: The last questions and answers of this visit. Only the last two are read.

@@ -101,8 +101,8 @@ it("does what he says it does: California Twirl, Dive Thru, and Wheel and Deal",
 });
 /** The first ones; the rest are in `taught.test.ts`. */
 const NINE = MOVES.slice(0, 9);
-it("has each way to press for once it's set up, and a way home from it", () => {
-  for (const move of NINE) for (const w of move.ways) {
+it.each(NINE.map((move) => [move.name, move] as const))("%s has each way to press for once it's set up, and a way home from it", (_, move) => {
+  for (const w of move.ways) {
     const at = to(SQUARED_SET, ...w.setup);
     const mine = (from: SquareSet): readonly Danced[] => inMove(move, offersFrom(from), isHome(from), isGrand(from));
     expect(mine(at).map((d) => d.call)).toContainEqual(expect.objectContaining(w.call));

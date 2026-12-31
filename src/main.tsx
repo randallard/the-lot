@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { debugConsole } from "./debug-console.ts";
@@ -14,6 +14,7 @@ import { JudgeScene } from "./dance/JudgeScene.tsx";
 import { LiveScene } from "./dance/LiveScene.tsx";
 import { SquaresScene } from "./dance/SquaresScene.tsx";
 import { TimeScene } from "./dance/TimeScene.tsx";
+import { LearnScene } from "./learn/when-asked.ts";
 import { KeyScene } from "./key/KeyFinder.tsx";
 import { BenchScene } from "./music/BenchScene.tsx";
 import { BeatTestScene } from "./music/BeatTestScene.tsx";
@@ -44,6 +45,8 @@ const music = window.location.hash === "#music";
 const findKey = window.location.hash === "#key";
 // `#timing` (12-30): when to start saying a call, with music and no dancers.
 const practice = window.location.hash === "#timing";
+// `#learn` (12-30): dance it yourself, with your thumbs for hands.
+const learn = window.location.hash === "#learn";
 const beatTest = window.location.hash === "#beat-test";
 const voiceTest = window.location.hash === "#voice-test";
 const solveFour = solveFourCast(window.location.hash);
@@ -69,6 +72,8 @@ createRoot(root).render(
       <BenchScene />
     ) : practice ? (
       <TimingScene />
+    ) : learn ? (
+      <Suspense><LearnScene /></Suspense>
     ) : findKey ? (
       <KeyScene />
     ) : beatTest ? (

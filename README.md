@@ -13,14 +13,26 @@ are separate applications townage launches you into and catches you coming back 
 
 The repo is named `the-lot`; the package and the world are called **townage**.
 
-It's also where square-dance callers practice. These pages open by themselves, by the end of the address:
+## The pages
 
 | Page | What it's for |
 |---|---|
-| `#squares` | Call for one to five squares, by button or out loud, over a band. Lessons, hints, classes, and a review of each dance |
-| `#timing` | When to start each call, with music and no dancers |
-| `#music` and `#key` | Make a tune to call over, and find the key you call in |
-| `#review2` | Pose and solve how two dancers hold hands |
+| [townage.app](https://townage.app/) | The town: people to meet, games to play, and NPC Ryan, who'll teach you to dance |
+| [`#squares`](https://townage.app/#squares) | Call for one to five squares, by button or out loud, over a band. Lessons, hints, classes, making your own dancers, and a review of each dance |
+| [`#learn`](https://townage.app/#learn) | 🧪 Dance it yourself: build each move, choose what your thumbs do, then dance it to music |
+| [`#timing`](https://townage.app/#timing) | When to start each call, with music and no dancers |
+| [`#music`](https://townage.app/#music) | Make a tune to call over |
+| [`#key`](https://townage.app/#key) | Find the key you call in |
+
+For working on the dancing itself:
+
+| Page | What it's for |
+|---|---|
+| [`#review2`](https://townage.app/#review2) | Pose and solve how two dancers hold hands |
+| [`#live`](https://townage.app/#live) | Dancers nobody has solved, posed as they arrive |
+| [`#voice-test`](https://townage.app/#voice-test) and [`#beat-test`](https://townage.app/#beat-test) | How fast a spoken call is heard, and whether it's heard over music |
+
+Going from one page to another by changing the end of the address needs a reload.
 
 The dancing itself, who goes where on which beat, comes from [square-one](https://github.com/randallard/square-one).
 

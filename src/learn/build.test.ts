@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest";
+import * as fc from "fast-check";
+import { DANCERS, type Danced, type SquareSet } from "square-one";
+import { samplePair } from "../dance/body-sample";
+import { called } from "../dance/called";
+import { squareOf } from "../dance/square-set";
+import { acrossOf, build, building, choose, drawOwn, goTo, marksIn, pathFor, piecesOf, putAt, saysBuilding, seenFrom, wrapped, type Build, type Finger } from "./build";
+import { CLASS_LIST } from "./class-list";
+import { blockOf, isTap, match, ownOf, pathOf, readDrawn } from "./cue";
+import { ME, type Role } from "./lesson";
+import { A_COUPLE, asMine, backedUp, backupDue, before, howManyBuilt, isBuilt, NONE_YET, NO_BACKUP, putOff, readMine, readSafe, withMove } from "./mine";
+import { doIt, practicing, tick, type Thumb } from "./practice";
+import type { Point } from "./thumbs";
+import { judge, type Want } from "./wants";
+
+const set = squareOf([0, 1, 2, 3].flatMap((n) => samplePair(9000 + n).shapes));
+const spotIn = (role: Role) => (at: SquareSet, danced: Danced) => { const plan = called(set, at, danced); return (beat: number) => plan.spot(DANCERS.indexOf(ME[role]), beat); };
+const FRAME = 1 / 30;
+let ids = 0;
+const finger = (more: Partial<Finger>): Finger => ({ id: ++ids, side: "right", points: [{ x: 0, y: 0, beat: 0 }], up: 1, right: 0, ahead: 0, round: 0, ...more });
+const until = (b: Build, done: (b: Build) => boolean): Build => { for (let n = 0; n < 3000; n++) { if (done(b)) return b; b = build(b, null, true, FRAME); } throw new Error(`stuck in ${b.phase}`); };
+/** Does what the marks on the floor and what he says ask for, and nothing else. */
+function followHim(start: Build): { b: Build; said: readonly string[] } {
+  let b = start;
+  const said: string[] = [];
+  for (let n = 0; n < 60 && b.phase !== "pick" && b.phase !== "built"; n++) {
+    b = until(b, (x) => ["place", "turn", "hand", "pick", "built"].includes(x.phase) && (x.phase === "pick" || x.phase === "built" || x.since > 0.3));
+    said.push(saysBuilding(b));
+    const { to, face } = marksIn(b);
+    const view = acrossOf(b)[0] ?? b.me;
+    if (to !== null) b = build(b, finger(seenFrom({ ...b.me, yaw: view.yaw }, to)), true, FRAME);
+    else if (face !== null) b = build(b, finger({ round: (-wrapped(face.yaw - b.me.yaw) * 180) / Math.PI }), true, FRAME);
+    else if (b.phase === "hand") b = build(b, finger({ side: / left/.test(saysBuilding(b)) ? "left" : "right" }), true, FRAME);
+  }
+  return { b, said };
+}
+
+describe("building a move", () => {
+  it("has the others go by, then they drag themselves there, watch it, and choose", () => {
+    const { b, said } = followHim(building("pass-thru", "boy", spotIn("boy")));
+    expect(said[0]).toBe("Drag yourself onto the gold ring, ahead and to your left.");
+    expect(b.phase).toBe("pick");
+    expect(saysBuilding(b)).toBe("That’s walking ahead. What should your thumb do for it?");
+    const done = choose(b, "path");
+    expect([done.phase, piecesOf(done)[0]?.pick?.kind]).toEqual(["built", "path"]);
+  });
+  it("turns them on the spot for a U Turn Back, with no path to trace", () => {
+    const { b, said } = followHim(building("u-turn-back", "girl", spotIn("girl")));
+    expect(said[0]).toMatch(/^Now turn yourself half round/);
+    expect(b.blocks.map(pathFor)).toEqual([null]);
+  });
+  it("asks for a hand where there's one to give, and says if it's the other", () => {
+    let b = until(building("square-thru", "boy", spotIn("boy")), (x) => x.phase === "place" && x.since > 0.3);
+    for (let n = 0; n < 9 && b.phase !== "hand"; n++) {
+      const { to, face } = marksIn(b);
+      const view = acrossOf(b)[0] ?? b.me;
+      b = build(b, finger(to !== null ? seenFrom({ ...b.me, yaw: view.yaw }, to) : { round: (-wrapped((face ?? b.me).yaw - b.me.yaw) * 180) / Math.PI }), true, FRAME);
+      if (b.phase !== "hand") b = until(b, (x) => x.since > 0.3);
+    }
+    b = until(b, (x) => x.since > 0.3);
+    expect(saysBuilding(b)).toBe("Which hand? It’s your right. Tap it.");
+    b = build(b, finger({ side: "left" }), true, FRAME);
+    expect(saysBuilding(b)).toBe("That’s your left hand. Tap your right.");
+    expect(build(b, finger({ side: "right" }), true, FRAME).k).toBe(1);
+  });
+  it("leaves them where they were dropped, if it isn't there", () => {
+    const b = until(building("pass-thru", "boy", spotIn("boy")), (x) => x.phase === "place" && x.since > 0.3);
+    const short = build(b, finger({ ahead: 0.6 }), true, FRAME);
+    expect([short.phase, saysBuilding(short), seenFrom(b.me, short.me).ahead.toFixed(2)]).toEqual(["place", "Nearly. Right onto the gold ring.", "0.60"]);
+  });
+  it("can be done for every move on the class list, in both parts, by doing only what's asked", () => {
+    for (const { id } of CLASS_LIST) for (const role of ["boy", "girl"] as const) {
+      const { b: done, said } = followHim(building(id, role, spotIn(role)));
+      let b = done;
+      for (const s of said) expect(s, `${id} ${role}`).not.toMatch(/undefined|NaN/);
+      expect(["pick", "built"], `${id} ${role}: ${b.phase}`).toContain(b.phase);
+      for (let n = 0; n < 40 && b.phase === "pick"; n++) { expect(putAt(b)).toBeNull(); b = choose(b, n % 2 === 0 ? "path" : "his"); }
+      expect(b.phase, `${id} ${role}`).toBe("built");
+      expect(piecesOf(b)).toHaveLength(practicing(id, role).steps.length);
+    }
+  }, 240_000);
+  it("takes one they draw, and uses it for each piece that's the same", () => {
+    let { b } = followHim(building("left-square-thru", "boy", spotIn("boy")));
+    const block = blockOf(b.blocks[b.k]?.want ?? { hands: [], act: "wait", way: "left", half: false });
+    b = until(drawOwn(b), (x) => x.phase === "draw");
+    b = build(b, finger({ side: "left", points: [{ x: 0, y: 0, beat: 0 }, { x: 60, y: -60, beat: 1 }, { x: 120, y: 0, beat: 2 }] }), true, FRAME);
+    expect([b.phase, saysBuilding(b), b.drew?.side]).toEqual(["like", "Shall we use that?", "left"]);
+    if (b.drew !== null) b = choose(b, b.drew);
+    for (const p of piecesOf(b).filter((x) => x.block === block)) expect(p.pick?.kind).toBe("own");
+  });
+});
+
+const line = (...to: readonly (readonly [number, number])[]): readonly Point[] => {
+  const all: Point[] = [];
+  to.forEach(([x, y], k) => { const [a, b] = to[k - 1] ?? [x, y]; for (let n = 1; n <= 12; n++) all.push({ x: a + ((x - a) * n) / 12, y: b + ((y - b) * n) / 12, beat: all.length / 20 }); });
+  return all;
+};
+describe("a dancer dropped a long way off", () => {
+  it("goes back, and is told which way it is", () => {
+    const b = until(building("pass-thru", "boy", spotIn("boy")), (x) => x.phase === "place" && x.since > 0.3);
+    const off = build(b, finger({ ahead: -2 }), true, FRAME);
+    expect([off.me, saysBuilding(off)]).toEqual([b.me, "Not that way. The gold ring’s ahead and to your left."]);
+  });
+});
+describe("a thumb's own shapes", () => {
+  const VEE = [[0, 0], [60, 80], [120, 0]] as const;
+  it("knows one again whatever size it is, and not its other ways round", () => {
+    const vee = ownOf("right", line(...VEE));
+    expect(match(vee, line([10, 10], [55, 70], [100, 10])).ok).toBe(true);
+    expect(match(vee, line([0, 0], [100, 130], [200, 0])).ok).toBe(true);
+    expect(match(vee, line([0, 0], [60, -80], [120, 0])).ok).toBe(false);
+    expect(match(vee, line([0, 0], [-60, 80], [-120, 0])).ok).toBe(false);
+    expect(match(vee, line([0, 0], [60, 80])).ok).toBe(false);
+  });
+  it("goes as far along it as the thumb has", () => {
+    const up = pathOf([{ right: 0, ahead: 0 }, { right: 0, ahead: 2 }]);
+    const [some, more, all] = [20, 45, 95].map((y) => match(up, line([0, 0], [0, -y])));
+    expect([some?.ok, all?.ok]).toEqual([false, true]);
+    expect((some?.u ?? 1) < (more?.u ?? 0) && (more?.u ?? 1) < (all?.u ?? 0)).toBe(true);
+  });
+  it("is itself, whatever's drawn", async () => {
+    await fc.assert(fc.property(fc.array(fc.tuple(fc.integer({ min: -150, max: 150 }), fc.integer({ min: -150, max: 150 })), { minLength: 1, maxLength: 6 }), (dots) => {
+      const drawn = ownOf("left", line(...dots));
+      expect(readDrawn(JSON.parse(JSON.stringify(drawn)))).toEqual(drawn);
+      expect(match(drawn, line(...dots)).ok).toBe(true);
+    }));
+  });
+  it("takes a tap for a tap, and not a swipe", () => {
+    const tap = ownOf("left", [{ x: 5, y: 5, beat: 0 }]);
+    expect(isTap(tap)).toBe(true);
+    expect([match(tap, line([0, 0], [4, 4])).ok, match(tap, line([0, 0], [0, -90])).ok]).toEqual([true, false]);
+  });
+  it("is what moves them with no music, and what earns the star with it", () => {
+    const drawn = ownOf("right", line(...VEE));
+    const pieces = [{ block: "ahead", pick: drawn }];
+    let p = practicing("pass-thru", "boy", pieces);
+    expect(p.steps.map((s) => doIt(s.want, s.drawn))).toEqual(["Draw yours with your right thumb"]);
+    for (let n = 0; n < 20; n++) p = tick(p, null, true, FRAME);
+    const swipe: Thumb = { id: 1, side: "right", points: line([0, 0], [0, -100]), up: 1 };
+    const wrong = tick(p, swipe, true, FRAME);
+    expect([wrong.sure, wrong.fix]).toEqual([false, "Draw yours with your right thumb."]);
+    p = tick(p, { id: 2, side: "right", points: line(...VEE), up: 1 }, true, FRAME);
+    expect(p.sure).toBe(true);
+    const want: Want = { hands: [], act: "ahead", way: "right", half: false };
+    expect(judge(want, [{ side: "right", points: line(...VEE), up: 3 }], -1, 0, 4, 4, drawn)).toMatchObject({ begun: expect.any(Number) as number, wrong: null });
+    expect(judge(want, [{ side: "right", points: line(...VEE), up: 3 }], -1, 0, 4, 4, drawn).done).not.toBeNull();
+    expect(judge(want, [swipe], -1, 0, 4, 4, drawn).done).toBeNull();
+    expect(judge(want, [{ side: "left", points: line(...VEE), up: 3 }], -1, 0, 4, 4, drawn)).toMatchObject({ done: null, wrong: "hand" });
+  });
+});
+
+describe("what they've built", () => {
+  const own = ownOf("right", line([0, 0], [50, 50]));
+  const one = withMove(NONE_YET, "boy", "pass-thru", [{ block: "ahead", pick: own }]);
+  it("comes back as it was kept, and bad ones don't", () => {
+    expect(readMine(JSON.parse(JSON.stringify(one)))).toEqual(one);
+    expect(readMine({ boy: { "not-a-call": [], "pass-thru": [{ block: 3 }, { block: "ahead", pick: { kind: "own", points: ["x"] } }] }, girl: 7, changes: "no" })).toEqual({ boy: { "pass-thru": [{ block: "ahead", pick: null }] }, girl: {}, changes: 0 });
+    expect([isBuilt(one, "boy", "pass-thru"), isBuilt(one, "girl", "pass-thru"), howManyBuilt(one)]).toEqual([true, false, 1]);
+    expect([before(one, "ahead"), before(one, "back")]).toEqual([own, null]);
+  });
+  it("isn't used for a piece that's another kind", () => {
+    const [step] = practicing("u-turn-back", "boy").steps;
+    if (step !== undefined) expect(asMine([step], one.boy["pass-thru"])).toEqual([step]);
+  });
+  it("asks for a backup after a couple, when something's changed, and not again till it has", () => {
+    const now = new Date(2026, 11, 31, 12).getTime();
+    const day = 24 * 60 * 60 * 1000;
+    const two = withMove(one, "boy", "u-turn-back", []);
+    expect(A_COUPLE).toBe(2);
+    expect([backupDue(NO_BACKUP, one, now), backupDue(NO_BACKUP, two, now)]).toEqual([false, true]);
+    expect([backupDue(putOff(NO_BACKUP, now), two, now), backupDue(putOff(NO_BACKUP, now), two, now + day)]).toEqual([false, true]);
+    const safe = backedUp(NO_BACKUP, two, now);
+    expect(backupDue(safe, two, now + 30 * day)).toBe(false);
+    const more = withMove(two, "girl", "star-thru", []);
+    expect([backupDue(safe, more, now), backupDue(safe, more, now + day), backupDue({ ...safe, plan: "weekly" }, more, now + day), backupDue({ ...safe, plan: "weekly" }, more, now + 7 * day), backupDue({ ...safe, plan: "never" }, more, now + 70 * day)]).toEqual([false, true, false, true, false]);
+    expect(readSafe(JSON.parse(JSON.stringify(safe)))).toEqual(safe);
+  });
+});
+describe("places on the floor", () => {
+  it("goes there and back", async () => {
+    const n = fc.double({ min: -5, max: 5, noNaN: true });
+    await fc.assert(fc.property(n, n, n, n, n, (x, z, yaw, right, ahead) => {
+      const seen = seenFrom({ x, z, yaw }, goTo({ x, z, yaw }, yaw, right, ahead));
+      expect(seen.right).toBeCloseTo(right, 6);
+      expect(seen.ahead).toBeCloseTo(ahead, 6);
+    }));
+  });
+});

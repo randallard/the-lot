@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback } from "react";
+import React, { Suspense, useRef, useState, useEffect, useCallback } from "react";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { World } from "./world/World";
@@ -70,6 +70,11 @@ import type { BumpRequest } from "./dance/FistBumpDriver";
 import type { TrinketTrackerState } from "./world/useTrinketTracker";
 import type { RushMode } from "./world/Player";
 import type { ScreenPos } from "./world/useScreenPosition";
+import { loadCard, saveCard, type Card } from "./townage-dance/card";
+import { LearnScene } from "./learn/when-asked";
+import { DanceApp } from "./townage-dance/DanceApp";
+import { allHere, INVITE, invited, loadGather, saveGather, wentHome, type Gather } from "./townage-dance/gather";
+
 
 export default function App() {
   const game = useGameState();
@@ -85,6 +90,14 @@ export default function App() {
   const [selectedNpcId, setSelectedNpcId] = useState("myco");
   const [npcDialogue, setNpcDialogue] = useState<string | null>(null);
   const [findTargetNpcId, setFindTargetNpcId] = useState<string | null>(null);
+
+  // Square dancing: who's coming, and what they'd like to learn
+  const [gather, setGather] = useState(loadGather);
+  /** Whoever was coming when the page opened has got there. */
+  const [cameEarlier, setCameEarlier] = useState(gather.coming.length > 0);
+  const [danceCard, setDanceCard] = useState(loadCard);
+  const keepGather = useCallback((g: Gather) => { setCameEarlier(false); setGather(g); saveGather(g); }, []);
+  const keepCard = (c: Card) => { setDanceCard(c); saveCard(c); };
 
   // Chat interaction state
   const [chatNpcId, setChatNpcId] = useState<string | null>(null);
@@ -760,7 +773,7 @@ export default function App() {
 
     // Post-tutorial: pocket button opens/closes phone homescreen
     if (game.state.tutorialComplete) {
-      if (phase.type === "phone-home" || phase.type === "find-app" || phase.type === "chat-app" || phase.type === "settings-app" || phase.type === "rank-detail" || phase.type === "town-report") {
+      if (phase.type === "phone-home" || phase.type === "find-app" || phase.type === "chat-app" || phase.type === "settings-app" || phase.type === "rank-detail" || phase.type === "town-report" || phase.type === "dance-app") {
         clearOverride();
       } else if (!game.state.phaseOverride) {
         setPhaseOverride({ type: "phone-home" });
@@ -779,6 +792,22 @@ export default function App() {
       phase.type === "npc-commentary";
     if (!blocked) setPocketOpen((prev) => !prev);
   }, [phase.type, game.state.npcSpoken, game.state.tutorialComplete, game.state.phaseOverride, clearOverride, setPhaseOverride, completeIntro, showNpcIntro, showPhoneHint]);
+
+  /** They've said they'd like to learn, on the way in or since. */
+  const askToDance = () => {
+    setShowNpcIntro(false);
+    setMoodCheckNpcId(null);
+    setChatNpcId(null);
+    setChatResponse(null);
+    setChatRespondingNpcId(null);
+    setChatContinue(false);
+    if (!game.state.tutorialComplete) completeIntro();
+    keepGather(invited(gather));
+    setPhaseOverride({ type: "dance-invite" });
+  };
+  const readyToDance = allHere(gather);
+  const startDancing = useCallback(() => { setFindTargetNpcId(null); setPhaseOverride({ type: "dancing" }); }, [setPhaseOverride]);
+  const stopDancing = () => { keepGather(wentHome(gather)); setDanceCard(loadCard()); clearOverride(); };
 
   const handleRush = useCallback(() => {
     rushMode.current = 1;
@@ -912,7 +941,7 @@ export default function App() {
   const showArrow =
     phase.type === "exploring" ||
     phase.type === "between-parts" ||
-    (findTargetNpcId !== null && phase.type === "free-play");
+    ((findTargetNpcId !== null || readyToDance) && phase.type === "free-play");
   const needsPocketHint = game.state.npcSpoken && !game.state.tutorialComplete && !game.state.phaseOverride;
 
   // Disable WASD movement while any modal/overlay is open
@@ -939,6 +968,7 @@ export default function App() {
       <StartupNotification onOpenSettings={() => setPhaseOverride({ type: "settings-app" })} />
       <Canvas
         shadows={{ type: THREE.BasicShadowMap }}
+        frameloop={phase.type === "dancing" ? "never" : "always"}
         camera={{ position: [0, 8, 12], fov: 50 }}
         // The hold that opens the interaction wheel (ADR-0015) happens *here*, on the
         // canvas, not on the wheel — which does not exist until the hold completes. So
@@ -988,7 +1018,8 @@ export default function App() {
           mycoAsleep={mycoAsleep}
           emberAsleep={emberAsleep}
           sproutAsleep={sproutAsleep}
-          findTargetNpcId={findTargetNpcId}
+          findTargetNpcId={findTargetNpcId ?? (readyToDance && phase.type === "free-play" ? "dance-floor" : null)}
+          danceFloor={gather.asked ? { gather, there: cameEarlier, onArrive: readyToDance && phase.type === "free-play" && findTargetNpcId === null ? startDancing : null } : null}
           npcTalking={hasModal}
           partsCollected={game.state.partsCollected}
           initialPlayerPos={savedPlayerPos}
@@ -1075,11 +1106,12 @@ export default function App() {
             setSelectedNpcId("ryan");
             setPhaseOverride({ type: "game-invite", npcId: "ryan" });
           }}
+          onLearnDance={askToDance}
         />
       )}
       {showPhoneHint && (
         <SpeechBubble
-          text="well hey - I'm in your phone if you ever want to chat or play a game"
+          text="well hey - I'm in your phone if you ever want to chat, play a game, or learn to square dance"
           onDismiss={() => {
             setShowPhoneHint(false);
             setShowNpcIntro(false);
@@ -1121,6 +1153,7 @@ export default function App() {
             setSelectedNpcId(npcId);
             setPhaseOverride({ type: "game-invite", npcId });
           }}
+          onLearnDance={moodCheckNpcId === "ryan" ? askToDance : undefined}
         />
       )}
 
@@ -1271,6 +1304,9 @@ export default function App() {
           onGamesClick={() => {
             setPhaseOverride({ type: "games-app" });
           }}
+          onDanceClick={() => {
+            setPhaseOverride({ type: "dance-app" });
+          }}
           onClose={() => clearOverride()}
           chatUnreadCount={unreadCount}
         />
@@ -1281,6 +1317,29 @@ export default function App() {
         <PhoneOverlay mode="app" onClose={() => clearOverride()}>
           <GamesApp onBack={() => setPhaseOverride({ type: "phone-home" })} />
         </PhoneOverlay>
+      )}
+
+      {/* Square dance: who's coming, and the dance card */}
+      {phase.type === "dance-app" && (
+        <PhoneOverlay mode="app" onClose={() => clearOverride()}>
+          <DanceApp
+            gather={gather}
+            card={danceCard}
+            onGather={keepGather}
+            onCard={keepCard}
+            onFindRyan={() => handleFind("ryan")}
+            onGo={() => { setFindTargetNpcId(null); clearOverride(); }}
+            onBack={() => setPhaseOverride({ type: "phone-home" })}
+          />
+        </PhoneOverlay>
+      )}
+      {phase.type === "dance-invite" && (
+        <SpeechBubble text={INVITE} onDismiss={() => setPhaseOverride({ type: "dance-app" })} speakerScreenPos={npcScreenPos} />
+      )}
+      {phase.type === "dancing" && (
+        <Suspense fallback={<div role="status" style={{ position: "fixed", inset: 0, zIndex: 30, display: "grid", placeItems: "center", background: "#fff", color: "#333" }}>Tuning up…</div>}>
+          <LearnScene onLeave={stopDancing} />
+        </Suspense>
       )}
 
       {/* Find app */}
@@ -1351,6 +1410,7 @@ export default function App() {
             setSelectedNpcId(npcId);
             setPhaseOverride({ type: "game-invite", npcId });
           }}
+          onLearnDance={chatNpcId === "ryan" && !askingPlayerName ? askToDance : undefined}
           continueMode={chatContinue}
         />
       )}
