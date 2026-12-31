@@ -9,6 +9,7 @@
  * the cast and inherit the editors rather than reimplementing a character.
  */
 
+import { DoubleSide } from "three";
 import type * as THREE from "three";
 import {
   type CharacterBodyShape,
@@ -17,6 +18,7 @@ import {
   deg2rad,
   handRotations,
 } from "../services/body-shapes";
+import { eyesOf } from "./dancer-eyes";
 
 /**
  * Floor on the chest facing marker, in world units. A debug annotation has to stay
@@ -24,6 +26,9 @@ import {
  * with the torso. For scale: the debug scene's joint markers are 0.035–0.045.
  */
 const MIN_FACING_MARKER_RADIUS = 0.07;
+/** A body or a head with this many sides or fewer is cut, not round. */
+const CUT = 5;
+const CUT_HEAD = 7;
 
 /** The rig a driver writes transforms onto. */
 export type DancerRig = React.RefObject<THREE.Group | null>;
@@ -72,6 +77,12 @@ interface DancerProps {
    * head turn. The driver writes them; nothing here reads the emote layer directly.
    */
   expression?: DancerExpressionRigs;
+  /** With eyes, in place of the dot for the way their head faces, and their head the way round it was made. */
+  eyes?: boolean;
+  /** Somebody made on this device: their body reaches the floor however short they are, and a cut one has flat sides. */
+  own?: boolean;
+  /** Without the dot for the way their body faces, for a picture of them. */
+  plain?: boolean;
 }
 
 /**
@@ -109,11 +120,14 @@ export interface DancerExpressionRigs {
   };
 }
 
-export function Dancer({ shape, rig, color, arms, expression }: DancerProps) {
+export function Dancer({ shape, rig, color, arms, expression, eyes = false, own = false, plain = false }: DancerProps) {
   const { head, body, forearm, hand } = shape;
   const pos = computePositions(shape, NPC_BODY_CENTER_Y);
   const rot = handRotations(hand.open);
   const COLOR = color ?? shape.bodyColor;
+  const top = NPC_BODY_CENTER_Y + body.height / 2 + body.radius;
+  const cut = own && body.radialSegments <= CUT;
+  const [tx, ty, tz] = eyes ? head.rotation : [0, 0, 0];
 
   // Mesh heights relative to the **elbow**, which is where the forearm group now sits.
   // The shoulder group holds the elbow at `elbowY − shoulderY` and the meshes hang off
@@ -142,12 +156,12 @@ export function Dancer({ shape, rig, color, arms, expression }: DancerProps) {
       <mesh
         name="torso"
         ref={expression?.body ?? null}
-        position={[0, NPC_BODY_CENTER_Y, 0]}
+        position={[0, own ? top / 2 : NPC_BODY_CENTER_Y, 0]}
         rotation={[deg2rad(body.leanX), 0, deg2rad(body.leanZ)]}
         castShadow
       >
-        <capsuleGeometry args={[body.radius, body.height, body.capSegments, body.radialSegments]} />
-        <meshStandardMaterial color={COLOR} />
+        <capsuleGeometry args={[body.radius, own ? top - 2 * body.radius : body.height, body.capSegments, body.radialSegments]} />
+        <meshStandardMaterial key={String(cut)} color={COLOR} flatShading={cut} />
       </mesh>
 
       {/* Chest facing marker — the *body's* heading, which stopped being the same
@@ -163,28 +177,32 @@ export function Dancer({ shape, rig, color, arms, expression }: DancerProps) {
           exactly the thin bodies it was needed on. Seated at chest height on the
           cylindrical section, and always left standing proud of the widest point of
           the torso, so no body shape can swallow it. */}
-      <mesh position={[0, NPC_BODY_CENTER_Y + body.height * 0.25, body.radius + facingMarkerRadius * 0.35]}>
-        <sphereGeometry args={[facingMarkerRadius, 10, 10]} />
-        <meshStandardMaterial color="#1a1a1a" />
-      </mesh>
+      {!plain && (
+        <mesh position={[0, NPC_BODY_CENTER_Y + body.height * 0.25, body.radius + facingMarkerRadius * 0.35]}>
+          <sphereGeometry args={[facingMarkerRadius, 10, 10]} />
+          <meshStandardMaterial color="#1a1a1a" />
+        </mesh>
+      )}
 
       {/* Head group, pivoting on the head center so a head turn sweeps the marker
           around the sphere instead of spinning a featureless ball. Anchored here
           rather than on each mesh so it stays right on caricature heads with
           offsets. */}
       <group ref={expression?.head ?? null} position={[head.offsetX, pos.headY + head.offsetY, head.offsetZ]}>
-        <mesh name="head" castShadow>
+        <mesh name="head" rotation={[deg2rad(tx), deg2rad(ty), deg2rad(tz)]} castShadow>
           <sphereGeometry args={[head.radius, head.widthSegments, head.heightSegments]} />
-          <meshStandardMaterial color={COLOR} />
+          <meshStandardMaterial key={String(own && head.widthSegments <= CUT_HEAD)} color={COLOR} flatShading={own && head.widthSegments <= CUT_HEAD} />
         </mesh>
 
         {/* Facing marker on local +z — the axis townage characters face: rotation.y
             is atan2(dir.x, dir.z) everywhere, which points local +z along the
             heading, and the cast's eyes sit at +eyeZOnSphere. */}
-        <mesh position={[0, 0, head.radius * 0.95]}>
-          <sphereGeometry args={[head.radius * 0.28, 8, 8]} />
-          <meshStandardMaterial color="#1a1a1a" />
-        </mesh>
+        {eyes ? <mesh geometry={eyesOf(shape)}><meshStandardMaterial vertexColors side={DoubleSide} /></mesh> : (
+          <mesh position={[0, 0, head.radius * 0.95]}>
+            <sphereGeometry args={[head.radius * 0.28, 8, 8]} />
+            <meshStandardMaterial color="#1a1a1a" />
+          </mesh>
+        )}
       </group>
 
       {/* Anatomical RIGHT arm (at −x; facing is +z). Styling uses rot.left — the

@@ -1,0 +1,53 @@
+/* Making dancers: the squares page's own ink, quiet and rail, with the hall's wall and floor behind whoever's on it. */
+.dancers { color-scheme: light dark; --ink: light-dark(#1c2530, #e6eaef); --quiet: light-dark(#56616d, #a3adb8); --rail: light-dark(#e4e8ed, #2c343e); --page: light-dark(#fff, #161b21); --wall: light-dark(#e8e8e4, #2a3038); --floor: light-dark(#cfcec6, #59626e); --edge: light-dark(#b9b7ad, #3b434d); position: fixed; z-index: 4; inset: 0; background: var(--page); color: var(--ink); font: 16px/1.35 system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+.dancers > div { display: flex; flex-direction: column; box-sizing: border-box; max-width: 480px; height: 100%; margin: 0 auto; }
+.dancers header { display: flex; flex: none; justify-content: space-between; align-items: center; padding: max(10px, env(safe-area-inset-top)) 12px 10px; }
+.dancers h2 { margin: 0; font-size: 22px; line-height: 44px; font-weight: 700; }
+.dancers button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--rail); color: var(--ink); font: inherit; touch-action: manipulation; }
+.dancers :is(button, input):focus-visible, .dancers-mix:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.dancers :is(button[aria-pressed="true"], .is-go) { background: var(--ink); color: var(--page); font-weight: 600; }
+.dancers button:disabled { background: var(--rail); color: var(--quiet); }
+.dancers-rows { position: absolute !important; inset: 0; pointer-events: none; }
+/* Along the wall: each row has its own stretch of floor. */
+.dancers-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.dancers-line { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 196px; background: repeating-linear-gradient(var(--wall) 0 134px, var(--edge) 134px 136px, var(--floor) 136px 196px); }
+.dancers .dancers-line button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 158px 0 8px; border-radius: 0; background: none; color: light-dark(#1c2530, #fff); font-size: 14px; outline-offset: -4px; }
+.dancers-checker { flex: none; width: 18px; height: 18px; }
+.dancers-nobody { margin: 0; padding: 56px 24px; background: linear-gradient(var(--wall) 82%, var(--edge) 82% 83%, var(--floor) 83%); }
+.dancers-note { margin: 8px 0 0; color: var(--quiet); font-size: 15px; }
+.dancers-list .dancers-note { margin: 10px 12px; }
+.dancers footer { flex: none; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); }
+.dancers footer .is-go { width: 100%; min-height: 50px; }
+.dancers footer p { margin: 0 0 6px; }
+.dancers .is-plain { background: none; padding: 0 6px; text-decoration: underline; text-underline-offset: 3px; }
+.dancers-stage { position: relative; flex: 1 1 0; min-height: 0; touch-action: pan-y; cursor: grab; background: linear-gradient(var(--wall) 66%, var(--edge) 66% 66.6%, var(--floor) 66.6%); }
+.dancers-stage > div:first-child { position: absolute !important; inset: 0; }
+.dancers-stage p { position: absolute; top: 8px; left: 12px; margin: 0; color: var(--quiet); font-size: 14px; }
+.dancers-acts { position: absolute; left: 12px; right: 12px; bottom: 8px; display: flex; gap: 8px; }
+.dancers .dancers-acts button { background: var(--page); }
+.dancers-acts .is-undo { margin-left: auto; }
+.dancers-part { display: grid; flex: none; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 12px 4px; }
+.dancers .dancers-part button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 2px; font-size: 14px; }
+.dancers-part [aria-pressed="true"] .dancers-checker { outline: 2px solid var(--page); border-radius: 3px; }
+.dancers-tabs { display: grid; flex: none; grid-template-columns: repeat(5, 1fr); padding: 0 12px; border-bottom: 1px solid var(--rail); }
+.dancers .dancers-tabs button { padding: 0; border-radius: 0; background: none; color: var(--quiet); font-size: 15px; outline-offset: -3px; }
+.dancers .dancers-tabs [aria-selected="true"] { color: var(--ink); font-weight: 650; box-shadow: inset 0 -3px var(--ink); }
+.dancers-panel { box-sizing: border-box; flex: none; height: calc(236px + env(safe-area-inset-bottom)); padding: 6px 12px max(6px, env(safe-area-inset-bottom)); overflow-y: auto; }
+.dancers-looks { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 112px; height: 224px; }
+.dancers .dancers-looks button { background: none; outline-offset: -3px; }
+.dancers .dancers-looks button:active { background: var(--rail); }
+.dancers-slide { display: grid; grid-template-columns: 78px auto 1fr auto; align-items: center; column-gap: 8px; min-height: 64px; }
+.dancers-slide b { font-weight: 600; }
+.dancers-slide input { grid-column: 2 / 5; width: 100%; height: 40px; margin: 0; accent-color: var(--ink); touch-action: pan-y; }
+.dancers-slide span { grid-row: 2; grid-column: 2; margin-top: -8px; color: var(--quiet); font-size: 13px; }
+.dancers-slide span:last-child { grid-column: 4; }
+.dancers fieldset { min-width: 0; margin: 0; padding: 4px 0; border: 0; }
+.dancers legend { padding: 0 0 4px; font-weight: 600; }
+.dancers-choose div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.dancers .dancers-choose button { padding: 0; font-size: 15px; }
+.dancers-colors div { display: grid; grid-template-columns: repeat(7, 44px); justify-content: space-between; gap: 8px 0; }
+.dancers .dancers-colors button, .dancers-mix { box-sizing: border-box; width: 44px; height: 44px; min-height: 0; padding: 0; border: 1px solid light-dark(#0000, #fff5); border-radius: 50%; }
+.dancers .dancers-colors [aria-pressed="true"], .dancers-mix[data-on="true"] { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--ink); scale: 0.82; }
+.dancers-mix { position: relative; display: grid; place-items: center; background: var(--rail); font-size: 13px; }
+.dancers-mix input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+@media (max-width: 345px) { .dancers-colors div { grid-template-columns: repeat(6, 44px); } }
