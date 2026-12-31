@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>The Lot</title>
-    <!-- #squares is used by callers on phones: the phone's own font, and no debug console over its buttons. -->
-    <script>if (location.hash === "#squares") document.documentElement.classList.add("squares-page");</script>
+    <!-- #squares and #timing are used by callers on phones: the phone's own font, and no debug console over its buttons. -->
+    <script>if (["#squares", "#timing"].includes(location.hash)) document.documentElement.classList.add("squares-page");</script>
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html:not(.squares-page) * { font-family: 'CaskaydiaMono Nerd Font', 'Courier New', Courier, monospace !important; }
@@ -17,9 +17,9 @@
   <body>
     <div id="root"></div>
     <script>
-      // The debug console, but not where its gear would cover a button people need (#squares, #music).
+      // The debug console, but not where its gear would cover a button people need (#squares, #music, #timing).
       // Written in place so that it is there before main.tsx runs, as a plain script tag would be.
-      if (!["#squares", "#music"].includes(location.hash)) document.write('<script src="https://cdn.jsdelivr.net/npm/eruda"><\/script><script>eruda.init();<\/script>');
+      if (!["#squares", "#music", "#timing"].includes(location.hash)) document.write('<script src="https://cdn.jsdelivr.net/npm/eruda"><\/script><script>eruda.init();<\/script>');
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
