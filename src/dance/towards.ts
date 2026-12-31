@@ -3,7 +3,7 @@
  * set first, to work the call out from, and only when it's tapped a few calls or quick chains to it, by how they'd flow and vary after
  * what's been called since home.
  */
-import { callsNow, DANCERS, fasr, isAllemande, isGrand, isHome, legalNow, OLDER, PLUS, towardsGrand, type Beyond, type Danced, type SquareSet as Placements } from "square-one";
+import { callsNow, DANCERS, fasr, isAllemande, isGrand, isHome, legalNow, OLDER, PLUS, towardsGrand, type Beyond, type Danced, type SquareSet as Placements, goingOn } from "square-one";
 import { relations, type Relation } from "../chains/relation";
 import { callName } from "./called";
 import { formationName, inWords } from "./fasr-words";
@@ -76,13 +76,29 @@ function nowFrom(from: Placements, key: string, last: Danced | undefined, level:
   known.set(name, now);
   return now;
 }
+/** What CALLERLAB's definition of & Spread has it after. It can go after nearly anything, but these are what it's for. */
+const SPREADS_AFTER: ReadonlySet<string> = new Set(["ferris-wheel", "follow-your-neighbor", "grand-swing-thru", "spin-the-top", "acey-deucey", "fan-the-top", "bend-the-line"]);
+/** & Roll and & Spread after a call, kept with it: the same one comes up on many ways. Never after one they've already finished, as they'd have stopped. */
+const added = new WeakMap<Danced, readonly Danced[]>();
+/** Which places are taken, whoever's in them and whichever way round the set is. */
+const footprint = (set: Placements): string => { const of = (a: "x" | "y", b: "x" | "y") => DANCERS.map((k) => `${String(Math.abs(set[k][a]))}${String(Math.abs(set[k][b]))}`).sort().join(); const [m, n] = [of("x", "y"), of("y", "x")]; return m < n ? m : n; };
+function addedTo(from: Placements, last: Danced | undefined): readonly Danced[] {
+  if (last === undefined) return [];
+  const mine = added.get(last) ?? goingOn(from, last).filter(({ call }) => call.call !== "and-spread" || SPREADS_AFTER.has(last.call.call));
+  added.set(last, mine);
+  return mine;
+}
 /** Every way there in up to {@link QUICK} calls that never comes back to where it's been, or calls the same thing twice. `now` is what there is to call first. */
-function every(at: Placements, { facts }: Target, may: (d: Danced) => boolean, now: readonly Danced[], level: Beyond): readonly (readonly Danced[])[] {
+function every(at: Placements, target: Target, may: (d: Danced) => boolean, now: readonly Danced[], level: Beyond): readonly (readonly Danced[])[] {
+  const { facts } = target;
   const there = facts.join();
   const formation = facts[0];
   const out: (readonly Danced[])[] = [];
+  // & Roll and & Spread go on from a call, so only the way there can say whether they fit.
+  // Neither moves anybody to a place nobody was in, so as the last call they're only worth trying from the places the target has.
+  const [adds, places] = [level === "plus", footprint(target.set)];
   const go = (from: Placements, by: readonly Danced[], seen: readonly string[]) => {
-    for (const d of by.length === 0 ? now : nowFrom(from, seen.at(-1) ?? "", by.at(-1), level)) {
+    for (const d of by.length === 0 ? now : [...nowFrom(from, seen.at(-1) ?? "", by.at(-1), level), ...(adds && (by.length < QUICK - 1 || footprint(from) === places) ? addedTo(from, by.at(-1)) : [])]) {
       if (!may(d) || (FINISHES.has(d.call.call) && d.call.who === "all") || by.some((b) => b.call.call === d.call.call)) continue;
       const key = keyOf(d.after);
       if (seen.includes(key)) continue;

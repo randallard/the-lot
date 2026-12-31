@@ -50,21 +50,19 @@ const who = (at: SquareSet, whom: string): boolean => fasr(at)?.relationship.eve
 const is = (at: SquareSet, formation: string): boolean => fasr(at)?.formation === formation;
 
 describe("what he says of every move past the first nine", () => {
-  it("is so, and what he says comes next can be called", () => {
+  it.each(each)("is so of %s, and what he says comes next can be called", (name, _, w) => {
     const wrong: string[] = [];
-    for (const [name, , w] of each) {
-      const at = to(SQUARED_SET, ...w.setup, w.call);
-      const now = fasr(at);
-      for (const [words, so] of MEANS) if (words.test(w.after) && !so(at)) wrong.push(`${name}: “${words.exec(w.after)?.[0] ?? ""}” in “${w.after}”, and it's ${now?.formation ?? "?"} ${now?.arrangement ?? ""} boys ${String(now?.sequence.boys)} girls ${String(now?.sequence.girls)} ${now?.relationship.map((r) => r.is).join() ?? ""}`);
-      let there = at;
-      for (const c of w.next ?? []) {
-        const d = offers(there).find((o) => isLike(o.call, c));
-        if (d === undefined) { wrong.push(`${name}: ${saying(c)} isn't there to call`); break; }
-        there = d.after;
-      }
-      if (/Allemande( Left)?[.!,]|the Allemande/.test(w.after) && !/^(No|You could)|from here|Slip|for a new|Allemande now/.test(w.after) && !isAllemande(there) && !(w.next?.at(-1)?.call === "allemande-left")) wrong.push(`${name}: “${w.after}” doesn't get to an Allemande Left`);
-      if (w.next?.at(-1)?.call === "allemande-left" && !isAllemande(to(at, ...w.next.slice(0, -1)))) wrong.push(`${name}: that Allemande's wrong`);
+    const at = to(SQUARED_SET, ...w.setup, w.call);
+    const now = fasr(at);
+    for (const [words, so] of MEANS) if (words.test(w.after) && !so(at)) wrong.push(`${name}: “${words.exec(w.after)?.[0] ?? ""}” in “${w.after}”, and it's ${now?.formation ?? "?"} ${now?.arrangement ?? ""} boys ${String(now?.sequence.boys)} girls ${String(now?.sequence.girls)} ${now?.relationship.map((r) => r.is).join() ?? ""}`);
+    let there = at;
+    for (const c of w.next ?? []) {
+      const d = offers(there).find((o) => isLike(o.call, c));
+      if (d === undefined) { wrong.push(`${name}: ${saying(c)} isn't there to call`); break; }
+      there = d.after;
     }
+    if (/Allemande( Left)?[.!,]|the Allemande/.test(w.after) && !/^(No|You could)|from here|Slip|for a new|Allemande now/.test(w.after) && !isAllemande(there) && !(w.next?.at(-1)?.call === "allemande-left")) wrong.push(`${name}: “${w.after}” doesn't get to an Allemande Left`);
+    if (w.next?.at(-1)?.call === "allemande-left" && !isAllemande(to(at, ...w.next.slice(0, -1)))) wrong.push(`${name}: that Allemande's wrong`);
     expect(wrong).toEqual([]);
   });
   it("names every call he says is next, in the order it comes", () => {

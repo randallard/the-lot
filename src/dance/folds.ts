@@ -31,6 +31,12 @@ export interface Folding {
   readonly near: number;
   readonly room: number;
   readonly arm: number;
+  /** What it takes the biggest two in the square to go by each other: two who pass both go by it, so that a small one doesn't cut in on a big one. */
+  readonly lane: number;
+  /** Whether everybody in their line faces the same way. */
+  readonly alike: boolean;
+  /** Whether everybody in their line is changing places at once. */
+  readonly busy: boolean;
   /** Where whoever they go round, or to, is as it starts: they turn that way. */
   readonly other: Place | null;
   /** Whether they face into the middle of the set, where the other line's are coming too. */
@@ -79,7 +85,17 @@ export function foldWalk(figure: Folds, g: Folding): (u: number) => Middle {
       return g.meets ? over(from, to, toward, (toward < 0 ? 2.4 : 1.1) * room, 0.7) : hook(from, to, toward, 1.1 * room);
     case "trade-over":
       // Both of them, over whoever's between. Facing the same way they meet, so whoever's going to their right is further out for right shoulders.
-      return g.meets ? over(from, to, toward, (toward < 0 ? 2.29 : 1.06) * room, 1.27) : over(from, to, toward, 1.05 * room, 1);
+      if (!g.meets) return over(from, to, toward, 1.05 * room, 1);
+      if (g.inward && !g.busy) {
+        // Into the middle, where two of the other line are crossing too.
+        const middle = Math.abs(from.x * cos - from.z * sin) < 1.6 * near;
+        // With everybody facing in, whoever's going to their right from the middle of the line, and whoever they're changing with, set off a little after the lines have moved apart.
+        if (g.alike && middle === toward < 0) { const walk = over(from, to, toward, (toward < 0 ? 1.787 : 0.956) * g.lane, toward < 0 ? 0.999 : 0.972); return (u) => walk(u ** (toward < 0 ? 1.775 : 1.346)); }
+        // Out of a wave it's the other two, and they go promptly, to be home before the lines close up again.
+        if (!g.alike && middle !== toward < 0) { const walk = over(from, to, toward, (toward < 0 ? 1.773 : 0.964) * g.lane, toward < 0 ? 0.774 : 1.437); return (u) => walk(u ** (toward < 0 ? 0.7 : 0.8)); }
+        return over(from, to, toward, (toward < 0 ? 2.24 : 1.1) * g.lane, 1.17);
+      }
+      return over(from, to, toward, (toward < 0 ? 2.29 : 1.06) * room, 1.27);
     case "cross-fold":
       // Whoever's going to their right is the further out, so they go by with right shoulders.
       return g.first ? hook(from, to, toward, (g.inward ? 0.41 : 1.03) * room + (g.meets ? (toward < 0 ? 0.8 : -0.1) * room : 0), 0.61) : slide;
