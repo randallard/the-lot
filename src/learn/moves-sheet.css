@@ -1,0 +1,16 @@
+/* The teaching sheet's list, but a move opens, so its box and its name are two things to tap. */
+.r2p.squares.moves-sheet { position: fixed; z-index: 3; inset: 0; max-height: none; padding: 0; font-family: system-ui, sans-serif; }
+.moves-sheet header { justify-content: space-between; }
+.moves-sheet input[type="search"] { box-sizing: border-box; width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--quiet); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 17px; user-select: text; -webkit-user-select: text; }
+.moves-sheet .call-levels + p { color: var(--quiet); font-size: 15px; }
+.r2p.squares.moves-sheet .call-levels button { font-size: 16px; }
+.moves-sheet .call-levels span { margin-left: 4px; font-size: 14px; }
+.moves-sheet .lessons-part span { color: var(--quiet); font-size: 15px; font-variant-numeric: tabular-nums; }
+.r2p.squares.moves-sheet li { display: grid; grid-template-columns: 44px 1fr; align-items: stretch; }
+.moves-sheet li label { display: flex; align-items: center; justify-content: flex-start; padding: 0; }
+.r2p.squares.moves-sheet li button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 2px 4px 0; border-radius: 0; background: none; color: var(--ink); text-align: left; scroll-margin-block: 60px 8px; }
+.moves-sheet li button span { flex: 1; min-width: 0; }
+.moves-sheet li svg { flex: none; fill: var(--quiet); }
+.r2p.squares.moves-sheet footer .is-main { background: var(--ink); color: light-dark(#fff, #161b21); font-size: 17px; font-weight: 650; }
+/* Sideways there's little room above the list. */
+@media (max-height: 500px) { .moves-sheet .lessons { gap: 6px; } .moves-sheet .call-levels + p { display: none; } }

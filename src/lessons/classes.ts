@@ -31,6 +31,8 @@ export const moveName = (id: string): string => MOVES.find((m) => m.id === id)?.
 
 /** The day it is here, not in Greenwich. */
 export const dayOf = (at: Date): string => `${String(at.getFullYear())}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+/** Today, or the date, with the year when it isn't this one. */
+export const dayName = (day: string, today: string): string => (day === today ? "Today" : new Date(`${day}T12:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) }));
 export const chosen = ({ using, classes }: Lessons): Class | null => classes.find((c) => c.id === using) ?? null;
 /** The class whose moves are the only ones, or null when all of them are. */
 export const inClass = (l: Lessons): Class | null => (l.on ? chosen(l) : null);
@@ -65,7 +67,7 @@ const IN_DIAMONDS = ["diamond-circulate", "flip-the-diamond", "cut-the-diamond"]
 /** Whether a Hinge would leave them in diamonds with nothing they know to do there. */
 export const strands = (taught: Taught, { formation }: Danced): boolean => formation.endsWith("-diamonds") && !IN_DIAMONDS.some((id) => knows(taught, id));
 
-const isDay = (x: unknown): x is string => isString(x) && /^\d{4}-\d\d-\d\d$/.test(x);
+export const isDay = (x: unknown): x is string => isString(x) && /^\d{4}-\d\d-\d\d$/.test(x);
 /** Whatever was stored, as far as it makes sense. */
 export function readLessons(stored: unknown): Lessons {
   if (!isRecord(stored)) return NO_LESSONS;

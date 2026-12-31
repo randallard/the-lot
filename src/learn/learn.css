@@ -8,6 +8,7 @@
 .learn-says > div { display: flex; gap: 8px; margin-top: 6px; }
 .r2p.squares .learn-says .is-main { background: var(--ink); color: light-dark(#fff, #161b21); font-weight: 650; }
 .learn > nav { display: flex; align-items: center; gap: 6px; }
+.r2p.squares.learn > nav button { padding-inline: 7px; }
 .learn > nav b { margin-left: auto; font-size: 18px; }
 .r2p > .learn-floor { position: relative; flex: 1 1 0; min-height: 0; margin: 0 -12px; overflow: hidden; }
 .learn-call { position: absolute; inset: 0 0 auto; padding: 8px 12px; text-align: center; pointer-events: none; color: var(--ink); }
@@ -17,7 +18,7 @@
 .learn-call ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 9px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 26px; }
 .learn-call li { padding: 0 9px; border-radius: 13px; background: color-mix(in srgb, light-dark(#fff, #161b21) 82%, transparent); }
 .learn-call .is-on { background: var(--gold); color: #1c2530; font-weight: 650; }
-.learn-call .is-done { opacity: 0.6; }
+.learn-call .is-done::before { content: "✓ "; font-weight: 700; }
 .learn-glass { position: relative; display: flex; gap: 6px; height: 34dvh; min-height: 200px; touch-action: none; }
 .learn-hand { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; box-sizing: border-box; border-radius: 26px; background: var(--rail); color: var(--quiet); font-size: 14px; }
 .learn-hand:first-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
@@ -56,6 +57,8 @@ html:has(.learn-glass) > #eruda { display: none !important; }
 .learn-hand span { text-align: center; }
 /* Building it: they're dragged about on the floor as well as from below it. */
 .learn-floor.is-touched { touch-action: none; }
+.learn-floor.is-asked::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--gold); pointer-events: none; }
+.learn-shape.is-floor path { fill: var(--rail); stroke: none; }
 .learn-glass.is-quiet .learn-hand { opacity: 0.45; }
 .learn-trail.is-all { position: fixed; z-index: 2; }
 /* What a thumb could do for it. The drawing's what they choose by, and the words are under it. */

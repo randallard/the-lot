@@ -3,7 +3,8 @@
  */
 import { goingRound, partsIn, startOf, type CallStep, type Danced, type Part, type Placement, type SquareDancer, type SquareSet } from "square-one";
 import { GRANDS, lengthsOf } from "../dance/called";
-import { doDrawn, match, type Drawn } from "./cue";
+import { doDrawn, isOnFloor, match, pointsFor, type Drawn } from "./cue";
+import { didOf, NO_STRAY, type Stray } from "./did";
 import { goingOf, movedOn, since, type Side, type Stroke } from "./thumbs";
 
 export interface Want {
@@ -97,36 +98,58 @@ export function inShort({ hands, act, way, half }: Want): string {
 }
 
 export type Wrong = "hand" | "way" | "short" | "moved";
-export interface Judged { /** The beat they started it on, and the one it was plain on. */ readonly begun: number | null; readonly done: number | null; readonly wrong: Wrong | null }
-export const NOTHING: Judged = { begun: null, done: null, wrong: null };
+export interface Judged {
+  /** The beat they started it on, and the one it was plain on. */
+  readonly begun: number | null;
+  readonly done: number | null;
+  readonly wrong: Wrong | null;
+  /** How far a finger's got along what's drawn on the floor, from 0 to 1: their dancer goes with it. */
+  readonly u: number;
+  /** What they did instead. Once it's done, it's done. */
+  readonly did: Stray | null;
+}
+export const NOTHING: Judged = { begun: null, done: null, wrong: null, u: 0, did: null };
 /** Somebody waiting may have a thumb still coming up, or be getting ready for what's next (beats). */
 const [LEAVING, READY] = [0.5, 1];
+/** The other hand's been given once it's been held this long (beats). */
+const HELD = 0.7;
+/** Straight on this far, it's a walk, and not the start of a curve (px). */
+const NO_CURVE = 80;
+/** Once it's this far along what they drew, it could only be that; and from here on along a path on the floor, they were on their way. */
+const [NEARLY, UNDER_WAY] = [0.9, 0.2];
+const isNew = ({ points: [p] }: Stroke, open: number): boolean => p !== undefined && p.beat >= open;
 
 /** The same, for something they've chosen themselves. */
-function judgeDrawn(drawn: Drawn, strokes: readonly Stroke[], open: number): Judged {
+function judgeDrawn(want: Want, drawn: Drawn, strokes: readonly Stroke[], open: number): Judged {
   let out = NOTHING;
+  const floor = isOnFloor(drawn);
   for (const stroke of strokes) {
     if (stroke.up !== null && stroke.up < open) continue;
-    const points = since(stroke, open);
+    const points = since({ points: pointsFor(drawn, stroke) }, open);
     const begun = Math.max(open, points[0]?.beat ?? open);
-    // A tap isn't one till it's up, or it could be the start of anything.
     const it = match(drawn, points);
-    const ok = it.ok && (drawn.points.length > 1 || stroke.up !== null);
-    if (drawn.side !== null && stroke.side !== drawn.side) { if (ok) out = { ...out, wrong: "hand" }; continue; }
-    if (ok) {
+    // Till it's up, it could be the start of something else.
+    const ok = it.ok && (floor || stroke.up !== null || (drawn.points.length > 1 && it.u >= NEARLY));
+    const other = drawn.side !== null && stroke.side !== drawn.side;
+    if (ok && !other) {
       const plain = points.find((_, n) => match(drawn, points.slice(0, n + 1)).ok);
-      return { begun, done: plain?.beat ?? stroke.up ?? begun, wrong: null };
+      return { begun, done: plain?.beat ?? stroke.up ?? begun, wrong: null, u: 1, did: null };
     }
-    out = { begun: it.u > 0 ? out.begun ?? begun : out.begun, done: null, wrong: stroke.up === null ? out.wrong : it.u > 0 ? "short" : "way" };
+    const on = !other && it.u > UNDER_WAY;
+    const did = on || stroke.up === null || !isNew(stroke, open) ? null : didOf(want, stroke.side, stroke.points, stroke.floor, drawn);
+    if (did !== null) return { ...out, wrong: other ? "hand" : "way", did };
+    if (other) continue;
+    out = { begun: on ? out.begun ?? begun : out.begun, done: null, wrong: stroke.up === null ? out.wrong : on ? "short" : out.wrong, u: floor && on ? Math.max(out.u, it.u) : out.u, did: null };
   }
   return out;
 }
-/** How it's going, by `now`, in one part of a call that began on `from`. Nothing before `open` counts: it was for the part before. */
+/** How it's going, by `now`, in one part of a call that began on `from`. Nothing before `open` counts: it was for the part before. The first thing they do that isn't what's wanted is what they've done. */
 export function judge(want: Want, strokes: readonly Stroke[], open: number, from: number, to: number, now: number, drawn?: Drawn): Judged {
-  if (drawn !== undefined) return judgeDrawn(drawn, strokes, open);
+  if (drawn !== undefined && want.act !== "wait") return judgeDrawn(want, drawn, strokes, open);
   if (want.act === "wait") {
-    const moved = strokes.some(({ points: [p] }) => p !== undefined && p.beat > from + LEAVING && p.beat < to - READY);
-    return { begun: from, done: !moved && now >= to ? to : null, wrong: moved ? "moved" : null };
+    const those = strokes.filter(({ points: [p] }) => p !== undefined && p.beat > from + LEAVING && p.beat < to - READY);
+    const did = those.flatMap((s) => { const it = s.up === null ? null : didOf(want, s.side, s.points, undefined); return it === null ? [] : [it]; })[0] ?? null;
+    return { begun: from, done: did === null && now >= to ? to : null, wrong: did === null ? null : "moved", u: 0, did };
   }
   let out = NOTHING;
   for (const stroke of strokes) {
@@ -134,23 +157,27 @@ export function judge(want: Want, strokes: readonly Stroke[], open: number, from
     const points = since(stroke, open);
     const pressed = Math.max(open, stroke.points[0]?.beat ?? open);
     const rightHand = want.hands.length === 0 || want.hands.includes(stroke.side);
+    // A thumb left down from the part before isn't a mistake.
+    const theirs = isNew(stroke, open);
     if (want.act === "give") {
-      if (rightHand) return { begun: pressed, done: pressed, wrong: null };
-      out = { ...out, wrong: "hand" };
+      if (rightHand) return { ...NOTHING, begun: pressed, done: pressed, u: 1 };
+      if (theirs && (stroke.up ?? now) - pressed >= HELD) return { ...out, wrong: "hand", did: { ...NO_STRAY, hand: stroke.side } };
       continue;
     }
     const begun = movedOn(points);
     if (begun === null) continue;
-    // A thumb left down from the part before, on the other side, isn't a mistake.
-    if (!rightHand) { if ((stroke.points[0]?.beat ?? 0) >= open) out = { ...out, wrong: "hand" }; continue; }
     const going = goingOf(points);
     const straight = want.act === "ahead" || want.act === "back";
-    const right = going !== null && going.way === (straight ? want.act : want.way);
-    if (right && (going.half || !want.half)) {
+    const right = rightHand && going !== null && going.way === (straight ? want.act : want.way);
+    const [first, last] = [points[0], points.at(-1)];
+    const sure = !straight || stroke.up !== null || (first !== undefined && last !== undefined && Math.hypot(last.x - first.x, last.y - first.y) >= NO_CURVE);
+    if (right && sure && (going.half || !want.half)) {
       const plain = points.find((_, n) => { const g = goingOf(points.slice(0, n + 1)); return g?.way === going.way && (g.half || !want.half); });
-      return { begun, done: plain?.beat ?? now, wrong: null };
+      return { begun, done: plain?.beat ?? now, wrong: null, u: 1, did: null };
     }
-    out = { begun: out.begun ?? begun, done: null, wrong: stroke.up === null ? out.wrong : right ? "short" : "way" };
+    const did = stroke.up === null || !theirs ? null : didOf(want, stroke.side, points, undefined);
+    if (did !== null) return { ...out, begun: rightHand ? begun : null, wrong: !rightHand ? "hand" : right ? "short" : "way", did };
+    if (rightHand) out = { ...out, begun: out.begun ?? begun };
   }
   return out;
 }

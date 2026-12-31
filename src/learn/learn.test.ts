@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formationOf, SQUARED_SET, type SquareCallId, type SquareSet } from "square-one";
 import { goingOf, type Point, type Side, type Stroke } from "./thumbs";
-import { danceBeat, ENOUGH, hintNow, newLesson, onBeat, switched, WALK_IN, type Lesson, type Role } from "./lesson";
+import { danceBeat, ENOUGH, hintNow, myBeat, newLesson, onBeat, strayIn, switched, TURNS, WALK_IN, type Lesson, type Role } from "./lesson";
 import { START, US } from "./start";
 import { callsFor, toward } from "./way";
 import { CLASS_LIST } from "./class-list";
@@ -111,21 +111,71 @@ describe("dancing it yourself", () => {
     expect(danced(dancingFour("boy"), 1, 1.3).seen[0]?.last?.how).toBe("late");
     expect(danced(dancingFour("boy"), 1, 1.3).seen[0]?.stars).toBe(0);
   });
-  it("goes on without them when they do nothing, and says what to do", () => {
+  it("goes on without them when they do nothing, says what to do, and calls it again from the same place, up to a point", () => {
     const { seen } = danced(dancingFour("girl"), 12, 0, () => null);
-    expect(seen.every((s) => s.last?.how === "missed")).toBe(true);
-    expect(FOUR.every((id) => seen.some((s) => s.last?.call === id))).toBe(true);
-    expect(seen[0]?.last?.says).toBe("They pulled you through! Swipe up.");
+    expect(seen.every((s) => s.last?.how === "missed" && s.at === START)).toBe(true);
+    expect(TURNS).toBe(3);
+    expect(seen.slice(0, TURNS + 1).map((s) => s.last?.call === seen[0]?.last?.call)).toEqual([true, true, true, false]);
+    expect(seen[0]?.last?.says).toBe("They went without you. Swipe up. Let’s try that again.");
+  });
+  /** Every frame of `rounds` calls, with whatever's done for each part. */
+  function frames(from: Lesson, rounds: number, thumb: (w: Want, start: number, now: number) => Stroke | null, see: (s: Lesson, now: number) => void) {
+    let s = from;
+    for (let [now, n] = [0, 0]; n < rounds; now += 0.05) {
+      const { round } = s;
+      const strokes = round === null ? [] : round.steps.flatMap((p) => { const t = thumb(p.want, round.start + p.from, now); return t === null ? [] : [{ ...t, up: t.up !== null && t.up <= now ? t.up : null, points: t.points.filter((q) => q.beat <= now) }].filter((x) => x.points.length > 0); });
+      s = onBeat(s, now, strokes, false);
+      if (round !== null && s.round === null) n += 1;
+      see(s, now);
+    }
+  }
+  it("never moves the player's dancer till they've done something, in any move there is", { timeout: 60_000 }, () => {
+    for (const role of ["boy", "girl"] as const) for (const { id, people } of CLASS_LIST) {
+      frames(newLesson(role, people === 4 ? { four: [id], eight: [] } : { four: [], eight: [id] }), 1, () => null, ({ round }, now) => {
+        if (round === null) return;
+        const first = round.steps.find((p) => p.want.act !== "wait");
+        expect(myBeat(round, now)).toBeLessThanOrEqual(first?.from ?? round.beats);
+        expect(strayIn(round)).toMatchObject({ turn: 0, ahead: 0, right: 0 });
+      });
+    }
+  });
+  it("sets off when they're told to, and not before, and gets there with the others", () => {
+    let [mine, moved] = [0, Infinity];
+    frames(dancingFour("boy"), 1, (w, b) => does(w, b + 1.5), ({ round }, now) => {
+      if (round === null) return;
+      const beat = myBeat(round, now);
+      expect(beat).toBeGreaterThanOrEqual(mine);
+      if (beat > 0) moved = Math.min(moved, now - round.start);
+      mine = beat;
+      if (now > round.start + round.beats - 0.06) expect(beat).toBeGreaterThan(danceBeat(round, now) - 0.2);
+    });
+    expect(moved).toBeGreaterThan(1.5);
+  });
+  it("does what the thumb says, whatever's been called, and then it's done", () => {
+    const wrong = (way: Side | "ahead", degrees: number) => {
+      let did = strayIn({ steps: [] } as unknown as Parameters<typeof strayIn>[0] /* cast: only its steps are read */);
+      let [far, says] = [0, ""];
+      // Then the right thing, too late.
+      frames(dancingFour("boy"), 1, (w, b, now) => (now < b + 1.2 ? { side: "right", points: drawn(way, degrees, b), up: b + 0.7 } : does(w, b + 1.2)), (s, now) => { if (s.round !== null) { did = strayIn(s.round); far = Math.max(far, myBeat(s.round, now)); } else says = s.last?.says ?? ""; });
+      return { did, far, says };
+    };
+    // It's a Pass Thru.
+    expect(wrong("left", 0)).toMatchObject({ did: { turn: -90, ahead: 0 }, far: 0, says: "That turned you left. Swipe up. Let’s try that again." });
+    expect(wrong("right", 170)).toMatchObject({ did: { turn: 180, ahead: 0 }, far: 0 });
+  });
+  it("isn't done by the rest of the swipe that did the part before", () => {
+    const { seen } = danced(dancingFour("boy"), 20, 0, (w, b) => { const it = does(w, b); return it === null ? null : { ...it, up: b + 1.4 }; });
+    expect(seen.every((s) => s.last?.how === "star")).toBe(true);
   });
   it("knows the other hand, the other way, and not far enough", () => {
     const other = (s: Side): Side => (s === "left" ? "right" : "left");
-    const says = (change: (w: Want) => Want) => danced(dancingFour("boy"), 14, 0, (w, b) => does(w.act === "turn" ? change(w) : w, b)).seen.filter((s) => s.last?.call === "swing-thru" || s.last?.call === "star-thru").map((s) => s.last);
-    for (const change of [(w: Want) => ({ ...w, hands: w.hands.length === 1 ? w.hands.map(other) : w.hands }), (w: Want) => ({ ...w, way: other(w.way) })]) expect(says(change).every((l) => l?.how === "missed")).toBe(true);
+    const says = (change: (w: Want) => Want, id: SquareCallId = "swing-thru") => danced(newLesson("boy", { four: [id], eight: [] }), 8, 0, (w, b) => does(w.act === "turn" ? change(w) : w, b)).seen.filter((s) => s.last?.call === "swing-thru" || s.last?.call === "star-thru").map((s) => s.last);
+    for (const change of [(w: Want) => ({ ...w, hands: w.hands.length === 1 ? w.hands.map(other) : w.hands }), (w: Want) => ({ ...w, way: other(w.way) })]) for (const id of ["swing-thru", "star-thru"] as const) { const all = says(change, id); expect(all.length).toBeGreaterThan(2); expect(all.filter((l) => l?.how !== "missed")).toEqual([]); }
     expect(says((w) => ({ ...w, half: false })).some((l) => l?.says.includes("further round") === true)).toBe(true);
   });
   it("tells a girl in Swing Thru to wait, if she doesn't", () => {
     const busy = (w: Want, b: number) => does(w.act === "wait" ? { ...w, act: "turn", way: "left", hands: ["left"], half: true } : w, w.act === "wait" ? b + 0.8 : b);
-    expect(danced(dancingFour("girl"), 14, 0, busy).seen.some((s) => s.last?.says === "At the end, you stay where you are and wait.")).toBe(true);
+    expect(danced(dancingFour("girl"), 30, 0, busy).seen.some((s) => s.last?.says.includes("At the end, you stay where you are and wait.") === true)).toBe(true);
   });
   it("never goes backwards, and gets there, however late they are", () => {
     for (const late of [-1, 0, 0.5, 1, 1.8, 99]) {
@@ -164,7 +214,11 @@ describe("dancing it yourself", () => {
       const ids = CLASS_LIST.filter((m) => m.people === people).map((m) => m.id);
       for (const id of ids) {
         let s = newLesson("boy", people === 4 ? { four: [id], eight: [] } : { four: [], eight: [id] });
-        for (let now = 0; s.last?.call !== id; now += 0.5) { if (now > 1500) throw new Error(`never got to ${id}`); s = onBeat(s, now, [], false); }
+        for (let now = 0; s.last?.call !== id; now += 0.25) {
+          if (now > 1500) throw new Error(`never got to ${id}`);
+          const { round } = s;
+          s = onBeat(s, now, round === null ? [] : round.steps.flatMap((p) => { const t = does(p.want, round.start + p.from); return t === null || now < (t.up ?? 0) ? [] : [t]; }), false);
+        }
       }
     }
   }, 120_000);

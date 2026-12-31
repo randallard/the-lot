@@ -3,11 +3,9 @@
  * class has got to, so what was taught tonight is right there.
  */
 import { useEffect, useRef, useState } from "react";
-import { changed, chosen, dayOf, howMany, MOVES, ticked, withClass, without, type Class, type Lessons, type Move } from "./classes";
+import { changed, chosen, dayName, dayOf, howMany, MOVES, ticked, withClass, without, type Class, type Lessons, type Move } from "./classes";
 import { hasAny, LEVEL_NAMES, LEVELS, levelOf, type Level } from "../levels/levels";
 import "./lessons.css";
-
-const dayName = (day: string, today: string): string => (day === today ? "Today" : new Date(`${day}T12:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) }));
 
 function NameForm({ name, does, onName, onCancel }: { readonly name: string; readonly does: string; readonly onName: (name: string) => void; readonly onCancel: (() => void) | null }) {
   const [text, setText] = useState(name);

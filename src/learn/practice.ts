@@ -4,23 +4,24 @@
  * little of, so that it can be seen what it was. One reducer, `tick`, that the page runs every frame. Pure.
  */
 import { legalNow, SQUARED_SET, type Danced, type SquareCallId, type SquareSet } from "square-one";
-import { callName, saying } from "../dance/called";
+import { saying } from "../dance/called";
+import { moveName } from "../lessons/classes";
 import { demoOf, taughtAs } from "./class-list";
-import { doDrawn, match, type Drawn } from "./cue";
+import { doDrawn, match, pointsFor, type Drawn } from "./cue";
 import { BEGIN_WITH, ME, type Role } from "./lesson";
 import { asMine, type Piece } from "./mine";
 import { START } from "./start";
+import { didOf, NO_STRAY, saysDid, type Stray } from "./did";
 import { bentBy, goingOf, type Stroke } from "./thumbs";
 import { askedOf, sideFor, type Asked, type Want } from "./wants";
 
 /** Its `beat`s are seconds here: there's no band. */
 export interface Thumb extends Stroke { readonly id: number }
-/** What a thumb did that wasn't asked for: degrees to the right, and metres ahead. */
-interface Stray { readonly turn: number; readonly ahead: number }
-const NONE: Stray = { turn: 0, ahead: 0 };
+const NONE = NO_STRAY;
 export interface Practice {
   readonly role: Role;
   readonly id: SquareCallId;
+  readonly sashayed: boolean;
   readonly eight: boolean;
   readonly at: SquareSet;
   readonly danced: Danced;
@@ -48,12 +49,19 @@ export interface Practice {
 /** The first two, then whatever's on their dance card. */
 export const practiceList = (wants: readonly SquareCallId[]): readonly SquareCallId[] => [...BEGIN_WITH, ...wants.filter((id) => !(BEGIN_WITH as readonly SquareCallId[]).includes(id))];
 
+/** One to go through: for some, as a couple and again half sashayed, with the two of them the other way about. */
+export interface Go { readonly id: SquareCallId; readonly sashayed: boolean }
+/** On their own spot and in toward their partner, so which way they turn is by which side their partner's on (Ryan, 2026-12-31). */
+export const bothWays = (id: SquareCallId): boolean => id === "u-turn-back";
+export const goesOf = (ids: readonly SquareCallId[]): readonly Go[] => ids.flatMap((id) => (bothWays(id) ? [{ id, sashayed: false }, { id, sashayed: true }] : [{ id, sashayed: false }]));
+export const sameGo = (a: Go, b: Go): boolean => a.id === b.id && a.sashayed === b.sashayed;
 /** Where it's danced from. A U Turn Back's from where a Pass Thru leaves them, facing out, so that it brings them back to each other. */
-function placeFor(id: SquareCallId): { readonly at: SquareSet; readonly danced: Danced; readonly eight: boolean } {
+function placeFor(id: SquareCallId, sashayed: boolean): { readonly at: SquareSet; readonly danced: Danced; readonly eight: boolean } {
   const move = taughtAs(id);
   if (move === null) throw new RangeError(`practice: ${id} isn't taught`);
   if (id === "u-turn-back") {
-    const at = demoOf(taughtAs("pass-thru") ?? move).danced.after;
+    const swapped = sashayed ? legalNow(START).find(({ call }) => call.call === "half-sashay" && call.who === "all")?.after : undefined;
+    const at = (swapped === undefined ? undefined : legalNow(swapped).find(({ call }) => call.call === "pass-thru" && call.who === "all"))?.after ?? demoOf(taughtAs("pass-thru") ?? move).danced.after;
     const danced = legalNow(at).find(({ call }) => call.call === id && call.who === "all");
     if (danced !== undefined) return { at, danced, eight: false };
   }
@@ -61,9 +69,9 @@ function placeFor(id: SquareCallId): { readonly at: SquareSet; readonly danced: 
   return { at: before.at(-1)?.after ?? (move.people === 8 ? SQUARED_SET : START), danced, eight: move.people === 8 };
 }
 /** `mine` is what they've chosen for each piece, if they've built it. */
-export function practicing(id: SquareCallId, role: Role, mine?: readonly Piece[]): Practice {
-  const { at, danced, eight } = placeFor(id);
-  return { role, id, eight, at, danced, steps: asMine(askedOf(at, danced, ME[role]), mine), phase: "places", k: 0, u: 0, sure: false, stray: NONE, tries: 0, fix: null, since: 0, used: null, rewind: 0 };
+export function practicing(id: SquareCallId, role: Role, mine?: readonly Piece[], sashayed = false): Practice {
+  const { at, danced, eight } = placeFor(id, sashayed);
+  return { role, id, sashayed, eight, at, danced, steps: asMine(askedOf(at, danced, ME[role]), mine), phase: "places", k: 0, u: 0, sure: false, stray: NONE, tries: 0, fix: null, since: 0, used: null, rewind: 0 };
 }
 const lengthOf = ({ steps }: Practice): number => steps.at(-1)?.to ?? 0;
 /** Back the way they came, and through it again. */
@@ -103,13 +111,16 @@ export function read(want: Want, { side, points }: Stroke): Read {
     if ((going.way === "ahead" || going.way === "back") && Math.hypot(right, up) < NO_CURVE) return { u: 0, ok: false, stray: NONE, wrong: `That ${DID[going.way]}.` };
   }
   const straight = going.way === "ahead" || going.way === "back";
-  return { u: 0, ok: false, stray: straight ? { turn: 0, ahead: within((up / WALK) * A_LITTLE, A_LITTLE) } : { turn: going.half ? within(bent, 180) : within((right / FLICK) * 90, 90), ahead: 0 }, wrong: `That ${DID[going.way]}.` };
+  return { u: 0, ok: false, stray: straight ? { ...NONE, ahead: within((up / WALK) * A_LITTLE, A_LITTLE) } : { ...NONE, turn: going.half ? within(bent, 180) : within((right / FLICK) * 90, 90) }, wrong: `That ${DID[going.way]}.` };
 }
 const DID = { ahead: "walked you ahead", back: "backed you up", left: "turned you left", right: "turned you right" } as const;
 
-function readDrawn(drawn: Drawn, { side, points }: Stroke): Read {
+function readDrawn(want: Want, drawn: Drawn, stroke: Stroke): Read {
+  const { side } = stroke;
   if (drawn.side !== null && side !== drawn.side) return { u: 0, ok: false, stray: NONE, wrong: `That was your ${side} side.` };
-  return { ...match(drawn, points), stray: NONE, wrong: null };
+  const it = match(drawn, pointsFor(drawn, stroke));
+  const did = it.ok || it.u > 0.2 ? null : didOf(want, side, stroke.points, stroke.floor, drawn);
+  return did === null ? { ...it, stray: NONE, wrong: null } : { u: 0, ok: false, stray: did, wrong: saysDid(did, false) };
 }
 /** Nothing, or a wrong way, goes back to where it was. */
 function followed(p: Practice, { want, drawn }: Asked, thumb: Thumb | null): { readonly to: number; readonly stray: Stray; readonly rest: Partial<Practice> } {
@@ -117,7 +128,7 @@ function followed(p: Practice, { want, drawn }: Asked, thumb: Thumb | null): { r
   const stays = holds ? p.u : 0;
   if (p.sure) return { to: 1, stray: NONE, rest: {} };
   if (thumb === null || thumb.id === p.used) return { to: stays, stray: NONE, rest: {} };
-  const { u, ok, stray, wrong } = drawn === undefined ? read(want, thumb) : readDrawn(drawn, thumb);
+  const { u, ok, stray, wrong } = drawn === undefined ? read(want, thumb) : readDrawn(want, drawn, thumb);
   if (thumb.up === null) return { to: ok || !holds ? u : stays, stray, rest: u > 0 && p.fix !== null ? { fix: null } : {} };
   const used = { used: thumb.id };
   if (holds && ok) return { to: p.u, stray: NONE, rest: { ...used, fix: "Keep holding until you’re there." } };
@@ -140,7 +151,7 @@ export function tick(p: Practice, thumb: Thumb | null, settled: boolean, seconds
   const waits = step.want.act === "wait";
   const { to, stray, rest } = waits ? { to: since > (p.k === 0 ? SETTLE : 0.3) ? 1 : 0, stray: NONE, rest: {} } : followed(p, step, thumb);
   const u = toward(p.u, to, ((waits || (step.want.act === "give" && step.drawn === undefined) ? TEMPO : KEEPS_UP) * seconds) / beats);
-  const next: Practice = { ...p, ...rest, since, u, stray: { turn: toward(p.stray.turn, stray.turn, 420 * seconds), ahead: toward(p.stray.ahead, stray.ahead, 2.4 * seconds) } };
+  const next: Practice = { ...p, ...rest, since, u, stray: { hand: stray.hand, right: toward(p.stray.right, stray.right, 2.4 * seconds), turn: toward(p.stray.turn, stray.turn, 420 * seconds), ahead: toward(p.stray.ahead, stray.ahead, 2.4 * seconds) } };
   if (u < 1) return next;
   const last = p.k === p.steps.length - 1;
   return { ...next, k: last ? p.k : p.k + 1, u: last ? 1 : 0, phase: last ? "done" : "go", sure: false, stray: NONE, fix: null, since: 0, used: thumb?.id ?? next.used, tries: p.tries + (last ? 1 : 0) };
@@ -154,7 +165,7 @@ export function beatIn({ phase, steps, k, u, rewind }: Practice): number | null 
   return step.from + u * (step.to - step.from);
 }
 /** While they're moving, and for a moment after, it's seen from where it was: if the view came round with them, turning would look like nothing. */
-export const heldStill = ({ phase, k, u, since, stray }: Practice): boolean => (phase === "go" && (u > 0 || stray.turn !== 0 || stray.ahead !== 0 || (k > 0 && since < LOOK))) || (phase === "done" && since < LOOK);
+export const heldStill = ({ phase, k, u, since, stray }: Practice): boolean => (phase === "go" && (u > 0 || stray.turn !== 0 || stray.ahead !== 0 || stray.right !== 0 || (k > 0 && since < LOOK))) || (phase === "done" && since < LOOK);
 export const drawnNow = ({ phase, steps, k, sure }: Practice): Drawn | undefined => (phase === "go" && !sure ? steps[k]?.drawn : undefined);
 export const wantNow = ({ phase, steps, k, sure }: Practice): Want | null => (phase === "go" && !sure ? steps[k]?.want ?? null : null);
 /** Long enough to have seen it, before there are buttons over it. */
@@ -172,15 +183,18 @@ export function doIt(want: Want, drawn?: Drawn): string {
   return want.act === "slide" ? `Slide ${which} to the ${want.way}` : want.half ? `Curve ${which} round to the ${want.way}` : `Flick ${which} to the ${want.way}`;
 }
 const CAME = (want: Want): string | null => (want.act === "ahead" ? "swiping up walks you ahead" : want.act === "back" ? "swiping down backs you up" : want.act === "turn" ? (want.half ? `curving ${want.way} turns you round` : `a flick ${want.way} turns you a quarter`) : null);
+/** For the second time through one that's done both ways. */
+export const SASHAYED = "You and your partner have traded places. It’s still in toward your partner, so now it’s the other way round.";
 /** What NPC Ryan says: what the move is, what to do differently, or what they've just done. */
 export function saysIn(p: Practice): string {
   if (p.fix !== null) return p.fix;
   if (p.phase === "back") return "Back you go, to try it again.";
-  if (p.phase !== "done") return taughtAs(p.id)?.line ?? "";
+  if (p.phase !== "done") return p.sashayed ? SASHAYED : taughtAs(p.id)?.line ?? "";
   if (p.tries > 1) return "You’ve got it. Go again, or on to the next one.";
   const [only, ...others] = p.steps;
   const came = only !== undefined && others.length === 0 && only.drawn === undefined ? CAME(only.want) : null;
   const name = saying(p.danced.call);
   return `That’s ${/^[AEIO]/.test(name) ? "an" : "a"} ${name}${came === null ? "!" : `: ${came}.`}`;
 }
-export const nameOf = (id: SquareCallId): string => callName({ call: id, who: "all" });
+export const nameOf = (id: SquareCallId): string => moveName(id);
+export const nameOfGo = ({ id, sashayed }: Go): string => `${nameOf(id)}${sashayed ? ", half sashayed" : ""}`;

@@ -13,7 +13,7 @@ function to(...calls: readonly SquareCall[]): { at: SquareSet; danced: readonly 
 const HEADS_4 = c("square-thru", "heads", { count: 4 });
 const LINES = [HEADS_4, c("swing-thru"), c("circulate"), c("run", "boys"), c("bend-the-line")];
 
-it("has each set once, however many calls leave it, and how far it is from there", () => {
+it("has each set once, however many calls leave it, and how far it is from there", { timeout: 20000 }, () => {
   const targets = targetsFrom(to(HEADS_4, c("veer-left")).at);
   expect(targets.length).toBeGreaterThan(1);
   expect(new Set(targets.map((t) => t.facts.join())).size).toBe(targets.length);

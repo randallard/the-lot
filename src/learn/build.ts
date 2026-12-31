@@ -7,11 +7,11 @@ import type { Danced, SquareCallId, SquareSet } from "square-one";
 import type { Spot } from "../dance/square-set";
 import { saying } from "../dance/called";
 import { taughtAs } from "./class-list";
-import { blockOf, isTap, ownOf, pathOf, type Drawn, type Pick } from "./cue";
+import { blockOf, FLOOR_METRE, isTap, onFloorOf, ownOf, pathOf, type Drawn, type Pick } from "./cue";
 import type { Role } from "./lesson";
 import type { Piece } from "./mine";
-import { practicing } from "./practice";
-import type { Side, Stroke } from "./thumbs";
+import { practicing, SASHAYED } from "./practice";
+import type { Point, Side, Stroke } from "./thumbs";
 import { sideFor, type Asked, type Want } from "./wants";
 
 /** One piece of it, for the player's dancer. Beats are from the start of the call. */
@@ -30,6 +30,7 @@ export type Phase = "places" | "others" | "place" | "turn" | "hand" | "rewind" |
 export interface Build {
   readonly role: Role;
   readonly id: SquareCallId;
+  readonly sashayed: boolean;
   readonly eight: boolean;
   readonly at: SquareSet;
   readonly danced: Danced;
@@ -66,6 +67,10 @@ export function seenFrom(from: Spot, { x, z }: { readonly x: number; readonly z:
   const [dx, dz, s, c] = [x - from.x, z - from.z, Math.sin(from.yaw), Math.cos(from.yaw)];
   return { right: dz * s - dx * c, ahead: dx * s + dz * c };
 }
+/** Somewhere on the floor, and when a finger was there. */
+export interface Trod { readonly x: number; readonly z: number; readonly beat: number }
+/** Where a finger's been on the floor, as a path from there is drawn. */
+export const trodFrom = (from: Spot, trod: readonly Trod[]): readonly Point[] => trod.map((p) => { const { right, ahead } = seenFrom(from, p); return { x: right * FLOOR_METRE, y: -ahead * FLOOR_METRE, beat: p.beat }; });
 export function goTo(from: Spot, yaw: number, right: number, ahead: number): Spot {
   const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
   return { x: from.x - right * c + ahead * s, z: from.z + right * s + ahead * c, yaw: from.yaw };
@@ -93,12 +98,12 @@ export function blocksOf(steps: readonly Asked[], spot: (beat: number) => Spot):
 }
 
 /** `spot` is where the player's dancer is on each beat of the call it's given. */
-export function building(id: SquareCallId, role: Role, spotIn: (at: SquareSet, danced: Danced) => (beat: number) => Spot): Build {
-  const { at, danced, steps, eight } = practicing(id, role);
+export function building(id: SquareCallId, role: Role, spotIn: (at: SquareSet, danced: Danced) => (beat: number) => Spot, sashayed = false): Build {
+  const { at, danced, steps, eight } = practicing(id, role, undefined, sashayed);
   const spot = spotIn(at, danced);
   const blocks = blocksOf(steps, spot);
   const me = spot(0);
-  return { role, id, eight, at, danced, blocks, phase: "places", k: 0, s: 0, me, was: me, hand: null, beat: 0, since: 0, used: null, fix: null, picks: blocks.map(({ want }) => (want.act === "wait" ? null : undefined)), drew: null };
+  return { role, id, sashayed, eight, at, danced, blocks, phase: "places", k: 0, s: 0, me, was: me, hand: null, beat: 0, since: 0, used: null, fix: null, picks: blocks.map(({ want }) => (want.act === "wait" ? null : undefined)), drew: null };
 }
 
 const startOf = ({ path }: Block, me: Spot): Spot => path[0] ?? me;
@@ -204,17 +209,30 @@ function pickNext(b: Build): Build {
   const block = b.blocks[k];
   return block === undefined ? { ...b, phase: "built", since: 0 } : { ...b, phase: "pick", k, beat: block.from, since: 0, drew: null, fix: null };
 }
-/** The path they take, if they go anywhere. */
-export function pathFor({ path, stops }: Block): Drawn | null {
+/** How far out from them a turn's drawn (m), nearly on them (Ryan, 2026-12-31), and how much of it's left off each end, so that it's only down the side of them they turn to. */
+const [ROUND_THEM, OFF_EACH] = [0.46, 0.2];
+/** What there is to draw on the floor: the way they go, or if they only turn, with no hand in it, a small curve close beside them, on the side they turn to. */
+export function floorWay({ want, path, stops, round }: Block): readonly Spot[] {
   const [first] = path;
-  return first === undefined || stops.length === 0 ? null : pathOf(path.map((p) => seenFrom(first, p)));
+  if (first === undefined || stops.length > 0) return path;
+  if (want.act !== "turn" || want.hands.length > 0 || Math.abs(round) < FACES) return [];
+  return Array.from({ length: SAMPLES + 1 }, (_, n) => { const yaw = first.yaw - (round * (OFF_EACH + ((1 - 2 * OFF_EACH) * n) / SAMPLES)) / DEGREES; return { x: first.x + ROUND_THEM * Math.sin(yaw), z: first.z + ROUND_THEM * Math.cos(yaw), yaw }; });
+}
+/** The path they take, if they go anywhere. */
+export function pathFor(block: Block, on: "path" | "floor" = "path"): Drawn | null {
+  const goes = block.stops.length > 0;
+  const way = on === "floor" ? floorWay(block) : goes ? block.path : [];
+  const [first] = way;
+  if (first === undefined) return null;
+  const steps = way.map((p) => seenFrom({ ...first, yaw: block.path[0]?.yaw ?? first.yaw }, p));
+  return on === "path" ? pathOf(steps) : onFloorOf(steps, goes ? "floor" : "round");
 }
 /** What they've chosen for this piece, and for any other that's the same. */
-export function choose(b: Build, pick: "his" | "path" | Drawn): Build {
+export function choose(b: Build, pick: "his" | "path" | "floor" | Drawn): Build {
   const block = b.blocks[b.k];
   if (block === undefined || (b.phase !== "pick" && b.phase !== "like")) return b;
   const same = blockOf(block.want);
-  const picks = b.picks.map((was, k) => { const it = b.blocks[k]; return was !== undefined || it === undefined || blockOf(it.want) !== same ? was : pick === "his" ? null : pick === "path" ? pathFor(it) : pick; });
+  const picks = b.picks.map((was, k) => { const it = b.blocks[k]; return was !== undefined || it === undefined || blockOf(it.want) !== same ? was : pick === "his" ? null : pick === "path" || pick === "floor" ? pathFor(it, pick) : pick; });
   return pickNext({ ...b, picks });
 }
 export const drawOwn = (b: Build): Build => (b.phase === "pick" || b.phase === "like" ? { ...b, phase: "draw", drew: null } : b);
@@ -227,16 +245,16 @@ export const putAt = ({ phase, me }: Build): Spot | null => (isDoing(phase) && p
 /** What it's seen across: this piece, or all of it. */
 export const acrossOf = ({ phase, k, blocks }: Build): readonly Spot[] => (phase === "places" || phase === "rewind" || phase === "watch" || phase === "built" ? blocks.flatMap((x) => x.path) : blocks[k]?.path ?? []);
 /** Where to go, which way to face there, and the way there. */
-export function marksIn({ phase, k, s, blocks }: Build): { readonly to: Spot | null; readonly face: Spot | null; readonly path: readonly Spot[] } {
+export function marksIn({ phase, k, s, blocks }: Build): { readonly to: Spot | null; readonly face: Spot | null; readonly path: readonly Spot[]; readonly round?: boolean } {
   const block = blocks[k];
   if (block === undefined) return { to: null, face: null, path: [] };
   const [end, path] = [block.path.at(-1) ?? null, block.stops.length > 0 ? block.path : []];
   if (phase === "place") return { to: block.stops[s]?.spot ?? null, face: null, path };
   if (phase === "turn") return { to: null, face: end, path: [] };
-  return phase === "pick" || phase === "draw" || phase === "like" ? { to: null, face: null, path } : { to: null, face: null, path: [] };
+  return phase === "pick" || phase === "draw" || phase === "like" ? { to: null, face: null, path: floorWay(block), round: block.stops.length === 0 } : { to: null, face: null, path: [] };
 }
 /** Whether the page has to be drawn again. */
-export const looksTheSame = (a: Build, b: Build): boolean => a.id === b.id && a.role === b.role && a.phase === b.phase && a.k === b.k && a.s === b.s && a.fix === b.fix && a.drew === b.drew && a.picks === b.picks && a.hand === b.hand;
+export const looksTheSame = (a: Build, b: Build): boolean => a.id === b.id && a.sashayed === b.sashayed && a.role === b.role && a.phase === b.phase && a.k === b.k && a.s === b.s && a.fix === b.fix && a.drew === b.drew && a.picks === b.picks && a.hand === b.hand;
 
 /** Where a place is, as he'd say it. */
 function whereIs(from: Spot, to: Spot): string {
@@ -266,6 +284,7 @@ export function saysBuilding(b: Build): string {
   if (b.fix !== null) return b.fix;
   const block = b.blocks[b.k];
   const name = saying(b.danced.call);
+  if (b.phase === "places" && b.sashayed) return `Now a ${name} half sashayed. ${SASHAYED}`;
   if (b.phase === "places") return `Let’s build ${/^[AEIO]/.test(name) ? "an" : "a"} ${name}. ${taughtAs(b.id)?.line ?? ""}`;
   if (b.phase === "rewind" || b.phase === "watch") return `That’s all of it. Here’s how your ${name} goes.`;
   if (b.phase === "built" || block === undefined) return "That’s yours now. Let’s dance it.";
