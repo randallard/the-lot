@@ -5877,3 +5877,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-109-when-to-start-saying-it.md`](journal/2026-12-30-109-when-to-start-saying-it.md). **Next:** what Ryan makes of it, and whether the floor's buttons go by the same rule.
 - **2026-12-30 (110):** RELEASED to townage.app on square-one `v0.25.0`: `#timing`, and the last four Plus calls, so all 28.
   See [`journal/2026-12-30-110-the-timing-page-goes-to-townage.md`](journal/2026-12-30-110-the-timing-page-goes-to-townage.md). **Next:** whether the floor's stars go by the same rule, and where the page is linked from.
+- **2026-12-30 (111):** `#timing` is in the phone's own font, with no debug gear over its button.
+  See [`journal/2026-12-30-111-the-timing-page-in-the-phones-font.md`](journal/2026-12-30-111-the-timing-page-in-the-phones-font.md). **Next:** as for (110).
