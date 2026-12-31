@@ -1,0 +1,10 @@
+/* A plain list over the whole page: what each thing is, and what it's for. */
+.r2p.squares.tools-sheet { position: fixed; z-index: 3; inset: 0; max-height: none; padding-top: max(10px, env(safe-area-inset-top)); }
+.tools-sheet header { display: flex; align-items: center; justify-content: space-between; }
+.tools-sheet h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.r2p.squares.tools-sheet header button { min-height: 44px; padding: 0 18px; }
+.tools-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.tools-sheet h3 { margin: 16px 0 2px; color: var(--quiet); font-size: 14px; font-weight: 500; }
+.r2p.squares.tools-sheet section > button, .tools-sheet a { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1px; box-sizing: border-box; width: 100%; min-height: 56px; padding: 6px 0; border-radius: 0; border-bottom: 1px solid var(--rail); background: none; color: var(--ink); text-align: left; text-decoration: none; }
+.tools-sheet b { font-size: 17px; font-weight: 600; }
+.r2p.squares.tools-sheet small { color: var(--quiet); font-size: 14px; }

@@ -13,8 +13,9 @@
  * **Carry-over.** Safari can start a result with the last final's words, or send them again by themselves (10-29). The first is dropped
  * by `dropCarry`. The second is dropped if it comes within {@link ECHO} of the final: nobody says a call again that fast.
  */
-import { formationOf, isHome, type Danced, type FormationId, type SquareSet, type Who } from "square-one";
-import { byQuarters, asCall, hearForFloor, isFloorCall, leftover, nameOf, nearest, onOffer, type Heard, type How, type Learned, type Offers } from "./floor-calls";
+import { formationOf, isHome, type Danced, type FormationId, type SquareCall, type SquareSet, type Who } from "square-one";
+import type { Moment } from "../timing/timing";
+import { byQuarters, asCall, hearForFloor, isFloorCall, leftover, nameOf, nearest, onOffer, wordsOf, type Heard, type How, type Learned, type Offers } from "./floor-calls";
 import { early, leadOf, STANDING, type Floor, type Lead } from "./lead";
 import { dropCarry, rename } from "./voice-test-session";
 
@@ -59,6 +60,8 @@ interface Utterance {
   /** Where the calls before it leave the set. */
   readonly start: SquareSet;
   readonly text: string;
+  /** When each word was first written down, or whatever stood in its place (ms). */
+  readonly words: readonly number[];
   /** Every call in it so far, and how many of those are settled: up to the last one taken. One that couldn't be danced stays open, since it may be the start of one that can ("swing", then "swing thru"). */
   readonly calls: readonly Timed[];
   readonly dealt: number;
@@ -107,10 +110,14 @@ export function dealtIn(before: readonly Heard[], dealt: number, calls: readonly
 }
 
 /** What the page brings to it: what's on offer, what this voice has taught it, how slow the phone is to write (ms), and how long a call takes (beats). */
-export interface Knows { readonly offers: Offers; readonly learned?: readonly Learned[]; readonly lag?: number; readonly length?: (from: SquareSet, danced: Danced) => number; /** Whose turn it still is there, heads' or sides'. */ readonly turn?: (at: SquareSet) => Who | null }
+export interface Knows { readonly offers: Offers; readonly learned?: readonly Learned[]; readonly lag?: number; readonly length?: (from: SquareSet, danced: Danced) => number; /** Whose turn it still is there, heads' or sides'. */ readonly turn?: (at: SquareSet) => Who | null; /** When it's best to start saying a call, and in how many beats it's said. */ readonly moment?: (call: SquareCall) => Moment & { readonly words: number } }
+/** When they began on the word at `begins`, going by when it was written (ms), or null if it was only written along with the end of the call. */
+const beganAt = (words: readonly number[], { begins, at }: { readonly begins: number; readonly at: number }): number | null => { const first = words[begins]; return first !== undefined && first < at ? first : null; };
+/** When whatever's being said now, and hasn't been taken, was first written down (ms), or null if there's nothing. */
+export const speakingSince = ({ now }: Calling): number | null => (now === null ? null : now.words[now.calls[now.dealt - 1]?.ends ?? 0] ?? null);
 
 /** Deals with the calls as far as `upTo`: takes the ones that fit, and says what's wrong with the last that didn't. */
-function deal(s: Calling, { stand, at: when, floor = STANDING }: { readonly stand: SquareSet; readonly at: number; readonly floor?: Floor }, upTo: number, { offers, lag = 0, length = () => 0, turn = () => null }: Knows): Calling {
+function deal(s: Calling, { stand, at: when, floor = STANDING }: { readonly stand: SquareSet; readonly at: number; readonly floor?: Floor }, upTo: number, { offers, lag = 0, length = () => 0, turn = () => null, moment }: Knows): Calling {
   if (s.now === null || upTo <= s.now.dealt) return s;
   const taken = [...s.taken];
   const log: Miss[] = [];
@@ -127,8 +134,10 @@ function deal(s: Calling, { stand, at: when, floor = STANDING }: { readonly stan
     const danced = onOffer(heard, now, turn(at));
     const said = { words: heard.words, at: heard.at, how: heard.how };
     if (danced !== null) {
-      // The words were written down `lag` after they were said.
-      const lead = s.now.home ? null : leadOf(floor, before, (when - heard.at + lag) / 1000);
+      // The words were written down `lag` after they were said. If the whole call was written at once, they'd been saying it for a beat a word before that.
+      const best = moment?.(danced.call);
+      const began = beganAt(s.now.words, heard);
+      const lead = s.now.home ? null : leadOf(floor, before, (when - (began ?? heard.at) + lag) / 1000 + (began === null ? (best?.words ?? 0) * floor.beat : 0), best);
       log.push(...missed, { ...said, became: { kind: "taken", danced, lead, back: false } });
       missed = [];
       taken.push(danced);
@@ -171,7 +180,9 @@ export const calling = (knows: Knows) => (s: Calling, a: CallingAction): Calling
       const calls = rename<Heard>(s.now?.calls ?? [], hearForFloor(text, start, knows.offers, knows.learned, knows.turn), a.at);
       const dealt = dealtIn(s.now?.calls ?? [], s.now?.dealt ?? 0, calls);
       const home = s.now?.home ?? (a.floor ?? STANDING).home;
-      const read: Calling = { ...s, note: s.now === null ? null : s.note, now: { start, text, calls, dealt, missed: [], home } };
+      const was = s.now?.words ?? [];
+      const words = [...was, ...wordsOf(text).slice(was.length).map(() => a.at)];
+      const read: Calling = { ...s, note: s.now === null ? null : s.note, now: { start, text, words, calls, dealt, missed: [], home } };
       if (!a.final) return deal(read, a, calls.length - 1, knows);
       const done = deal(read, a, calls.length, knows);
       const stray = strayed(text, calls, a.at);

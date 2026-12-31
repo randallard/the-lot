@@ -41,6 +41,8 @@ import { useFound } from "./use-found";
 import { findAway, findHome, findLesson, findTargets } from "./ways";
 import { COLORS } from "./set-colors";
 import { SetTable } from "./SetTable";
+import { ToolsSheet } from "./ToolsSheet";
+import { keyName } from "../music/song";
 import { Guide, type Place, type Say } from "../guide/Guide";
 import { BEATING, howWas, nextRound, STARS } from "../guide/beat";
 import { Aloud } from "../guide/Aloud";
@@ -59,7 +61,9 @@ import { CallsList } from "../voice/CallsList";
 import { CallStrip } from "../voice/CallStrip";
 import { everything } from "../voice/calling-session";
 import { tallySays } from "../voice/calling-words";
-import { tappedOnTheBeat, type Floor } from "../voice/lead";
+import { momentOf } from "../timing/call-moment";
+import { TimingPractice } from "../timing/TimingScene";
+import { tappedOnTheBeat, timeFor, type Floor } from "../voice/lead";
 import { callOn } from "../voice/when-to-call";
 import { troubleSays } from "../voice/calling-words";
 import { TeachPanel } from "../voice/TeachPanel";
@@ -617,8 +621,8 @@ export function SquaresScene() {
   // The last people picked, if there's anything for them here.
   const to = whos.includes(who) ? who : whos.includes("all") ? "all" : whos[0];
   const add = (picked: readonly Danced[], onBeat: readonly Danced[] = []) => { const { stand, call, line } = nightRef.current; const more = fromHere(after(stand, call === null ? line : [call, ...line]), picked, call === null && line.length === 0 ? nightRef.current.in : null); remember(more); if (onBeat.length > 0) nightRef.current.starred = new Set([...nightRef.current.starred, ...more.filter((d) => onBeat.includes(asPicked(d)))]); nightRef.current.line = [...nightRef.current.line, ...more]; setParty(hurried(party, nightRef.current)); showLine(); };
-  /** By a button, which can be right on the beat too. */
-  const press = (more: readonly Danced[]) => { add(more, tappedOnTheBeat(floorNow(nightRef.current, null)) ? more.slice(0, 1) : []); };
+  /** By a button, which is pressed when they'd start to say it, and can be right on the beat too. */
+  const press = (more: readonly Danced[]) => { const [first] = more; add(more, first !== undefined && tappedOnTheBeat(floorNow(nightRef.current, null), momentOf(first.call)) ? [first] : []); };
   /** Where they'll be has to be the same when the way's been found, or it's the way from somewhere else. */
   const [noWay, setNoWay] = useState<{ readonly from: Placements; readonly taught: Taught } | null>(null);
   const stuck = noWay !== null && (noWay.from === then || isSameStar(noWay.from, then)) && noWay.taught === taught;
@@ -644,7 +648,7 @@ export function SquaresScene() {
   const [toReview, setToReview] = useState(false);
   const changeChains = (next: readonly Chain[]) => { setChains(next); setKept(storeChains(next)); };
   const keepChain = (calls: readonly SquareCall[], onBeat: readonly number[]) => { changeChains(withDanced(chains, calls, nightRef.current.bpm, undefined, onBeat)); setToReview(true); };
-  const voice = useCalling({ offers: offersNow, turn: turnOf, voice: mine, length: beatsOf, floor: () => floorNow(nightRef.current, mine), standing: () => { const { stand, call, line } = nightRef.current; return after(stand, call === null ? line : [call, ...line]); }, onCalls: add });
+  const voice = useCalling({ offers: offersNow, turn: turnOf, voice: mine, length: beatsOf, moment: momentOf, floor: () => floorNow(nightRef.current, mine), standing: () => { const { stand, call, line } = nightRef.current; return after(stand, call === null ? line : [call, ...line]); }, onCalls: add });
   const learning = calling && teaching;
   // The melody drops while something's being said.
   const band = useBand(voice.session.now !== null);
@@ -700,12 +704,13 @@ export function SquaresScene() {
   const round = part === "beat" && beating.gold ? nextRound([...chain, ...all.map((d) => d.call)]) : null;
   const [due, setDue] = useState(false);
   const watching = round !== null;
+  const isTime = useEffectEvent((now: Floor) => round !== null && timeFor(now, momentOf(round)));
   useEffect(() => {
     if (!watching) return;
     let id = requestAnimationFrame(function look() {
       const now = floorNow(nightRef.current, null);
       // From home there's nobody to be ahead of.
-      setDue(tappedOnTheBeat(now) || (now.idle && now.waiting === 0));
+      setDue(isTime(now) || (now.idle && now.waiting === 0));
       id = requestAnimationFrame(look);
     });
     return () => { cancelAnimationFrame(id); };
@@ -728,6 +733,10 @@ export function SquaresScene() {
   const [explaining, setExplaining] = useState(false);
   /** Asking NPC Ryan something, from his menu or the settings. */
   const [asking, setAsking] = useState(false);
+  const [tools, setTools] = useState(false);
+  /** Practicing when to start a call, over the floor, which waits: the dance that's there first, and whether to go on with the music after. */
+  const [practicing, setPracticing] = useState<{ readonly dance?: string; readonly music: boolean } | null>(null);
+  const practice = (dance?: string) => { voice.stop(); setSettings(false); setPracticing({ music: band.playing, ...(dance === undefined ? {} : { dance }) }); band.stop(); };
   /** Whose sequence he's showing on the picture, and what follows it. */
   const [tracing, setTracing] = useState<"boys" | "girls" | null>(null);
   const spotRef = useRef<HTMLElement>(null);
@@ -855,8 +864,8 @@ export function SquaresScene() {
       ...(learn.move + 1 >= PLUCKERS ? [{ name: "Music", go: () => { tour({ part: "tune", beat: BEATING }); } }] : []), bye] }
     : part === "tune" ? { text: `Time for some music! Turn your sound on, and I’ll start the ${band.tune.id === "house" ? "house tune" : `tune you picked, ${band.tune.name}`}.`, picks: [{ name: "Play it", go: () => { band.play(band.tune); turnTo("tempo"); } }, bye] }
     : part === "tempo" ? { text: `They take a step on every beat. This is ${String(band.choice.bpm)} beats a minute. How’s that for you?`, picks: [{ name: "Just right", go: () => { turnTo("ahead"); } }, ...(band.choice.bpm > TEMPO.least ? [{ name: "Slower", go: () => { band.set({ bpm: Math.max(TEMPO.least, band.choice.bpm - 4) }); } }] : []), ...(band.choice.bpm < TEMPO.most ? [{ name: "Faster", go: () => { band.set({ bpm: Math.min(TEMPO.most, band.choice.bpm + 4) }); } }] : [])] }
-    : part === "ahead" ? { text: "Call the next one two to four beats before they finish this one. It turns gold when it’s time, and that earns a star.", picks: [{ name: "Let’s dance", go: () => { turnTo("beat"); } }] }
-    : part === "beaten" ? { text: howWas(beating), picks: beating.stars < STARS ? [{ name: "Again", go: () => { turnTo("beat"); } }, { name: "Move on", go: () => { turnTo("mic"); } }] : beating.gold ? [{ name: "By ear, then", go: () => { tour({ part: "beat", beat: { gold: false, stars: 0 } }); } }] : [{ name: "What’s next?", go: () => { turnTo("mic"); } }] }
+    : part === "ahead" ? { text: "Start the next call just before they finish: a beat for each word. It turns gold when it’s time, and that earns a star.", picks: [{ name: "Let’s dance", go: () => { turnTo("beat"); } }, { name: "Practice the timing", go: () => { practice("plucker"); } }] }
+    : part === "beaten" ? { text: howWas(beating), picks: beating.stars < STARS ? [{ name: "Again", go: () => { turnTo("beat"); } }, { name: "Practice the timing", go: () => { practice("plucker"); } }, { name: "Move on", go: () => { turnTo("mic"); } }] : beating.gold ? [{ name: "By ear, then", go: () => { tour({ part: "beat", beat: { gold: false, stars: 0 } }); } }] : [{ name: "What’s next?", go: () => { turnTo("mic"); } }] }
     : part === "mic" ? { text: "Now let’s hear you! Your browser may send what it hears to Apple or Google, to turn it into words.", picks: [{ name: "Use the microphone", go: () => { speakUp(); tour({ part: "aloud", helped: false }); } }, { name: "Not now", go: () => { turnTo("back"); } }] }
     : aloud && deaf !== null ? { text: note?.kind === "trouble" && note.trouble === "blocked" ? "The microphone’s blocked. Allow it for this browser in your phone’s settings, or reload the page and choose Allow." : deaf, picks: [{ name: "Try the microphone", go: speakUp }, { name: "Not now", go: () => { turnTo("back"); } }] }
     : aloud && !voice.session.on ? { text: "If your browser asks, choose Allow, so it can hear you.", picks: [{ name: "Try the microphone", go: speakUp }, { name: "Not now", go: () => { turnTo("back"); } }] }
@@ -888,7 +897,7 @@ export function SquaresScene() {
   return (
     <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: hall.sky }}>
       <div style={{ flex: "1 1 0", minHeight: 0 }}>
-        <Canvas shadows camera={{ position: [-7, 20, 30], fov: FOV }}>
+        <Canvas shadows frameloop={practicing === null ? "always" : "never"} camera={{ position: [-7, 20, 30], fov: FOV }}>
           <OrbitControls makeDefault enableRotate={false} minDistance={1.5} maxDistance={FLOOR} />
           <ambientLight intensity={0.75} />
           <Sun at={middle} reach={reach} />
@@ -909,8 +918,25 @@ export function SquaresScene() {
         </Canvas>
       </div>
       {finding && <KeyFinder band={band} onClose={() => { setFinding(false); }} />}
+      {practicing !== null && <TimingPractice band={band} {...(practicing.dance === undefined ? {} : { first: practicing.dance })} onClose={() => { band.mic(false); if (practicing.music) band.play(band.tune); else band.stop(); setPracticing(null); }} />}
+      {tools && <ToolsSheet onClose={() => { setTools(false); }} tools={[
+        { group: "Practice", of: [
+          { name: "Timing", what: "When to start each call, by button or by voice", go: () => { practice(); } },
+          { name: "Lessons with NPC Ryan", what: "One thing at a time, from the start", go: meetAgain },
+          { name: "Ask NPC Ryan", what: "Anything about calling, or about this page", go: () => { voice.stop(); setAsking(true); } },
+        ] },
+        { group: "Music", of: [
+          { name: "Make a tune", what: "Opens in a new tab", href: "#music", go: () => { band.stop(); } },
+          { name: "Find your key", what: band.yours === null ? "Where your voice sits, so the band can play there" : `Yours is ${keyName({ key: band.yours, minor: false })}`, go: () => { voice.stop(); band.stop(); setFinding(true); } },
+        ] },
+        { group: "Your voice", of: [
+          { name: "Teach it a voice", what: calling ? "Say ten calls, and it learns how your phone writes them" : "Square up first", ...(calling ? { go: startTeaching } : {}) },
+          { name: "Your calls by voice", what: said.length === 0 ? "None yet" : tallySays(said).slice(0, -1), go: () => { setShowCalls(true); } },
+        ] },
+        { group: "Your dances", of: [{ name: "Your chains", what: chains.length === 0 ? "None yet. Every dance from home to home is kept" : `${String(chains.length)} kept, to look over or dance again`, go: () => { setLooking("list"); } }] },
+      ]} />}
       {asking && <AskRyan here={{ page: "squares", calls: [...chain, ...all.map((d) => d.call)].map(saying), set: calling ? facts : [] }} onClose={() => { setAsking(false); }} />}
-      {guide !== null && !asking && <Guide place={place} say={say} side={lookingAt !== null || (pictured && (speaks || steps.length === 0))} spotRef={spotRef} nextRef={part === "picture" || part === "words" || part === "corners" || tracing !== null ? pictureRef : nextRef} />}
+      {guide !== null && !asking && practicing === null && <Guide place={place} say={say} side={lookingAt !== null || (pictured && (speaks || steps.length === 0))} spotRef={spotRef} nextRef={part === "picture" || part === "words" || part === "corners" || tracing !== null ? pictureRef : nextRef} />}
       {guide !== null && calling && (
         <div className="r2p squares">
           <div style={{ display: "flex", gap: 6, height: 44 }}>
@@ -978,24 +1004,16 @@ export function SquaresScene() {
               </select>
               <button onClick={() => { setTeachingSheet(true); }}>Classes</button>
             </div>
-            <div className="voice-row">
-              {voices.all.length > 0 && <>
-                <select aria-label="Whose voice" value={voices.using ?? ""} onChange={(e) => { changeVoices({ ...voices, using: e.target.value === "" ? null : e.target.value }); }}>
-                  <option value="">Anyone's voice</option>
-                  {voices.all.map((v) => <option key={v.name}>{v.name}</option>)}
-                </select>
-                {mine !== null && <button onClick={() => { changeVoices(forget(voices, mine.name)); }}>Forget</button>}
-              </>}
-              <button disabled={!calling} style={{ flex: voices.all.length > 0 ? undefined : 1 }} onClick={startTeaching}>Teach it a voice</button>
-            </div>
-            <button style={{ minHeight: 44 }} onClick={() => { setShowCalls(true); }}>Your calls by voice: {said.length === 0 ? "none yet" : tallySays(said).slice(0, -1)}</button>
+            {voices.all.length > 0 && <div className="voice-row">
+              <select aria-label="Whose voice" value={voices.using ?? ""} onChange={(e) => { changeVoices({ ...voices, using: e.target.value === "" ? null : e.target.value }); }}>
+                <option value="">Anyone's voice</option>
+                {voices.all.map((v) => <option key={v.name}>{v.name}</option>)}
+              </select>
+              {mine !== null && <button onClick={() => { changeVoices(forget(voices, mine.name)); }}>Forget</button>}
+            </div>}
             <div style={{ display: "flex", gap: 6 }}>
-              <button style={{ flex: 1, minHeight: 44, padding: "0 6px" }} onClick={() => { setLooking("list"); }}>Your chains: {chains.length === 0 ? "none yet" : chains.length}</button>
+              <button aria-haspopup="dialog" style={{ flex: 1, minHeight: 44, padding: "0 6px" }} onClick={() => { setTools(true); }}>Tools</button>
               <button style={{ flex: 1, minHeight: 44, padding: "0 6px" }} onClick={() => { setCue((k) => k + 1); }}>View from the stage</button>
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              <button style={{ flex: 1, minHeight: 44, padding: "0 6px" }} onClick={meetAgain}>Lessons with NPC Ryan</button>
-              <button style={{ flex: 1, minHeight: 44, padding: "0 6px" }} onClick={() => { voice.stop(); setAsking(true); }}>Ask NPC Ryan</button>
             </div>
           </div>
         )}
