@@ -92,7 +92,7 @@ export function foldWalk(figure: Folds, g: Folding): (u: number) => Middle {
         // With everybody facing in, whoever's going to their right from the middle of the line, and whoever they're changing with, set off a little after the lines have moved apart.
         if (g.alike && middle === toward < 0) { const walk = over(from, to, toward, (toward < 0 ? 1.787 : 0.956) * g.lane, toward < 0 ? 0.999 : 0.972); return (u) => walk(u ** (toward < 0 ? 1.775 : 1.346)); }
         // Out of a wave it's the other two, and they go promptly, to be home before the lines close up again.
-        if (!g.alike && middle !== toward < 0) { const walk = over(from, to, toward, (toward < 0 ? 1.773 : 0.964) * g.lane, toward < 0 ? 0.774 : 1.437); return (u) => walk(u ** (toward < 0 ? 0.533 : 0.682)); }
+        if (!g.alike && middle !== toward < 0) { const walk = over(from, to, toward, (toward < 0 ? 1.773 : 0.964) * g.lane, toward < 0 ? 0.774 : 1.437); return (u) => walk(u ** (toward < 0 ? 0.7 : 0.8)); }
         return over(from, to, toward, (toward < 0 ? 2.24 : 1.1) * g.lane, 1.17);
       }
       return over(from, to, toward, (toward < 0 ? 2.29 : 1.06) * room, 1.27);

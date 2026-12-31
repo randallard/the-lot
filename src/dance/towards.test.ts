@@ -63,6 +63,19 @@ it("hints the older calls to dancers who know them, and to nobody else", { timeo
   const known = under(some);
   expect([...known].every((id) => some.includes(id))).toBe(true);
 });
+it("suggests & Roll and & Spread to Plus dancers, as they'd be called: straight after something, and Spread after what it's for", { timeout: 60_000 }, () => {
+  const plus = knownTo({ ...NO_LESSONS, crowd: "plus" });
+  const ways = [to(HEADS_4, c("ocean-wave")), to(HEADS_4, c("veer-left")), to(HEADS_4, c("slide-thru")), to(HEADS_4)].flatMap(({ at, danced }) => targetsFrom(at, plus).flatMap((target) => routesTo(at, target, danced, plus)));
+  const names = ways.map(({ calls }) => calls.map(({ call }) => call.call));
+  const added = names.flatMap((way) => way.flatMap((id, i) => (id === "and-roll" || id === "and-spread" ? [[way[i - 1], id] as const] : [])));
+  expect(added.some(([, id]) => id === "and-roll")).toBe(true);
+  // Never first, as they'd have stopped by then, and never one after the other.
+  expect(added.every(([before]) => before !== undefined && before !== "and-roll" && before !== "and-spread")).toBe(true);
+  for (const [before, id] of added) if (id === "and-spread") expect(["ferris-wheel", "follow-your-neighbor", "grand-swing-thru", "spin-the-top", "acey-deucey", "fan-the-top", "bend-the-line"]).toContain(before);
+  const mainstream = knownTo({ ...NO_LESSONS, crowd: "mainstream" });
+  const { at, danced } = to(HEADS_4, c("ocean-wave"));
+  expect(targetsFrom(at, mainstream).flatMap((target) => routesTo(at, target, danced, mainstream)).flatMap(({ calls }) => calls.map(({ call }) => call.call)).filter((id) => id.startsWith("and-"))).toEqual([]);
+});
 it("starts again from home", () => {
   const twice = to(c("right-and-left-thru", "heads"), c("right-and-left-thru", "heads"), HEADS_4, c("swing-thru")).danced;
   expect(routeSays(sinceHome(twice))).toBe("Heads Square Thru 4, Swing Thru");

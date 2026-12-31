@@ -5895,3 +5895,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-118-every-move-through-plus.md`](journal/2026-12-30-118-every-move-through-plus.md). **Next:** Ryan trying a few, above all for the order and the wording.
 - **2026-12-30 (117):** a dance's review says which calls were late or too soon, and whether the words are on the beat, from the microphone. Two faults in the stars by voice fixed. On `lessons`, not released.
   See [`journal/2026-12-30-117-was-it-on-the-beat.md`](journal/2026-12-30-117-was-it-on-the-beat.md). **Next:** Ryan calling a dance out loud over the band.
+- **2026-12-30 (123):** nothing stops as people come in, room for everybody in a Boys Trade from facing lines, and & Roll, & Spread and Wrong Way Thar in the hints. On `legal-starts`, not released.
+  See [`journal/2026-12-30-123-hitch-trades-and-hints.md`](journal/2026-12-30-123-hitch-trades-and-hints.md).
