@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   type CharacterBodyShape,
-  getBodyShape,
+  getLook,
   setBodyShape,
   resetBodyShape,
 } from "../services/body-shapes";
@@ -49,7 +49,7 @@ const BTN: React.CSSProperties = {
 };
 
 export function BodyEditorModal({ subjectId, onClose, onShapeChange }: BodyEditorModalProps) {
-  const [shape, setShape] = useState<CharacterBodyShape>(() => getBodyShape(subjectId));
+  const [shape, setShape] = useState<CharacterBodyShape>(() => getLook(subjectId));
   const [openSections, setOpenSections] = useState<Record<Section, boolean>>({
     head: true, body: false, forearm: false, hand: false, layout: false, eyes: false,
   });

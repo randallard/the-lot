@@ -1,10 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   EMBER_DEFAULTS,
   MYCO_DEFAULTS,
   NPC_DEFAULTS,
+  PLAYER_DEFAULTS,
+  PLAYER_LOOK,
+  RYAN_DEFAULTS,
+  RYAN_LOOK,
+  SHAPE_BOUNDS,
+  getBodyShape,
+  getLook,
   lateralClearance,
+  resetBodyShape,
   rigidParts,
+  setBodyShape,
   type CharacterBodyShape,
 } from "./body-shapes";
 
@@ -94,5 +103,41 @@ describe("lateralClearance — height-aware pair clearance", () => {
     ];
     const high = [{ y0: 2, y1: 2.1, radius: 0.2 }];
     expect(lateralClearance(low, high)).toBe(0);
+  });
+});
+
+describe("how the player and NPC Ryan look in townage", () => {
+  beforeEach(() => { localStorage.clear(); });
+  it("has Ryan as he is in the dance lessons, and the player as nobody else", () => {
+    expect(getLook("ryan")).toEqual(RYAN_LOOK);
+    expect(getLook("player")).toEqual(PLAYER_LOOK);
+    const colors = ["player", "ryan", "myco", "ember", "sprout"].map((id) => getLook(id).bodyColor);
+    expect(new Set(colors).size).toBe(5);
+    expect(getLook("myco")).toEqual(MYCO_DEFAULTS);
+  });
+  it("leaves the dance floor's bodies as they were", () => {
+    expect(getBodyShape("player")).toEqual(PLAYER_DEFAULTS);
+    expect(getBodyShape("ryan")).toEqual(RYAN_DEFAULTS);
+  });
+  it("keeps a look somebody made, but not one that's only the old one saved", () => {
+    const mine = { ...PLAYER_DEFAULTS, bodyColor: "#123456" };
+    setBodyShape("player", mine);
+    expect(getLook("player").bodyColor).toBe("#123456");
+    setBodyShape("player", PLAYER_DEFAULTS);
+    setBodyShape("ryan", RYAN_DEFAULTS);
+    expect([getLook("player"), getLook("ryan")]).toEqual([PLAYER_LOOK, RYAN_LOOK]);
+    // Whoever makes themselves the very old look but for one thing has made it.
+    setBodyShape("player", { ...PLAYER_DEFAULTS, body: { ...PLAYER_DEFAULTS.body, height: 0.6 } });
+    expect(getLook("player").body.height).toBe(0.6);
+  });
+  it("resets to the look of now", () => {
+    setBodyShape("player", { ...PLAYER_LOOK, bodyColor: "#000000" });
+    expect(resetBodyShape("player")).toEqual(PLAYER_LOOK);
+    expect(getLook("player")).toEqual(PLAYER_LOOK);
+    expect(resetBodyShape("ryan")).toEqual(RYAN_LOOK);
+  });
+  it("can be made on the editor's own sliders", () => {
+    const { head, body, forearm, layout } = PLAYER_LOOK;
+    for (const [value, { min, max }] of [[head.radius, SHAPE_BOUNDS.head.radius], [body.radius, SHAPE_BOUNDS.body.radius], [body.height, SHAPE_BOUNDS.body.height], [forearm.topRadius, SHAPE_BOUNDS.forearm.topRadius], [forearm.height, SHAPE_BOUNDS.forearm.height], [layout.headBodyGap, SHAPE_BOUNDS.layout.headBodyGap], [layout.forearmXOffset, SHAPE_BOUNDS.layout.forearmXOffset]] as const) { expect(value).toBeGreaterThanOrEqual(min); expect(value).toBeLessThanOrEqual(max); }
   });
 });

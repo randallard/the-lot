@@ -41,7 +41,7 @@ import { nudgeFriendliness, NUDGE_GAME_PLAYED, NUDGE_CHAT } from "./services/npc
 import { needsMoodCheck } from "./services/enthusiasm";
 import {
   type CharacterBodyShape,
-  getBodyShape,
+  getLook,
 } from "./services/body-shapes";
 import { BodyEditorModal } from "./overlay/BodyEditorModal";
 import {
@@ -113,11 +113,11 @@ export default function App() {
   const postGameChat = useRef(false);
   const [unreadCount, setUnreadCount] = useState(() => getTotalUnreadCount());
   const [bodyShapes, setBodyShapes] = useState<Record<string, CharacterBodyShape>>(() => ({
-    player: getBodyShape("player"),
-    myco: getBodyShape("myco"),
-    ember: getBodyShape("ember"),
-    ryan: getBodyShape("ryan"),
-    sprout: getBodyShape("sprout"),
+    player: getLook("player"),
+    myco: getLook("myco"),
+    ember: getLook("ember"),
+    ryan: getLook("ryan"),
+    sprout: getLook("sprout"),
   }));
   const handleShapeChange = useCallback((id: string, shape: CharacterBodyShape) => {
     setBodyShapes(prev => ({ ...prev, [id]: shape }));

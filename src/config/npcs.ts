@@ -155,7 +155,7 @@ Keep it casual and brief. Sometimes just "nice" or "oh sick", sometimes a senten
       kingsChessAcceptText: "King's Cooking — it's like chess but the captured pieces party at the king's castle. pretty fun, let's go",
     },
     appearance: {
-      bodyColor: "#5a5a6e",
+      bodyColor: "#3f808d",
     },
   },
   {

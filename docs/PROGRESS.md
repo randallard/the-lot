@@ -5898,4 +5898,6 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-117-was-it-on-the-beat.md`](journal/2026-12-30-117-was-it-on-the-beat.md). **Next:** Ryan calling a dance out loud over the band.
 - **2026-12-30 (123):** nothing stops as people come in, room for everybody in a Boys Trade from facing lines, and & Roll, & Spread and Wrong Way Thar in the hints. On `legal-starts`, not released.
   See [`journal/2026-12-30-123-hitch-trades-and-hints.md`](journal/2026-12-30-123-hitch-trades-and-hints.md).
+- **2026-12-30 (126):** NPC Ryan looks the same in townage as in the dance lessons, and the player's purple, with a look of their own.
+  See [`journal/2026-12-30-126-the-players-own-look.md`](journal/2026-12-30-126-the-players-own-look.md).
 - **2026-12-30 (124):** journal 123's three fixes go to townage.app on square-one `v0.26.0`: no freeze as people come in, room in a Trade across the middle, and & Roll, & Spread and Wrong Way Thar in the hints. **Next:** a tool for making dancers, mocked up for Ryan to try. See [`journal/2026-12-30-124-hitch-trades-and-hints-go-out.md`](journal/2026-12-30-124-hitch-trades-and-hints-go-out.md).

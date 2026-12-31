@@ -17,7 +17,7 @@ const FIST_BUMP_CONSTRAINT = ((): ContactConstraint => {
   if (!c) throw new Error("fistBumpMove() has no constraint");
   return c;
 })();
-import { PLAYER_DEFAULTS, NPC_DEFAULTS } from "../services/body-shapes";
+import { PLAYER_LOOK, RYAN_LOOK } from "../services/body-shapes";
 import { GameNpc } from "./GameNpc";
 import { useTrinketTracker, type TrinketTrackerState } from "./useTrinketTracker";
 import type { RushMode } from "./Player";
@@ -367,8 +367,8 @@ export function World({ onPart1Pickup, onPart2Pickup, part1CutsceneDone, inputDi
           drivenArms={drivenArms}
           playerBodyDriven={playerBodyDriven}
           npcBodyDriven={npcBodyDriven}
-          playerShape={bodyShapes?.["player"] ?? PLAYER_DEFAULTS}
-          npcShape={bodyShapes?.["ryan"] ?? NPC_DEFAULTS}
+          playerShape={bodyShapes?.["player"] ?? PLAYER_LOOK}
+          npcShape={bodyShapes?.["ryan"] ?? RYAN_LOOK}
           availabilityRef={bumpAvailability}
           move={bumpMove}
           onActiveChange={setBumping}

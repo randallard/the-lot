@@ -1,14 +1,14 @@
 /**
- * 🧪 NPC Ryan (2026-12-30, exploratory), who looks like the player does in townage before anybody changes them (Ryan, 12-30). What he's doing is read every frame, so nothing re-renders as he moves.
+ * 🧪 NPC Ryan (2026-12-30, exploratory), who looks as he does in townage (Ryan, 12-30). What he's doing is read every frame, so nothing re-renders as he moves.
  */
 import { useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
-import { computePositions, deg2rad, handRotations, PLAYER_DEFAULTS } from "../services/body-shapes";
+import { computePositions, deg2rad, handRotations, RYAN_LOOK } from "../services/body-shapes";
 import { Eyes } from "../world/Eyes";
 /** `point` is which way to hold an arm out, in degrees from straight down towards his left (our right); `lively` is how fast he's being thrown. */
 export interface Doing { point: number | null; wave: boolean; talk: boolean; lively: number; look: number }
-const shape = PLAYER_DEFAULTS, at = computePositions(shape, 0.5, "open"), hand = shape.hand.open, turn = handRotations(hand);
+const shape = RYAN_LOOK, at = computePositions(shape, 0.5, "open"), hand = shape.hand.open, turn = handRotations(hand);
 const reach = at.shoulderY - at.handCenterY;
 function Figure({ doing }: { readonly doing: React.RefObject<Doing> }) {
   const all = useRef<THREE.Group>(null), left = useRef<THREE.Group>(null), right = useRef<THREE.Group>(null), lids = useRef<THREE.Group>(null);
