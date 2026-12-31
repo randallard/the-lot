@@ -1,6 +1,6 @@
 /** 🧪 Asking Claude, for one short answer. */
 import Anthropic from "@anthropic-ai/sdk";
-import { costOf, MODEL, MOST_OUT } from "./limits";
+import { costOf, MODEL, MOST_OUT } from "./limits.js";
 
 export interface Turn { readonly role: "user" | "assistant"; readonly content: string }
 /** `cost` is what it came to, or null when nobody can say, and `text` is null when it wouldn't answer or didn't finish. */

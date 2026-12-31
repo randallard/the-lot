@@ -5869,3 +5869,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   [the journal](journal/2026-12-30-106-ryans-chicken-plucker.md).
 - **2026-12-30 (107):** people can ask NPC Ryan a question, on the squares page and the music page: ten a day each, $5 a month in all. Pretend answers until there's a key.
   See [`journal/2026-12-30-107-ask-npc-ryan.md`](journal/2026-12-30-107-ask-npc-ryan.md). **Needs Ryan:** an Anthropic workspace with a $5 limit and its key, and Redis on Vercel. **Next:** read real answers.
+- **2026-12-30 (108):** RELEASED to townage.app on square-one `v0.24.0`: NPC Ryan's lessons, who's dancing, 24 Plus calls, and stars that keep turning. Asking him a question is switched off until there's a key.
+  See [`journal/2026-12-30-108-npc-ryan-goes-to-townage.md`](journal/2026-12-30-108-npc-ryan-goes-to-townage.md). **Next:** what Ryan finds in the voice and music lessons, and the last four Plus calls.
