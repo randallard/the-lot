@@ -7,7 +7,7 @@ import type { Middle } from "./in-twos";
 import { route } from "./rounds";
 import type { Spot } from "./square-set";
 
-const FIGURES = ["loop", "track", "peel", "cycle", "round-outside", "load", "trade-ahead", "coordinate"] as const satisfies readonly CallStep["figure"][];
+const FIGURES = ["loop", "track", "peel", "cycle", "round-outside", "load", "trade-ahead", "coordinate", "spread"] as const satisfies readonly CallStep["figure"][];
 export type Trails = (typeof FIGURES)[number];
 export const inTrails = (figure: CallStep["figure"]): figure is Trails => FIGURES.some((f) => f === figure);
 
@@ -29,6 +29,8 @@ export interface Trail {
   readonly arm: number;
   /** What the two biggest of the eight need (m). */
   readonly most: number;
+  /** Whether whoever they do it with faces the other way. */
+  readonly opposite: boolean;
 }
 /** Straight, or round part of a circle, at one walk: how far it is, and where that leaves them, from facing along z at nothing. */
 type Leg = { readonly on: number } | { readonly by: number; readonly r: number };
@@ -63,7 +65,7 @@ function walked(from: Spot, to: Spot, legs: readonly Leg[]): (u: number) => Midd
 }
 
 /** Where they are, `u` (0–1) of the way through. How far ahead they go, how wide they turn and how soon are what leaves the most room, found by trying them on dancers of all sizes. */
-export function trailWalk(figure: Trails, { from, to, first, hand, near, home, room, arm, most }: Trail): (u: number) => Middle {
+export function trailWalk(figure: Trails, { from, to, first, hand, near, home, room, arm, most, opposite }: Trail): (u: number) => Middle {
   const way = hand === "left" ? 1 : -1;
   const [sin, cos] = [Math.sin(from.yaw), Math.cos(from.yaw)];
   const [ahead, left] = [(to.x - from.x) * sin + (to.z - from.z) * cos, (to.x - from.x) * cos - (to.z - from.z) * sin];
@@ -130,6 +132,11 @@ export function trailWalk(figure: Trails, { from, to, first, hand, near, home, r
         const left = room * passes(u) * ease(u / 0.12) * ease((1 - u) / 0.12);
         return { x: aside * out * cos + ahead * sin + left * Math.cos(yaw), z: -aside * out * sin + ahead * cos - left * Math.sin(yaw), dx: 0, dz: 0, yaw };
       };
+    }
+    case "spread": {
+      // In front of whoever's coming the other way, or behind them; and both in front if they face opposite ways, nose to nose.
+      const by = (first ? 0.5 : opposite ? 0.5 : -0.5) * room;
+      return (u) => { const e = ease(u); const off = by * Math.sin(Math.PI * e); return { x: mix(from.x, to.x, e), z: mix(from.z, to.z, e), dx: off * sin, dz: off * cos, yaw: from.yaw }; };
     }
     case "coordinate": {
       // How far ahead of the middle they are, and how far out from the line down it: to the left by the right hand.

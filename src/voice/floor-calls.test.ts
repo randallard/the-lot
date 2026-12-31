@@ -105,7 +105,8 @@ describe("hearForFloor", () => {
       ["step to a wave grand swing through", lines, ["Step to a Wave", "Grand Swing Thru"]], ["grand left swing thru", lines, ["Grand Left Swing Thru"]], ["touch a quarter triple scoot", lines, ["Touch a Quarter", "Triple Scoot"]],
       ["follow your neighbor", waves, ["Follow Your Neighbor"]], ["follow your neighbour and roll", waves, ["Follow Your Neighbor", "& Roll"]], ["linear cycle", waves, ["Linear Cycle"]], ["peel the top", waves, ["Peel the Top"]], ["peel off", waves, ["Peel Off"]],
       ["explode and star through", waves, ["Explode and", "Star Thru"]], ["explode the wave", waves, ["Explode the Wave"]], ["explode and load the boat", waves, ["Explode and", "Load the Boat"]], ["swing thru boys run crossfire", waves, ["Swing Thru", "Boys Run", "Crossfire"]], ["load the boat", lines, ["Load the Boat"]], ["touch a quarter coordinate", lines, ["Touch a Quarter", "Coordinate"]], ["left touch a quarter co ordinate and roll", lines, ["Left Touch a Quarter", "Coordinate"]],
-      ["track two", out, ["Track 2"]], ["track to swing through", out, ["Track 2", "Swing Thru"]], ["peel off", out, ["Peel Off"]],
+      ["track two", out, ["Track 2"]], ["ferris wheel and spread", after("heads square through four", "veer left"), ["Ferris Wheel", "& Spread"]], ["follow your neighbor and spread", waves, ["Follow Your Neighbor", "& Spread"]], ["dixie grand allemande left", after("heads star through"), ["Dixie Grand", "Allemande Left"]],
+      ["track to swing through", out, ["Track 2", "Swing Thru"]], ["peel off", out, ["Peel Off"]],
     ] as const) expect(names(take(said, from).taken), said).toEqual(calls);
   });
   it("hears & Roll after a call that anybody's turning at the end of, and not after one they're not", () => {
