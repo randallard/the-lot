@@ -5850,3 +5850,6 @@ and [`reviews/`](reviews/README.md) for stance reviews._
 
 - **2026-12-30 (103):** in NPC Ryan's lessons the centers arch for a Dive Thru, and the calls he names are there to press. On `lessons`, not released. **Next:** calling out loud. See
   [the journal](journal/2026-12-30-103-the-centers-arch.md).
+
+- **2026-12-30 (104):** NPC Ryan teaches calling out loud: a dance read off a card, then one with nothing to read. On `lessons`, not released, and not yet tried with a real voice. **Next:** review,
+  a part at a time. See [the journal](journal/2026-12-30-104-calling-out-loud.md).

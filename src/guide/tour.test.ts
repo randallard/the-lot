@@ -2,6 +2,8 @@ import { dance, fasr, isAllemande, isGrand, isHome, SQUARED_SET, type Danced, ty
 import { expect, it } from "vitest";
 import { offersFrom } from "../dance/offers";
 import { BEATING, howWas, nextRound, STARS } from "./beat";
+import { missedSince } from "./misses";
+import type { Said } from "../voice/calling-session";
 import { gotHome, PLUCKER } from "./plucker";
 import { work } from "../dance/ways";
 import { FIRST, HOMES, homeWith, HOMEWARD, inMove, MOVES } from "./moves";
@@ -146,4 +148,21 @@ it("has the centers arch and the outsides dive, everywhere they Dive Thru", () =
     if (say.includes("arch")) expect(say).toMatch(/centers arch and the outsides dive/);
   }
   expect(dives).toBe(2);
+});
+it("wants a dance read out loud, then one with nothing to read, and doesn't count one he had to rescue", () => {
+  const calls = PLUCKER.map((s) => s.call);
+  const read = gotHome({ part: "aloud", homes: 0 }, calls);
+  expect(read.part).toBe("heard");
+  expect(gotHome({ ...read, part: "byvoice" }, calls).part).toBe("voiced");
+  expect(gotHome({ part: "byvoice", homes: 0, helped: true }, calls)).toEqual({ part: "byvoice", homes: 0, helped: false });
+});
+it("counts what was missed since the last call that was taken, or since they said to keep trying", () => {
+  const talk = (n: number): Said => ({ n, words: "swan drew", at: 0, how: null, became: { kind: "talk" } });
+  const danced = dance(SQUARED_SET, { call: "square-thru", who: "heads", count: 4 });
+  if (danced === null) throw new Error("no Square Thru");
+  const taken: Said = { ...talk(1), became: { kind: "taken", danced, lead: null, back: false } };
+  expect(missedSince([], 0)).toHaveLength(0);
+  expect(missedSince([talk(0), taken, talk(2), talk(3)], 0).map((s) => s.n)).toEqual([2, 3]);
+  expect(missedSince([talk(0), taken, talk(2), talk(3)], 3)).toHaveLength(1);
+  expect(missedSince([talk(0), taken], 0)).toHaveLength(0);
 });

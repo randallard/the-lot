@@ -32,3 +32,11 @@
 .guide-calls > div { max-height: 100%; overflow-y: auto; align-content: start; }
 .guide-calls[data-picture="true"] { height: 232px; }
 .guide-picture { flex: none; margin-left: -4px; }
+/* Calling out loud: a card to read from, as big as a phone at arm's length needs. */
+.guide-aloud { display: grid; gap: 8px; align-content: start; }
+.guide-aloud p { margin: 0; }
+.guide-cue { display: grid; gap: 2px; padding: 12px 14px; border: 3px solid light-dark(#2b6571, #6fb3c1); border-radius: 12px; }
+.guide-cue small { font-size: 14px; }
+.guide-cue b { font-size: 24px; line-height: 1.15; }
+.guide-hears { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.guide-calls.is-teaching { display: block; }
