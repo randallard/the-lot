@@ -7,7 +7,9 @@
 .dancers :is(button, input):focus-visible, .dancers-mix:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
 .dancers :is(button[aria-pressed="true"], .is-go) { background: var(--ink); color: var(--page); font-weight: 600; }
 .dancers button:disabled { background: var(--rail); color: var(--quiet); }
-.dancers-rows { position: absolute !important; inset: 0; pointer-events: none; }
+/* The canvas sets its own place and takes taps, so both need saying over it: the buttons are underneath. */
+.dancers-rows, .dancers-rows * { pointer-events: none !important; }
+.dancers-rows { position: absolute !important; inset: 0; }
 /* Along the wall: each row has its own stretch of floor. */
 .dancers-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .dancers-line { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 196px; background: repeating-linear-gradient(var(--wall) 0 134px, var(--edge) 134px 136px, var(--floor) 136px 196px); }
