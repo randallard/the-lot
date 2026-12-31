@@ -12,7 +12,7 @@ const step = (say: string, call: SquareCall["call"], who: SquareCall["who"] = "a
 export const PLUCKER: readonly Step[] = [
   step("You’ve danced a Chicken Plucker. Now you get to call one! Start with the heads.", "square-thru", "heads", 4),
   step("Everybody’s got their corner, so you could Allemande Left right now. Let’s take the long way instead.", "right-and-left-thru"),
-  step("Now the outsides arch and the centers dive.", "dive-thru"),
+  step("Now the centers arch and the outsides dive in.", "dive-thru"),
   step("Send the centers across.", "pass-thru", "centers"),
   step("Halfway. The boys have their right-hand girl now, not their corner. So we do it all again.", "right-and-left-thru"),
   step("Dive again.", "dive-thru"),

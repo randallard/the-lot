@@ -12,6 +12,8 @@ export interface Way {
   /** Before it's called, and once they've danced it. */
   readonly before: string;
   readonly after: string;
+  /** The call he says would come next, so it has to be there to press. */
+  readonly next?: SquareCall;
 }
 export interface Move { readonly id: SquareCall["call"]; readonly name: string; readonly tell: string; readonly ways: readonly Way[] }
 const c = (call: SquareCall["call"], who: SquareCall["who"] = "all", count?: 2 | 3 | 4): SquareCall => ({ call, who, ...(count === undefined ? {} : { count }) });
@@ -25,7 +27,7 @@ export const MOVES: readonly Move[] = [
     ways: [
       { setup: [], call: FOUR, before: "Start with all four hands.", after: "Four hands, and everybody’s facing their corner, in sequence. That’s your Allemande Left." },
       { setup: [], call: TWO, before: "Now stop it at two hands.", after: "Two hands takes them to somebody else’s partner, and out of sequence. A Right and Left Thru would fix the sequence." },
-      { setup: [], call: c("square-thru", "heads", 3), before: "Three hands this time.", after: "Three hands puts the heads with their partners, facing out. One California Twirl and they’re home!" },
+      { setup: [], call: c("square-thru", "heads", 3), before: "Three hands this time.", after: "Three hands puts the heads with their partners, facing out. One California Twirl and they’re home!", next: c("california-twirl", "heads") },
       { setup: [STAR], call: c("square-thru", "centers", 3), before: "I called a Heads Star Thru for you. Now the centers can Square Thru 3.", after: "Corners, in sequence! Star Thru, Square Thru 3, Allemande Left: that’s one to keep." },
     ],
   },
@@ -40,15 +42,15 @@ export const MOVES: readonly Move[] = [
   {
     id: "dive-thru", name: "Dive Thru", tell: "Dive Thru. It’s how you get two couples facing in the middle, with the other two waiting behind them.",
     ways: [
-      { setup: [FOUR], call: c("dive-thru"), before: "The ones on the outside make the arch.", after: "Now only the centers have somebody to dance with, so it’s Centers for the next one." },
+      { setup: [FOUR], call: c("dive-thru"), before: "The centers make the arch, and the outsides dive in.", after: "Now only the centers have somebody to dance with, so it’s Centers for the next one." },
     ],
   },
   {
     id: "pass-thru", name: "Pass Thru", tell: "Pass Thru. The plainest call there is, and it’s how everybody gets to somebody new.",
     ways: [
       { setup: [FOUR, c("dive-thru")], call: c("pass-thru", "centers"), before: "Two couples in the middle: send the centers across.", after: "They’ve met the couple who were waiting, so everybody’s facing somebody new." },
-      { setup: [FOUR], call: c("pass-thru"), before: "Now everybody, from here.", after: "Half of them are facing out. A Trade By brings them back, to somebody new." },
-      { setup: [TWO, c("star-thru")], call: c("pass-thru"), before: "And from lines.", after: "All eight are facing out. Wheel and Deal turns them back in." },
+      { setup: [FOUR], call: c("pass-thru"), before: "Now everybody, from here.", after: "Half of them are facing out. A Trade By brings them back, to somebody new.", next: c("trade-by") },
+      { setup: [TWO, c("star-thru")], call: c("pass-thru"), before: "And from lines.", after: "All eight are facing out. Wheel and Deal turns them back in.", next: c("wheel-and-deal") },
     ],
   },
 ];
@@ -61,9 +63,9 @@ export const HOMES = 2;
 export const isLike = (a: SquareCall, b: SquareCall): boolean => a.call === b.call && a.who === b.who && a.count === b.count;
 const IN_ALL: readonly SquareCall[] = [FOUR, TWO, c("right-and-left-thru"), c("dive-thru"), c("pass-thru", "centers"), c("allemande-left"), c("right-and-left-grand")];
 
-/** Out of what's legal, what they have while it's this move: the Chicken Plucker's calls, and this one's every way with what sets it up. */
+/** Out of what's legal, what they have while it's this move: the Chicken Plucker's calls, and this one's every way with what sets it up and what he says comes next. */
 export function inMove(move: Move, legal: readonly Danced[], home: boolean, grand: boolean): readonly Danced[] {
-  const all = [...IN_ALL, ...move.ways.flatMap((w) => [...w.setup, w.call])];
+  const all = [...IN_ALL, ...move.ways.flatMap((w) => [...w.setup, w.call, ...(w.next === undefined ? [] : [w.next])])];
   return legal.filter(({ call }) => all.some((a) => isLike(call, a)) && (call.call !== "right-and-left-grand" || (grand && !home)) && (call.call !== "allemande-left" || !home));
 }
 const written = (calls: readonly SquareCall[]): string => calls.filter(({ call }) => call !== "promenade").map(({ call, who, count }) => [call, who, count ?? ""].join(" ").trim()).join(", ");

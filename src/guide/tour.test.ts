@@ -121,3 +121,29 @@ it("wants four on the beat, then four by ear, and doesn't count a dance he had t
   expect(howWas({ gold: false, stars: 5 })).toMatch(/^5 stars, all by ear/);
   expect(gotHome({ ...l, helped: true }, calls, 6)).toEqual({ ...l, helped: false });
 });
+it("has every call he names there to press, once they've danced the one before it", () => {
+  const NAMED: readonly (readonly [string, SquareCall["call"]])[] = [["Trade By", "trade-by"], ["Wheel and Deal", "wheel-and-deal"], ["California Twirl", "california-twirl"], ["Right and Left Thru", "right-and-left-thru"], ["same call again", "right-and-left-thru"], ["your Allemande Left", "allemande-left"]];
+  let named = 0;
+  for (const move of MOVES) for (const w of move.ways) {
+    const at = to(SQUARED_SET, ...w.setup, w.call);
+    const there = inMove(move, offersFrom(at), isHome(at), isGrand(at)).map((d) => d.call.call);
+    for (const [name, call] of NAMED) if (w.after.includes(name)) { named += 1; expect(there, `${move.name}: ${w.after}`).toContain(call); }
+  }
+  expect(named).toBe(7);
+});
+it("has the centers arch and the outsides dive, everywhere they Dive Thru", () => {
+  // Whoever arches ends up outside, and twirls to face back in.
+  const outside = (at: SquareSet) => Object.entries(at).filter(([, p]) => Math.max(Math.abs(p.x), Math.abs(p.y)) > 2).map(([k]) => k).sort();
+  let at: SquareSet = SQUARED_SET;
+  let dives = 0;
+  for (const { call, say } of PLUCKER) {
+    const from = at;
+    at = to(at, call);
+    if (call.call !== "dive-thru") continue;
+    dives += 1;
+    expect(outside(from)).toHaveLength(4);
+    expect(outside(at).some((k) => outside(from).includes(k))).toBe(false);
+    if (say.includes("arch")) expect(say).toMatch(/centers arch and the outsides dive/);
+  }
+  expect(dives).toBe(2);
+});

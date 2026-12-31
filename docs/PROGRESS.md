@@ -5847,3 +5847,6 @@ and [`reviews/`](reviews/README.md) for stance reviews._
 
 - **2026-12-30 (97):** NPC Ryan teaches calling to music: a tune, how fast, and four calls on the beat, first with the next call turning gold and then by ear. On `lessons`, not
   released. **Next:** calling out loud. See [the journal](journal/2026-12-30-97-calling-to-music.md).
+
+- **2026-12-30 (103):** in NPC Ryan's lessons the centers arch for a Dive Thru, and the calls he names are there to press. On `lessons`, not released. **Next:** calling out loud. See
+  [the journal](journal/2026-12-30-103-the-centers-arch.md).
