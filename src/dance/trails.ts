@@ -110,10 +110,15 @@ export function trailWalk(figure: Trails, { from, to, first, hand, near, home, r
       // Those going round to the left are on the inside, so that everybody's passed by the right.
       const out = -way;
       const put = (a: number, f: number) => ({ x: a * out * cos + f * sin, z: -a * out * sin + f * cos });
-      const w = way > 0 ? [-0.274, -0.309, 1.309, 1.33] as const : [0.863, -0.207, 2.308, 1.031] as const;
-      const walk = route([from, put(home + w[0] * room, w[1] * near), put(w[3] * home, near + w[2] * room), put(-w[3] * home, near + w[2] * room), put(-home - w[0] * room, w[1] * near), to], from.yaw, to.yaw);
+      const w = way > 0 ? [-0.206, -0.284, 1.358, 1.392] as const : [1.174, 0.122, 2.296, 1.039] as const;
+      // Both lanes go by the biggest two in the square, so that a small one outside doesn't cut in on a big one.
+      const lane = most + 0.06;
+      const walk = route([from, put(home + w[0] * lane, w[1] * near), put(w[3] * home, near + w[2] * lane), put(-w[3] * home, near + w[2] * lane), put(-home - w[0] * lane, w[1] * near), to], from.yaw, to.yaw);
       // Round the outside they've no need to open out with the ones in the middle.
-      return (u) => { const p = walk(u); const g = ease(u / 0.1) * ease((1 - u) / 0.1); return { x: p.x * (1 - g), z: p.z * (1 - g), dx: p.x * g, dz: p.z * g, yaw: p.yaw }; };
+      // They turn in beside the other one evenly, whatever the last step of the way does.
+      const last = walk(0.8).yaw;
+      const turnIn = Math.atan2(Math.sin(to.yaw - last), Math.cos(to.yaw - last));
+      return (u) => { const p = walk(u); const g = ease(u / 0.1) * ease((1 - u) / 0.1); return { x: p.x * (1 - g), z: p.z * (1 - g), dx: p.x * g, dz: p.z * g, yaw: u < 0.8 ? p.yaw : last + turnIn * ease((u - 0.8) / 0.2) }; };
     }
     case "load": {
       // Up past the ones across from them, a quarter out, half round whoever's beside them there, one inside and one outside, and across.

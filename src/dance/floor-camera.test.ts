@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { look, LOOK_AT, seenAt, stageView } from "./floor-camera";
+import { FOV, look, LOOK_AT, seenAt, stageView } from "./floor-camera";
 
 const phone = 919 / 1208;
 
@@ -20,6 +20,14 @@ describe("the view from the stage", () => {
     expect(from(8, phone).up).toBeCloseTo(from(3, phone).up, 9);
     expect(from(8, phone).back).toBeGreaterThan(from(3, phone).back);
     expect(from(3, 0.5).back).toBeGreaterThan(from(3, phone).back);
+  });
+  it("sees the floor a meter and a half in front of the nearest square, in a short, wide picture as in a tall one", () => {
+    for (const half of [{ x: 3.3, z: 3.3 }, { x: 8, z: 3.3 }, { x: 6.443, z: 9.665 }]) for (const screen of [phone, 1.36, 2.2]) {
+      const [, y, z] = stageView(half, screen);
+      const down = Math.atan2(y - LOOK_AT[1], z) + (FOV * Math.PI) / 360;
+      // Where the bottom of the picture meets the floor.
+      expect(z - y / Math.tan(down)).toBeGreaterThan(half.z + 1.49);
+    }
   });
 });
 

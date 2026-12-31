@@ -5829,6 +5829,8 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-120-two-more-and-quicker-hints.md`](journal/2026-12-30-120-two-more-and-quicker-hints.md).
 - **2026-12-30 (121):** the last four Plus calls, on `legal-starts`: all 28. Not released; the 24 before them are. **Next:** Ryan's pick.
   See [`journal/2026-12-30-121-the-last-four-plus-calls.md`](journal/2026-12-30-121-the-last-four-plus-calls.md).
+- **2026-12-30 (122):** nobody crowds in a Load the Boat, and the picture while calling shows dancers to their feet. On `legal-starts`, not released. **Next:** what phones write for the Plus calls, once Ryan's tried some aloud.
+  See [`journal/2026-12-30-122-load-the-boat-and-feet.md`](journal/2026-12-30-122-load-the-boat-and-feet.md).
 - **2026-12-30 (77):** the thars are on `lessons`, with their checkers drawn apart. Not released. **Next:** Ryan's look, then what he picks.
   See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
 - **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.
@@ -5879,3 +5881,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-110-the-timing-page-goes-to-townage.md`](journal/2026-12-30-110-the-timing-page-goes-to-townage.md). **Next:** whether the floor's stars go by the same rule, and where the page is linked from.
 - **2026-12-30 (111):** `#timing` is in the phone's own font, with no debug gear over its button.
   See [`journal/2026-12-30-111-the-timing-page-in-the-phones-font.md`](journal/2026-12-30-111-the-timing-page-in-the-phones-font.md). **Next:** as for (110).
+- **2026-12-30 (113):** RELEASED to townage.app: dancers show to their feet while calling, and Load the Boat has room for everybody (122).
+  See [`journal/2026-12-30-113-feet-and-load-the-boat-go-to-townage.md`](journal/2026-12-30-113-feet-and-load-the-boat-go-to-townage.md). **Next:** (112), once Ryan's tried it.
