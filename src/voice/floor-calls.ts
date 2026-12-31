@@ -34,6 +34,8 @@ export interface Heard {
   readonly with?: "partner" | "corner";
   /** The word after it, counting only the words that count. */
   readonly ends: number;
+  /** The word it starts on, counted the same way. */
+  readonly begins: number;
   /** The words it was heard in, and whether they spell it, are what it was taught, or only sound like it. */
   readonly words: string;
   readonly how: How;
@@ -278,7 +280,7 @@ export function hearForFloor(text: string, start: SquareSet, offers: Offers, lea
     const more = rest(best.s.id, said, next, (j) => callAt(said, j, here, learned)?.exact === true);
     next = more.next;
     const four = best.s.id === "ladies-chain" && best.s.words[0] === "4";
-    const heard: Heard = { id: best.s.id, who: best.s.id === "ladies-in-men-sashay" ? (["men", "boys"].includes(best.s.words[0] ?? "") ? "boys" : "girls") : four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(more.face === undefined ? {} : { face: more.face }), ...(more.with === undefined ? {} : { with: more.with }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ...(isLeftToo(best.s.id) && best.s.words.includes("left") ? { way: "left" as const } : {}), ...(best.s.id === "star-promenade" ? named(best.s.words) : {}), ...(best.s.id === "arm-turn" ? { way: best.s.words.includes("left") ? "left" as const : "right" as const, ...named(best.s.words.slice(0, 2)) } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
+    const heard: Heard = { id: best.s.id, begins: i, who: best.s.id === "ladies-in-men-sashay" ? (["men", "boys"].includes(best.s.words[0] ?? "") ? "boys" : "girls") : four ? "girls" : own ? null : who?.who ?? null, count: count ?? more.count, ...(more.into === undefined ? {} : { into: more.into }), ...(more.face === undefined ? {} : { face: more.face }), ...(more.with === undefined ? {} : { with: more.with }), ...(best.s.id === "first-couple-go-left" && best.s.words.includes("right") ? { way: "right" as const } : {}), ...(isLeftToo(best.s.id) && best.s.words.includes("left") ? { way: "left" as const } : {}), ...(best.s.id === "star-promenade" ? named(best.s.words) : {}), ...(best.s.id === "arm-turn" ? { way: best.s.words.includes("left") ? "left" as const : "right" as const, ...named(best.s.words.slice(0, 2)) } : {}), ends: next, words: said.slice(i, next).join(" "), how: best.taught === true ? "taught" : best.d === 0 ? "spelled" : "sound" };
     out.push(heard);
     i = next;
     const danced = onOffer(heard, now, turn(at));

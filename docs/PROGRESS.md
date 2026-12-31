@@ -5881,3 +5881,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-110-the-timing-page-goes-to-townage.md`](journal/2026-12-30-110-the-timing-page-goes-to-townage.md). **Next:** whether the floor's stars go by the same rule, and where the page is linked from.
 - **2026-12-30 (111):** `#timing` is in the phone's own font, with no debug gear over its button.
   See [`journal/2026-12-30-111-the-timing-page-in-the-phones-font.md`](journal/2026-12-30-111-the-timing-page-in-the-phones-font.md). **Next:** as for (110).
+- **2026-12-30 (112):** one rule for a star on the floor and on `#timing`, going by the call; calling out loud on `#timing`; a Tools sheet in the settings; NPC Ryan offers the page with the stars. On `lessons`, not released.
+  See [`journal/2026-12-30-112-one-rule-for-a-star.md`](journal/2026-12-30-112-one-rule-for-a-star.md). **Next:** Ryan calling out loud on it.

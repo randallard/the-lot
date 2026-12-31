@@ -1,25 +1,27 @@
 /** The microphone behind `calling-session.ts`: starts and stops the recogniser, times the pauses, and hands on each call as it's taken. */
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import type { Danced, SquareSet, Who } from "square-one";
+import type { Danced, SquareCall, SquareSet, Who } from "square-one";
+import type { Moment } from "../timing/timing";
 import { calling, NOT_CALLING, patience, pending, type Calling, type CallingAction, type Trouble } from "./calling-session";
 import type { Offers } from "./floor-calls";
 import { letGo, listen, openMicrophone } from "./listen";
-import { onTheBeat, type Floor } from "./lead";
+import { onTheBeat, type Floor, type Lead } from "./lead";
 import type { Voice } from "./voice-profile";
 import { LAG_MS } from "./when-to-call";
 import { recognitionHere } from "./web-speech";
 
-export function useCalling({ offers, turn, length, floor, voice, standing, onCalls }: { offers: Offers; /** Whose turn it still is, heads' or sides'. */ turn: (at: SquareSet) => Who | null; /** How long a call takes from there (beats). */ length: (from: SquareSet, danced: Danced) => number; /** Where the dancers have got to. */ floor: () => Floor; /** What it's learned about whoever's calling. */ voice: Voice | null; /** Where the set will be after everything in the line. */ standing: () => SquareSet; onCalls: (calls: readonly Danced[], /** Those said right on the beat. */ onBeat: readonly Danced[]) => void }): { session: Calling; start: () => void; stop: () => void; /** The microphone wouldn't go for somebody else on the page. */ fail: (why: Trouble) => void; /** Calls taken back out of the line. */ back: (calls: readonly Danced[]) => void; clearLog: () => void } {
+export function useCalling({ offers, turn, length, moment, floor, voice, standing, onCalls }: { offers: Offers; /** Whose turn it still is, heads' or sides'. */ turn: (at: SquareSet) => Who | null; /** How long a call takes from there (beats). */ length: (from: SquareSet, danced: Danced) => number; /** When it's best to start saying one, and in how many beats. */ moment: (call: SquareCall) => Moment & { readonly words: number }; /** Where the dancers have got to. */ floor: () => Floor; /** What it's learned about whoever's calling. */ voice: Voice | null; /** Where the set will be after everything in the line. */ standing: () => SquareSet; onCalls: (calls: readonly Danced[], /** Those said right on the beat. */ onBeat: readonly Danced[], /** How far ahead each was. */ leads: readonly (Lead | null)[]) => void }): { session: Calling; start: () => void; stop: () => void; /** The microphone wouldn't go for somebody else on the page. */ fail: (why: Trouble) => void; /** Calls taken back out of the line. */ back: (calls: readonly Danced[]) => void; clearLog: () => void } {
   const [session, setSession] = useState(NOT_CALLING);
   const nowRef = useRef<Calling>(NOT_CALLING);
   const send = useEffectEvent((action: CallingAction) => {
     const before = nowRef.current;
-    const next = calling({ offers, turn, length, lag: voice?.lag ?? LAG_MS, ...(voice === null ? {} : { learned: voice.learned }) })(before, action);
+    const next = calling({ offers, turn, length, moment, lag: voice?.lag ?? LAG_MS, ...(voice === null ? {} : { learned: voice.learned }) })(before, action);
     nowRef.current = next;
     setSession(next);
     if ((action.type === "heard" || action.type === "still") && next.taken.length > before.taken.length) {
       const more = next.taken.slice(before.taken.length);
-      onCalls(more, more.filter((d) => next.log.some(({ became }) => became.kind === "taken" && became.danced === d && became.lead !== null && onTheBeat(became.lead))));
+      const leads = more.map((d) => { const was = next.log.find(({ became }) => became.kind === "taken" && became.danced === d)?.became; return was?.kind === "taken" ? was.lead : null; });
+      onCalls(more, more.filter((_, i) => { const lead = leads[i] ?? null; return lead !== null && onTheBeat(lead); }), leads);
     }
   });
   const hear = useEffectEvent((text: string, final: boolean) => { send({ type: "heard", text, final, at: performance.now(), stand: standing(), floor: floor() }); });

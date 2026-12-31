@@ -6,5 +6,5 @@
 /* Who's dancing, in settings. */
 .r2p.squares .crowd-row { display: flex; align-items: center; gap: 8px; }
 .r2p.squares .crowd-row label { flex: none; font-size: 14px; }
-.r2p.squares .crowd-row select { flex: 1; min-width: 0; padding: 0 4px; text-overflow: ellipsis; }
+.r2p.squares .crowd-row select { flex: 1; min-width: 0; border: 1px solid var(--quiet); background: transparent; color: inherit; padding: 0 4px; text-overflow: ellipsis; }
 .r2p.squares .crowd-row button { flex: none; padding: 0 12px; }
