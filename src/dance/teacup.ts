@@ -72,7 +72,7 @@ export function cupWalk(s: SquareSet, { steps }: Danced, { start, end, at, beats
     const where = (v: number): Place => {
       const w = Math.min(1, Math.max(0, v));
       if (!inStar) return round({ x: 0, z: 0 }, mix(r0, r1, w), a0 + by * w);
-      const near = mix(mix(r0, star, ease(w / 0.36)), r1, ease((w - 0.64) / 0.36));
+      const near = mix(mix(r0, star, ease(w / 0.4)), r1, ease((w - 0.6) / 0.4));
       return round({ x: 0, z: 0 }, near, a0 + by * ease((w - 0.06) / 0.88));
     };
     // At one walk, however the way there winds.

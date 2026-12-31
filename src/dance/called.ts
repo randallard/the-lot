@@ -1737,7 +1737,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
     if (now.figure === "cup-star" || (now.figure === "arm-turn" && danced.call.call === "teacup-chain")) for (const part of partsOf(now)) for (const [k, l] of part.pairs) {
       const by = part.hand === "left" ? 0 : 1;
       const [a, b] = [DANCERS.indexOf(k), DANCERS.indexOf(l)];
-      hold(Math.min(a, b), Math.max(a, b), [by, by], true, nth(at, i) + (now.figure === "cup-star" ? 1.7 : 0.7), nth(at, i + 1) - (now.figure === "cup-star" ? 1.7 : 0.7), undefined, now.figure === "cup-star" ? 1 : UP);
+      hold(Math.min(a, b), Math.max(a, b), [by, by], true, nth(at, i) + (now.figure === "cup-star" ? 2.3 : 0.7), nth(at, i + 1) - (now.figure === "cup-star" ? 2.3 : 0.7), undefined, now.figure === "cup-star" ? 1.2 : UP);
     }
     // Four in a star of their own, two and two across it.
     if (now.figure === "gear") for (const part of partsOf(now)) for (const [m, n] of [[0, 2], [1, 3]] as const) {
