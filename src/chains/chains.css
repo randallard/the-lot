@@ -49,3 +49,9 @@
 .chain-swaps { grid-column: 1 / -1; display: grid; gap: 6px; padding: 8px 0 6px; font-size: 15px; line-height: 1.35; }
 .r2p.squares .chain-swaps button { min-height: 44px; padding: 8px 12px; background: var(--rail); color: var(--ink); font-size: 16px; font-weight: 600; text-align: left; }
 .r2p .chain-swaps button small { display: block; padding: 0; color: var(--quiet); font-weight: 400; }
+
+/* The beats behind a call, with a dot where each syllable landed. The heavy line is where they stepped off. */
+.beat-strip { grid-column: 1 / -1; display: block; max-width: 100%; height: auto; margin: 4px 0 2px; }
+.beat-strip line { stroke: var(--quiet); stroke-width: 1; }
+.beat-strip .is-step { stroke: var(--ink); stroke-width: 3; }
+.beat-strip circle { fill: light-dark(#c98a00, #ffc247); }

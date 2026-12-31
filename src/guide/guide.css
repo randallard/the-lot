@@ -11,7 +11,7 @@
 .guide-bubble div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .guide-bubble button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--rail); color: var(--ink); font: inherit; touch-action: manipulation; }
 /* Too many to go one under another and leave room for him: the first across the top, and the rest by twos. */
-.guide-bubble .is-menu { display: grid; grid-template-columns: 1fr 1fr; }
+.guide-bubble .is-menu { display: grid; grid-template-columns: 1fr 1fr; max-height: calc(100dvh - 360px); overflow-y: auto; }
 .guide-bubble .is-menu button { min-height: 50px; padding: 4px 12px; line-height: 1.2; text-align: left; }
 .guide-bubble .is-menu .is-main { grid-column: 1 / -1; }
 .guide-bubble .is-main { background: var(--ink); color: var(--said); }

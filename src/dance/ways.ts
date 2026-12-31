@@ -38,7 +38,7 @@ export function work(ask: Ask): Answer {
     case "home": return wayHome(ask.at, 12, mayBy(taught), beyond(taught)) ?? [];
     case "lesson": {
       const may = mayBy(taught);
-      const [straight, corners] = [wayHome(ask.at, 8, may), toAllemande(ask.at, 8, may)];
+      const [straight, corners] = [wayHome(ask.at, 8, may, beyond(taught)), toAllemande(ask.at, 8, may, beyond(taught))];
       return (straight !== null && (corners === null || straight.length <= corners.length) ? straight : corners) ?? [];
     }
     case "targets": return targetsFrom(ask.at, taught);

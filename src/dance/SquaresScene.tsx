@@ -50,7 +50,7 @@ import { ENOUGH_CALLS, forTheirs, LOOKS, lookOver, marked, verdict } from "../gu
 import { AskRyan } from "../guide/AskRyan";
 import { LookBack } from "../guide/LookBack";
 import { MISSES, missedSince } from "../guide/misses";
-import { FIRST, HOMES, HOMEWARD, inMove, isLike, MOVES, PLUCKERS } from "../guide/moves";
+import { asHeSaid, CHAPTERS, FIRST, HOMES, homewardFor, inMove, isLike, MOVES, PLUCKERS, whatsNext } from "../guide/moves";
 import { answered, nextLook, reads, roundOf, SPOTTED, SPOTTING, WORDS_FOR } from "../guide/picture";
 import { gotHome, HELLO, inPlucker, isNew, keepReached, knowsHim, metHim, nudge, onlyStep, PLUCKER, reached, startLearning, whyWrong, type Lesson, type Part } from "../guide/plucker";
 import { SetWords } from "../guide/SetWords";
@@ -63,8 +63,10 @@ import { everything } from "../voice/calling-session";
 import { tallySays } from "../voice/calling-words";
 import { momentOf } from "../timing/call-moment";
 import { TimingPractice } from "../timing/TimingScene";
-import { tappedOnTheBeat, timeFor, type Floor } from "../voice/lead";
-import { callOn } from "../voice/when-to-call";
+import { drowns, round, STRAYS, timeOf, type CallTime } from "../chains/call-times";
+import { leadOf, onTheBeat, tappedOnTheBeat, timeFor, type Floor, type Lead } from "../voice/lead";
+import { lastSaid } from "../voice/syllables";
+import { callOn, LAG_MS } from "../voice/when-to-call";
 import { troubleSays } from "../voice/calling-words";
 import { TeachPanel } from "../voice/TeachPanel";
 import { useCalling } from "../voice/use-calling";
@@ -101,12 +103,14 @@ const offers = (at: Placements): readonly Danced[] => {
 /** Where they'll be once everything in the line's been danced. */
 const after = (stand: Placements, line: readonly Danced[]): Placements => line.at(-1)?.after ?? stand;
 /** How much the dancers still have to do. */
-function floorNow({ stand, call, beat, line, bpm, in: now = null, apart = 0, turned = 0, turning = 0 }: Night, voice: Voice | null): Floor {
+function floorNow({ rest, stand, call, beat, line, bpm, in: now = null, apart = 0, turned = 0, turning = 0 }: Night, voice: Voice | null): Floor {
   const all = lengthsIn(stand, now, call === null ? line : [call, ...line]);
   const left = all.reduce((a, b) => a + b, call === null ? between(stand, apart, line) + starsLeft({ turned, turning }, stand, line[0]?.call) + 2 * quartersTo(stand, waitsFor(line[0]) ?? stand) : between(call.after, neededFor(stand, call), line) - beat);
   const idle = call === null && line.length === 0;
-  return { left: Math.max(0, left), waiting: line.length, idle, home: idle && isHome(stand), beat: 60 / bpm, ...(call === null ? {} : { cue: (all[0] ?? 0) - callOn(all[0] ?? 0, voice, 60 / bpm) }) };
+  return { left: Math.max(0, left), waiting: line.length, idle, home: idle && isHome(stand), beat: 60 / bpm, ...(idle ? { stood: rest } : {}), ...(call === null ? {} : { cue: (all[0] ?? 0) - callOn(all[0] ?? 0, voice, 60 / bpm) }) };
 }
+/** The sound of a call and the phone's writing of it are about the same one if they put its start this close (beats). */
+const AGREED = 1.25;
 /** Beats to raise the arms out of a hang, or drop them back. */
 const ARMS = 1;
 /** How long everyone takes to stand still for a call (s). */
@@ -115,11 +119,11 @@ const CALM = 0.3;
 const WATCHERS_WEAR = ["#d4a5c9", "#e6c84f", "#7fc4d9", "#9ccb6b", "#e08fa0", "#b79ae0", "#f0a868", "#6fb7a4"] as const;
 
 /** The clock, and the calls still to come. */
-interface Night extends Clock { line: readonly Danced[]; /** The call before, once it's been danced. */ last: Danced | null; /** How fast they dance (beats a minute), and the band's beat a frame ago, if it's playing. */ bpm: number; heard: number | null; /** The calls danced since everyone was last home, and which of them were given right on the beat. */ chain: readonly SquareCall[]; onBeat: readonly number[]; /** Every call that was. */ starred: ReadonlySet<Danced>; /** Beats since anybody danced. */ rest: number; /** How many quarters a thar's star has gone round since, not counting whole turns. */ on: number }
+interface Night extends Clock { line: readonly Danced[]; /** The call before, once it's been danced. */ last: Danced | null; /** How fast they dance (beats a minute), and the band's beat a frame ago, if it's playing. */ bpm: number; heard: number | null; /** The calls danced since everyone was last home, and which of them were given right on the beat. */ chain: readonly SquareCall[]; onBeat: readonly number[]; /** Every call that was. */ starred: ReadonlySet<Danced>; /** When each call in the line was given, with what was said in the band's beats, and the same for the chain, with it in beats before they stepped off. */ given: ReadonlyMap<Danced, CallTime>; timing: readonly (CallTime | null)[]; /** Beats since anybody danced. */ rest: number; /** How many quarters a thar's star has gone round since, not counting whole turns. */ on: number }
 /** How long heads or sides who could be home wait in the middle for another call, before they back out (beats). */
 const PATIENCE = 4;
 type NightRef = { readonly current: Night };
-const startOf = (): Night => ({ clock: 0, arriving: 0, since: null, stand: SQUARED_SET, call: null, beat: 0, line: [], last: null, bpm: DEFAULT_BPM, heard: null, chain: [], onBeat: [], starred: new Set(), rest: 0, on: 0, in: null, out: false, apart: 0, ease: 1, joined: new Set() });
+const startOf = (): Night => ({ clock: 0, arriving: 0, since: null, stand: SQUARED_SET, call: null, beat: 0, line: [], last: null, bpm: DEFAULT_BPM, heard: null, chain: [], onBeat: [], starred: new Set(), given: new Map(), timing: [], rest: 0, on: 0, in: null, out: false, apart: 0, ease: 1, joined: new Set() });
 
 /** Somebody in the hall: where they are and what they're doing with themselves, or undefined if they aren't here. */
 function bodyAt(party: Party, night: Night, who: Who): { x: number; z: number; yaw: number; idle: Idle; hand: Record<string, number>; dancing: boolean } | undefined {
@@ -435,7 +439,7 @@ const waiting = (key: string) => { const a = theQuickFloor.answer(key); return a
  * there's nothing to dance, or when a Star Thru's still being worked out. A square that came in late starts once it's standing
  * and everybody else is home.
  */
-function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, onChain }: { nightRef: { current: Night }; party: Party; /** The band's beat, or null if there's none playing. */ music: () => number | null; onHere: () => void; onDancing: () => void; onJoined: () => void; onLine: () => void; /** Everybody's home again, by these calls. */ onChain: (chain: readonly SquareCall[], onBeat: readonly number[]) => void }) {
+function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, onChain }: { nightRef: { current: Night }; party: Party; /** The band's beat, or null if there's none playing. */ music: () => number | null; onHere: () => void; onDancing: () => void; onJoined: () => void; onLine: () => void; /** Everybody's home again, by these calls. */ onChain: (chain: readonly SquareCall[], onBeat: readonly number[], timing: readonly (CallTime | null)[]) => void }) {
   useFrame((_, frame) => {
     const night = nightRef.current;
     const delta = Math.min(frame, 0.1);
@@ -469,6 +473,8 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
       const star = { turned: night.turned ?? 0, turning: night.turning ?? 0 };
       if (starsLeft(star, night.stand, next.call) > 0.05) return;
       const { stand, turn } = starFor(night.stand, next.call, star);
+      const given = night.given.get(next);
+      if (given?.said !== undefined) { const { said, ...rest } = given; const off = heard === null ? null : Math.round(heard - beat); night.given = new Map(night.given).set(next, off === null ? rest : { ...rest, said: said.map((b) => round(b - off)) }); }
       Object.assign(night, { stand, call: next, line: rest, beat, rolling: rollingInto(night.rolling ?? null, next), ...turn });
       onLine();
     };
@@ -481,7 +487,7 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
       return;
     }
     /** Everybody's home: that's a chain. */
-    const homeAgain = () => { const { chain, onBeat } = night; night.chain = []; night.onBeat = []; if (chain.length > 0) onChain(chain, onBeat); };
+    const homeAgain = () => { const { chain, onBeat, timing } = night; night.chain = []; night.onBeat = []; night.timing = []; night.given = new Map([...night.given].filter(([d]) => night.line.includes(d))); if (chain.length > 0) onChain(chain, onBeat, timing); };
     if (night.out === true) {
       night.beat += by;
       if (night.beat < OUT) return;
@@ -504,6 +510,7 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
       if (night.beat < beats) return;
       const over = night.beat - beats;
       if (night.starred.has(call)) night.onBeat = [...night.onBeat, night.chain.length];
+      night.timing = [...night.timing, night.given.get(call) ?? null];
       Object.assign(night, { stand: call.after, last: call, call: null, beat: 0, rest: 0, ...arriving(call.call, call.after), on: 0, apart: neededFor(night.stand, call), in: drawn.left, chain: [...night.chain, night.on > 0 && call.call.on === undefined ? { ...call.call, on: night.on as Gone /* cast: it counts by quarters, or halves of them, to less than 4 (ADR-0071) */ } : call.call] });
       if (isHome(call.after) && drawn.left === null) homeAgain();
       join();
@@ -620,9 +627,39 @@ export function SquaresScene() {
   const whos = [...new Set(fits.map(({ call }) => call.who))];
   // The last people picked, if there's anything for them here.
   const to = whos.includes(who) ? who : whos.includes("all") ? "all" : whos[0];
-  const add = (picked: readonly Danced[], onBeat: readonly Danced[] = []) => { const { stand, call, line } = nightRef.current; const more = fromHere(after(stand, call === null ? line : [call, ...line]), picked, call === null && line.length === 0 ? nightRef.current.in : null); remember(more); if (onBeat.length > 0) nightRef.current.starred = new Set([...nightRef.current.starred, ...more.filter((d) => onBeat.includes(asPicked(d)))]); nightRef.current.line = [...nightRef.current.line, ...more]; setParty(hurried(party, nightRef.current)); showLine(); };
+  /** Each syllable said since the microphone opened, and the band's beat it landed on. */
+  const syllablesRef = useRef<readonly { readonly at: number; readonly beat: number }[]>([]);
+  const sounded = (at: number) => { const beat = band.beat(); if (beat !== null) syllablesRef.current = [...syllablesRef.current.slice(-60), { at, beat: beat - ((performance.now() - at) / 60000) * nightRef.current.bpm }]; };
+  /** What the microphone heard while nobody was calling, lately, in the band's beats. */
+  const strayRef = useRef<readonly number[]>([]);
+  /** What was said for these calls, in the band's beats. It's gone once it's been asked for. */
+  const saidFor = (calls: readonly Danced[]): Pick<CallTime, "said" | "drowned"> => {
+    const words = calls.reduce((n, d) => n + momentOf(d.call).words, 0);
+    const all = syllablesRef.current;
+    const at = lastSaid(all.map((s) => s.at), performance.now() - (inUse(voices)?.lag ?? LAG_MS) / 2, ((words + 2) * 60000) / nightRef.current.bpm);
+    syllablesRef.current = [];
+    strayRef.current = [...strayRef.current, ...all.filter((s) => s.at < (at[0] ?? 0)).map((s) => s.beat)].slice(-STRAYS);
+    const said = all.filter((s) => at.includes(s.at)).map((s) => s.beat);
+    return drowns(strayRef.current) ? { drowned: true } : said.length === 0 ? {} : { said };
+  };
+  const add = (picked: readonly Danced[], onBeat: readonly Danced[] = [], timing: readonly (CallTime | null)[] = []) => { const { stand, call, line } = nightRef.current; const more = fromHere(after(stand, call === null ? line : [call, ...line]), picked, call === null && line.length === 0 ? nightRef.current.in : null); remember(more); if (timing.length > 0) { const given = new Map(nightRef.current.given); more.forEach((d, i) => { const t = timing[i] ?? null; if (t !== null) given.set(d, t); }); nightRef.current.given = given; } if (onBeat.length > 0) nightRef.current.starred = new Set([...nightRef.current.starred, ...more.filter((d) => onBeat.includes(asPicked(d)))]); nightRef.current.line = [...nightRef.current.line, ...more]; setParty(hurried(party, nightRef.current)); showLine(); };
   /** By a button, which is pressed when they'd start to say it, and can be right on the beat too. */
-  const press = (more: readonly Danced[]) => { const [first] = more; add(more, first !== undefined && tappedOnTheBeat(floorNow(nightRef.current, null), momentOf(first.call)) ? [first] : []); };
+  const press = (more: readonly Danced[]) => {
+    const [first] = more;
+    if (first === undefined) return;
+    const [floor, moment] = [floorNow(nightRef.current, null), momentOf(first.call)];
+    add(more, tappedOnTheBeat(floor, moment) ? [first] : [], [timeOf("button", floor.home ? null : { ahead: floor.idle ? -(floor.stood ?? 0) : floor.left, waiting: floor.waiting + (floor.idle ? 0 : 1), least: moment.least, most: moment.most })]);
+  };
+  const spoken = (calls: readonly Danced[], onBeat: readonly Danced[], leads: readonly (Lead | null)[]) => {
+    const said = saidFor(calls);
+    // Said in one breath, only the first of them is known to be where the sound starts. That's a better clock than the phone's writing, as long as the two are nearly agreed.
+    const [now, first, lead] = [band.beat(), said.said?.[0], leads[0] ?? null];
+    const { bpm } = nightRef.current;
+    const heard = now === null || first === undefined || lead === null || calls[0] === undefined ? null : leadOf(floorNow(nightRef.current, inUse(voices)), { calls: 0, beats: 0 }, ((now - first) * 60) / bpm, momentOf(calls[0].call));
+    const better = heard !== null && lead !== null && Math.abs(heard.ahead - lead.ahead) <= AGREED ? heard : lead;
+    const starred = better === lead ? onBeat : [...calls.slice(0, 1).filter(() => better !== null && onTheBeat(better)), ...onBeat.filter((d) => d !== calls[0])];
+    add(calls, starred, leads.map((l, i) => { const t = timeOf("voice", i === 0 ? better : l); return t === null || i > 0 ? t : { ...t, ...said }; }));
+  };
   /** Where they'll be has to be the same when the way's been found, or it's the way from somewhere else. */
   const [noWay, setNoWay] = useState<{ readonly from: Placements; readonly taught: Taught } | null>(null);
   const stuck = noWay !== null && (noWay.from === then || isSameStar(noWay.from, then)) && noWay.taught === taught;
@@ -647,8 +684,8 @@ export function SquaresScene() {
   const [looking, setLooking] = useState<"list" | "last" | null>(null);
   const [toReview, setToReview] = useState(false);
   const changeChains = (next: readonly Chain[]) => { setChains(next); setKept(storeChains(next)); };
-  const keepChain = (calls: readonly SquareCall[], onBeat: readonly number[]) => { changeChains(withDanced(chains, calls, nightRef.current.bpm, undefined, onBeat)); setToReview(true); };
-  const voice = useCalling({ offers: offersNow, turn: turnOf, voice: mine, length: beatsOf, moment: momentOf, floor: () => floorNow(nightRef.current, mine), standing: () => { const { stand, call, line } = nightRef.current; return after(stand, call === null ? line : [call, ...line]); }, onCalls: add });
+  const keepChain = (calls: readonly SquareCall[], onBeat: readonly number[], timing: readonly (CallTime | null)[]) => { changeChains(withDanced(chains, calls, nightRef.current.bpm, undefined, onBeat, timing)); setToReview(true); };
+  const voice = useCalling({ offers: offersNow, turn: turnOf, voice: mine, length: beatsOf, moment: momentOf, floor: () => floorNow(nightRef.current, mine), standing: () => { const { stand, call, line } = nightRef.current; return after(stand, call === null ? line : [call, ...line]); }, onCalls: spoken, onSyllable: sounded });
   const learning = calling && teaching;
   // The melody drops while something's being said.
   const band = useBand(voice.session.now !== null);
@@ -688,11 +725,13 @@ export function SquaresScene() {
   const theirs = part === "own" || part === "free" || bettering;
   /** The call that goes the shortest way home, which they're always offered: they may not know a way out of everything yet. */
   const seeking = theirs && !isHome(then);
-  const ways = useFound(useMemo(() => (seeking ? () => findLesson(came, HOMEWARD) : null), [seeking, came]));
+  const leading = homewardFor(bettering ? 0 : learn.move);
+  const ways = useFound(useMemo(() => (seeking ? () => findLesson(came, leading) : null), [seeking, came, leading]));
   // After an Allemande Left it's the Grand, though a Promenade would be home as soon.
   const grand = seeking && isGrand(then);
-  const homeward = grand ? null : ways?.[0] ?? null;
   const way = move?.ways[learn.way];
+  const told = part === "own" && way !== undefined ? asHeSaid(way, [...chain, ...all.map((d) => d.call)]) : null;
+  const homeward = grand ? null : (told === null ? undefined : fits.find((d) => isLike(d.call, told))) ?? ways?.[0] ?? null;
   const landed = part === "way" && still && way !== undefined && !isHome(stand) && chain.some((c) => isLike(c, way.call));
   const setUp = part === "way" && still && way !== undefined && !landed && (way.setup.length === 0 || (!isHome(stand) && chain.length >= way.setup.length));
   const steps = part === "led" ? (still ? onlyStep(chain.length, fits) : []) : part === "alone" || part === "nudged" || part === "beat" ? fits
@@ -733,6 +772,8 @@ export function SquaresScene() {
   const [explaining, setExplaining] = useState(false);
   /** Asking NPC Ryan something, from his menu or the settings. */
   const [asking, setAsking] = useState(false);
+  /** Choosing a move from his menu: which group of them, or one of those once they have. */
+  const [picking, setPicking] = useState<"chapters" | number | null>(null);
   const [tools, setTools] = useState(false);
   /** Practicing when to start a call, over the floor, which waits: the dance that's there first, and whether to go on with the music after. */
   const [practicing, setPracticing] = useState<{ readonly dance?: string; readonly music: boolean } | null>(null);
@@ -830,12 +871,22 @@ export function SquaresScene() {
   const teach = (n: number) => { if (!isHome(then)) takeHome(); tour({ part: "tell", learn: { ...FIRST, move: n }, hint: false, helped: false }); };
   const callWay = () => { turnTo("way"); if (way !== undefined) callOut(way.setup); };
   const from = reached();
-  const lessonSays: Say | null = learning ? null : part === "menu" ? { text: "Hi again! Where shall we start?", picks: [
+  const onward = learn.move + 1 < MOVES.length ? [{ name: `On to ${MOVES[learn.move + 1]?.name ?? "the next"}`, go: () => { teach(learn.move + 1); } }] : [];
+  /** Where a way that went all the way home left them, which he couldn't say before they were there. */
+  const endedAt = guide?.ended === true ? move?.ways[learn.way - 1]?.after ?? null : null;
+  const picked = typeof picking === "number" ? CHAPTERS[picking] : undefined;
+  const pickMove = (n: number) => { setPicking(null); beginAt({ part: "tell", learn: { ...FIRST, move: n } }); };
+  const back = (to: "chapters" | null) => ({ name: "Back", go: () => { setPicking(to); } });
+  const lessonSays: Say | null = learning ? null
+    : part === "menu" && picked !== undefined ? { text: `${picked.name}:`, picks: [...picked.moves.map((m) => ({ name: m.name, go: () => { pickMove(MOVES.indexOf(m)); } })), back("chapters")] }
+    : part === "menu" && picking !== null ? { text: "What kind of move?", picks: [...CHAPTERS.map(({ name }, i) => ({ name, go: () => { setPicking(i); } })), back(null)] }
+    : part === "menu" ? { text: "Hi again! Where shall we start?", picks: [
       // Where they'd got to comes first.
       ...[
         { name: "Chicken Plucker", here: from === null, go: begin },
         { name: "The set’s picture", here: from === "picture", go: () => { beginAt({ part: "picture", spot: SPOTTING }); } },
         { name: typeof from === "number" && from > 0 ? `Moves, from ${MOVES[from]?.name ?? ""}` : "One move at a time", here: typeof from === "number", go: () => { beginAt({ part: "tell", learn: { ...FIRST, move: typeof from === "number" ? from : 0 } }); } },
+        { name: "Pick a move", here: false, go: () => { setPicking("chapters"); } },
         { name: "Calling to music", here: from === "music", go: () => { beginAt({ part: "tune", beat: BEATING }); } },
         { name: "Calling out loud", here: from === "voice", go: () => { beginAt({ part: "mic" }); } },
         { name: "Looking back at a dance", here: from === "review", go: () => { beginAt({ part: "back" }); } },
@@ -850,18 +901,16 @@ export function SquaresScene() {
     : part === "tell" && still && move !== null ? { text: move.tell, picks: [{ name: "Let’s call it", go: callWay }] }
     : landed ? { text: way.after, picks: [{ name: "I’ll take them home", go: () => { turnTo("own"); } }] }
     : setUp ? { text: way.before, picks: [] }
-    : part === "next" && move !== null ? { text: `Home! That’s ${String(learn.way)} of ${String(move.ways.length)} ways to use it.`, picks: [{ name: "Next one", go: callWay }] }
-    : part === "mine" && move !== null ? { text: `Now you choose. Get them home with a ${move.name} in it, two different ways.`, picks: [{ name: "My turn", go: () => { turnTo("free"); } }] }
+    : part === "next" && move !== null ? { text: `${endedAt ?? "Home!"} That’s ${String(learn.way)} of ${String(move.ways.length)} ways to use it.`, picks: [{ name: "Next one", go: callWay }] }
+    : part === "mine" && move !== null ? { text: endedAt === null ? `Now you choose. Get them home with ${move.name} in it, two different ways.` : `${endedAt} Now you choose: home with ${move.name}, two different ways.`, picks: [{ name: "My turn", go: () => { turnTo("free"); } }, ...(learn.move < PLUCKERS ? [] : onward)] }
     : theirs && guide?.hint === true && still ? (isHome(then) ? { text: "Start with any of these. Only the heads for now, to keep it simple.", picks: [{ name: "Got it", go: () => { tour({ hint: false }); } }] }
       : ready ? { text: "Look at the picture: in sequence, with their corners. Allemande Left!", picks: [{ name: "Got it", go: () => { tour({ hint: false }); } }] }
       : grand ? { text: "There’s everybody’s partner. Right and Left Grand!", picks: [{ name: "Got it", go: () => { tour({ hint: false }); } }] }
-      : ways === undefined ? { text: "Let me think…", picks: [] }
+      : ways === undefined && homeward === null ? { text: "Let me think…", picks: [] }
       : homeward === null ? { text: "I can’t see a short way from here.", picks: [{ name: "Get them home", go: bringHome }] }
       : { text: `From here I’d call ${saying(homeward.call)}.`, picks: [{ name: "Got it", go: () => { tour({ hint: false }); } }] })
     : part === "free" && learn.again && still && isHome(then) ? { text: "That’s the way you went before. Try a different one.", picks: [{ name: "OK", go: () => { tour({ learn: { ...learn, again: false } }); } }] }
-    : part === "moved" && move !== null ? { text: `Home two different ways with a ${move.name}! ${learn.move + 1 === PLUCKERS ? `That’s every move in a Chicken Plucker. There are ${String(MOVES.length - PLUCKERS)} more, or we can put some music on.` : learn.move + 1 < MOVES.length ? `Ready for ${MOVES[learn.move + 1]?.name ?? "the next"}?` : `That’s ${String(MOVES.length)} moves you can call.`}`, picks: [
-      ...(learn.move + 1 < MOVES.length ? [{ name: learn.move + 1 === PLUCKERS ? `On to ${MOVES[learn.move + 1]?.name ?? "the next"}` : "I’m ready", go: () => { teach(learn.move + 1); } }] : []),
-      ...(learn.move + 1 >= PLUCKERS ? [{ name: "Music", go: () => { tour({ part: "tune", beat: BEATING }); } }] : []), bye] }
+    : part === "moved" && move !== null ? { text: `Home two different ways with ${move.name}! ${whatsNext(learn.move)}`, picks: [...onward, ...(learn.move + 1 >= PLUCKERS ? [{ name: "Music", go: () => { tour({ part: "tune", beat: BEATING }); } }] : []), bye] }
     : part === "tune" ? { text: `Time for some music! Turn your sound on, and I’ll start the ${band.tune.id === "house" ? "house tune" : `tune you picked, ${band.tune.name}`}.`, picks: [{ name: "Play it", go: () => { band.play(band.tune); turnTo("tempo"); } }, bye] }
     : part === "tempo" ? { text: `They take a step on every beat. This is ${String(band.choice.bpm)} beats a minute. How’s that for you?`, picks: [{ name: "Just right", go: () => { turnTo("ahead"); } }, ...(band.choice.bpm > TEMPO.least ? [{ name: "Slower", go: () => { band.set({ bpm: Math.max(TEMPO.least, band.choice.bpm - 4) }); } }] : []), ...(band.choice.bpm < TEMPO.most ? [{ name: "Faster", go: () => { band.set({ bpm: Math.min(TEMPO.most, band.choice.bpm + 4) }); } }] : [])] }
     : part === "ahead" ? { text: "Start the next call just before they finish: a beat for each word. It turns gold when it’s time, and that earns a star.", picks: [{ name: "Let’s dance", go: () => { turnTo("beat"); } }, { name: "Practice the timing", go: () => { practice("plucker"); } }] }
@@ -908,7 +957,7 @@ export function SquaresScene() {
           <gridHelper args={[FLOOR, 80, hall.lines, hall.lines]} position={[-FLOOR / 2, 0, FLOOR / 2]} />
           <Walls hall={hall} />
           <CameraCrew half={half} at={middle} cue={cue} />
-          <Caller nightRef={nightRef} party={party} music={band.beat} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} onChain={(calls, onBeat) => { keepChain(calls, onBeat); setGuide((g) => (g === null ? null : gotHome(g, calls, onBeat.length))); }} />
+          <Caller nightRef={nightRef} party={party} music={band.beat} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} onChain={(calls, onBeat, timing) => { keepChain(calls, onBeat, timing); setGuide((g) => (g === null ? null : gotHome(g, calls, onBeat.length))); }} />
           {party.sets.map((set, i) => <Square key={`${String(party.first)}-${String(i)}`} set={set} square={i} party={party} nightRef={nightRef} />)}
           {party.watchers.map((shape, i) => <Person key={`${String(party.first)}-w${String(i)}`} shape={shape} color={WATCHERS_WEAR[i % WATCHERS_WEAR.length]} at={() => bodyAt(party, nightRef.current, { watcher: i })} />)}
           {stage === "arriving" && party.change?.leaving.map(({ shape, who }, k) => {
@@ -947,7 +996,7 @@ export function SquaresScene() {
           {explaining && <SetExplained set={then} away={away ?? null} onClose={() => { setExplaining(false); }} />}
           {learning ? <div className="guide-calls is-teaching"><TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); setTriedAt((said.at(-1)?.n ?? -1) + 1); if (trouble !== undefined) voice.fail(trouble); }}
             onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); setTriedAt((said.at(-1)?.n ?? -1) + 1); mic(true); voice.start(); }} /></div>
-          : <div className={`guide-calls${lookingAt !== null ? " is-looking" : bettering && !speaks ? " is-many" : ""}`} data-picture={pictured}>
+          : <div className={`guide-calls${lookingAt !== null ? " is-looking" : (bettering || (theirs && steps.length > 4)) && !speaks ? " is-many" : ""}`} data-picture={pictured}>
             {lookingAt !== null ? <LookBack calls={lookingAt} lit={lit} /> : aloud ? <Aloud session={voice.session} quiet={deaf !== null || misses.length >= MISSES} cue={saidNext === null ? null : saying(saidNext)} saying={saying} /> : <div role="group" aria-label="Call">
               {(pictured && speaks ? [] : steps).map((d) => <button key={saying(d.call)} ref={part === "led" || setUp ? nextRef : undefined} className={part === "led" || setUp || (due && round !== null && isLike(d.call, { ...round, who: round.who === "heads" ? d.call.who : round.who })) ? "is-next" : undefined} onClick={() => { press([d]); }}>{saying(d.call)}</button>)}
             </div>}
