@@ -99,8 +99,10 @@ it("does what he says it does: California Twirl, Dive Thru, and Wheel and Deal",
   expect(way("wheel-and-deal", 0).before.formation).toBe("lines-facing-out");
   expect(way("wheel-and-deal", 0).after.formation).toBe("double-pass-thru");
 });
+/** The first ones; the rest are in `taught.test.ts`. */
+const NINE = MOVES.slice(0, 9);
 it("has each way to press for once it's set up, and a way home from it", () => {
-  for (const move of MOVES) for (const w of move.ways) {
+  for (const move of NINE) for (const w of move.ways) {
     const at = to(SQUARED_SET, ...w.setup);
     const mine = (from: SquareSet): readonly Danced[] => inMove(move, offersFrom(from), isHome(from), isGrand(from));
     expect(mine(at).map((d) => d.call)).toContainEqual(expect.objectContaining(w.call));
@@ -154,7 +156,7 @@ it("wants four on the beat, then four by ear, and doesn't count a dance he had t
 it("has every call he names there to press, once they've danced the one before it", () => {
   const NAMED: readonly (readonly [string, SquareCall["call"]])[] = [["Trade By", "trade-by"], ["Wheel and Deal", "wheel-and-deal"], ["California Twirl", "california-twirl"], ["Right and Left Thru", "right-and-left-thru"], ["same call again", "right-and-left-thru"], ["your Allemande Left", "allemande-left"], ["A Square Thru 3", "square-thru"], ["Centers Square Thru 3", "square-thru"], [". Square Thru 3", "square-thru"]];
   let named = 0;
-  for (const move of MOVES) for (const w of move.ways) {
+  for (const move of NINE) for (const w of move.ways) {
     const at = to(SQUARED_SET, ...w.setup, w.call);
     const there = inMove(move, offersFrom(at), isHome(at), isGrand(at)).map((d) => d.call.call);
     for (const [name, call] of NAMED) if (w.after.includes(name)) { named += 1; expect(there, `${move.name}: ${w.after}`).toContain(call); }
