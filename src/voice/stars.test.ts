@@ -63,3 +63,14 @@ describe("a star for a voice", () => {
     expect([onTheBeat(over), early(over)]).toEqual([false, "early"]);
   });
 });
+
+describe("a star when the dancers stopped before the phone had it written down", () => {
+  const stopped = (stood: number, ago: number) => leadOf(floor(0, { idle: true, stood }), { calls: 0, beats: 0 }, ago, momentOf(c("pass-thru")));
+  it("goes by when they started to say it", () => {
+    expect(onTheBeat(stopped(1, 1.5))).toBe(true);
+    expect(onTheBeat(stopped(1, 3.5))).toBe(true);
+    expect(onTheBeat(stopped(1, 1))).toBe(false);
+    expect(onTheBeat(stopped(3, 1))).toBe(false);
+    expect(stopped(3, 1).ahead).toBe(-1);
+  });
+});

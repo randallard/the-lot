@@ -1,5 +1,6 @@
 /** The two things a page does with the microphone: have the browser write down what's said, and tell when talking stops. */
 import type { Trouble } from "./calling-session";
+import { FRAME, hearLevel, NO_EAR } from "./syllables";
 import { VAD_START, vadStep } from "./vad";
 import { LANG, recognitionHere } from "./web-speech";
 
@@ -59,6 +60,37 @@ export function hearQuiet(stream: MediaStream, onQuiet: (at: number) => void): (
       vad = step.state;
       for (const e of step.events) if (e.type === "speech-end") onQuiet(e.at);
     }, 20);
+    void ctx.resume();
+    return () => { clearInterval(timer); void ctx.close(); };
+  } catch { return () => undefined; }
+}
+
+/** Says when each syllable landed (ms), within about a tenth of a second of it. It goes by the sound's own clock, so a slow page only hears of it later. If the browser won't measure it, there are none. */
+export function hearSyllables(stream: MediaStream, onSyllable: (at: number) => void): () => void {
+  try {
+    const ctx = new AudioContext();
+    // Room for a third of a second, in case the page is busy.
+    const analyser = new AnalyserNode(ctx, { fftSize: 16384 });
+    ctx.createMediaStreamSource(stream).connect(new BiquadFilterNode(ctx, { type: "highpass", frequency: 200 })).connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 3000 })).connect(analyser);
+    const buffer = new Float32Array(analyser.fftSize);
+    const size = Math.round((ctx.sampleRate * FRAME) / 1000);
+    let [ear, done] = [NO_EAR, Math.round(ctx.currentTime * ctx.sampleRate)];
+    /** What to add to the sound's clock to get the page's (ms). The sound's goes up in little jumps, so the least there's been is nearest. */
+    let ahead = Infinity;
+    const timer = setInterval(() => {
+      const end = Math.round(ctx.currentTime * ctx.sampleRate);
+      analyser.getFloatTimeDomainData(buffer);
+      ahead = Math.min(ahead + 0.01, performance.now() - ctx.currentTime * 1000);
+      done = Math.max(done, end - buffer.length);
+      for (; done + size <= end; done += size) {
+        const from = buffer.length - (end - done);
+        let sum = 0;
+        for (let i = from; i < from + size; i++) sum += (buffer[i] ?? 0) ** 2;
+        const step = hearLevel(ear, Math.sqrt(sum / size));
+        ear = step.ear;
+        if (step.ago !== null) onSyllable(((done + size) * 1000) / ctx.sampleRate - step.ago * FRAME + ahead);
+      }
+    }, 60);
     void ctx.resume();
     return () => { clearInterval(timer); void ctx.close(); };
   } catch { return () => undefined; }

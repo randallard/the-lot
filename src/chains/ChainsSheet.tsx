@@ -10,7 +10,9 @@ import { lengthsIn, sayingAfter } from "../dance/get-in";
 import { useFound } from "../dance/use-found";
 import { findSwaps } from "../dance/ways";
 import type { Taught } from "../lessons/classes";
+import { BeatStrip } from "./BeatStrip";
 import { CallList } from "./CallList";
+import { saysTime, saysTimes } from "./call-times";
 import { inShort, relations, type Relation } from "./relation";
 import { wholeChain } from "./review";
 import { danceChain, type Chain } from "./saved-chains";
@@ -51,12 +53,20 @@ function OneChain({ chain, looked, others, taught, fresh, onSwap }: { chain: Cha
   /** The call they've asked about, and the dance it was in. */
   const [asked, setAsked] = useState<{ readonly calls: readonly SquareCall[]; readonly n: number } | null>(null);
   const whole = useMemo(() => (looked === null ? [] : wholeChain(looked.danced, others.map((c) => c.calls))), [looked, others]);
+  const timing = useMemo(() => saysTimes(chain.timing ?? []), [chain.timing]);
+  const timed = (n: number) => {
+    const t = chain.timing?.[n] ?? null;
+    if (t === null) return null;
+    const says = saysTime(t);
+    return <>{says !== null && <small className="chain-time">{says}</small>}{t.said !== undefined && <BeatStrip said={t.said} />}</>;
+  };
   if (looked === null) return <p>These calls can’t be danced any more: one of them has been corrected since.</p>;
   return (
     <>
-      <CallList calls={chain.calls} all={looked.all} onBeat={chain.onBeat} fresh={(call) => fresh.has(call)} under={(n) => (looked.all[n]?.tone !== "change" ? null
+      <CallList calls={chain.calls} all={looked.all} onBeat={chain.onBeat} fresh={(call) => fresh.has(call)} under={(n) => (<>{timed(n)}{looked.all[n]?.tone !== "change" ? null
         : asked?.calls === chain.calls && asked.n === n ? <Swaps calls={chain.calls} n={n} taught={taught} onSwap={onSwap} />
-        : <button className="chain-ask" onClick={() => { setAsked({ calls: chain.calls, n }); }}>What else could go there?</button>)} />
+        : <button className="chain-ask" onClick={() => { setAsked({ calls: chain.calls, n }); }}>What else could go there?</button>}</>)} />
+      {timing.length > 0 && <><h3>Your timing</h3><ul className="chain-whole">{timing.map((w) => <li key={w}>{w}</li>)}</ul></>}
       {whole.length > 0 && <><h3>The whole chain</h3><ul className="chain-whole">{whole.map((w) => <li key={w}>{w}</li>)}</ul></>}
     </>
   );
@@ -78,7 +88,7 @@ export function ChainsSheet({ chains, open, kept, taught, untaught, onChange, on
   /** The one they're looking at with other calls put in. It isn't kept till it's danced. */
   const [other, setOther] = useState<{ readonly id: number; readonly calls: readonly SquareCall[]; readonly fresh: ReadonlySet<SquareCall> } | null>(null);
   const changed = saved !== undefined && other?.id === saved.id ? other : null;
-  const chain = useMemo(() => { if (saved === undefined || changed === null) return saved; const { onBeat: _, ...rest } = saved; return { ...rest, calls: changed.calls }; }, [saved, changed]);
+  const chain = useMemo(() => { if (saved === undefined || changed === null) return saved; const { onBeat: _, timing: __, ...rest } = saved; return { ...rest, calls: changed.calls }; }, [saved, changed]);
   const swap = (s: Swap) => { if (chain !== undefined) setOther({ id: chain.id, calls: swapped(chain.calls, s), fresh: new Set([...(changed?.fresh ?? []), ...s.put]) }); };
   // The ones danced before it, newest first.
   const others = useMemo(() => chains.slice(at + 1), [chains, at]);
