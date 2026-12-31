@@ -58,6 +58,11 @@ it("has Plus dancers know the older calls too", () => {
 it("says why a call isn't theirs", () => {
   const taught = knownTo(MAINSTREAM);
   expect(["swing-thru", "spin-chain-thru", "acey-deucey"].map((id) => whyNot(taught, false, id))).toEqual([null, "is an older call", "is a Plus call"]);
+  // A Hinge into diamonds is no use to anybody who doesn't know what to do in one.
+  const hinge = need(dance(at({ call: "square-thru", who: "heads", count: 4 }, { call: "veer-left", who: "all" }), { call: "single-hinge", who: "girls" }));
+  const plus = knownTo({ ...NO_LESSONS, crowd: "plus" });
+  expect([taught, plus, null].map((who) => allowed(who)(hinge))).toEqual([false, true, true]);
+  expect([taught, plus, null].map((who) => whyNot(who, false, "single-hinge", [hinge]))).toEqual(["makes diamonds here, and those are Plus", null, null]);
   expect(whyNot(["dosado"], true, "spin-chain-thru")).toBe("hasn't been taught yet");
   expect(whyNot(null, false, "spin-chain-thru")).toBeNull();
   expect(MOVES.length).toBeGreaterThan(knownTo(MAINSTREAM)?.length ?? 0);

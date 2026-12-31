@@ -2,8 +2,8 @@
  * 🧪 **What level a call is** (2026-12-30, exploratory), and which of them the dancers know. A level belongs to the dancers and not to any one list: it's picked once, in settings, and the buttons, the voice, the
  * hints and the way home all go by it, as they do by what a class has been taught.
  */
-import { OLDER } from "square-one";
-import { inClass, taughtTo, type Lessons, type Taught } from "../lessons/classes";
+import { OLDER, type Danced } from "square-one";
+import { inClass, strands, taughtTo, type Lessons, type Taught } from "../lessons/classes";
 import { VOICE_CALLS } from "../voice/call-vocabulary";
 
 export const LEVELS = ["mainstream", "plus", "older"] as const;
@@ -32,9 +32,11 @@ export function knownTo(l: Lessons): Taught {
   const lesson = inClass(l);
   return lesson === null ? KNOWN[l.crowd ?? "anyone"] : taughtTo(lesson);
 }
-/** Why the dancers don't know a call that somebody's said, to go after its name; null if they do. */
-export function whyNot(taught: Taught, inLesson: boolean, id: string): string | null {
-  if (taught === null || taught.includes(id)) return null;
+/** Why the dancers don't know a call that somebody's said, to go after its name; null if they do. `here` is everything there is from where they are. */
+export function whyNot(taught: Taught, inLesson: boolean, id: string, here: readonly Danced[] = []): string | null {
+  if (taught === null) return null;
+  // They know the call, but not what comes after it from here.
+  if (taught.includes(id)) return here.some((d) => d.call.call === id && strands(taught, d)) ? "makes diamonds here, and those are Plus" : null;
   if (inLesson) return "hasn't been taught yet";
   return levelOf(id) === "plus" ? "is a Plus call" : "is an older call";
 }

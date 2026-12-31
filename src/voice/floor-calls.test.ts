@@ -109,6 +109,14 @@ describe("hearForFloor", () => {
       ["track to swing through", out, ["Track 2", "Swing Thru"]], ["peel off", out, ["Peel Off"]],
     ] as const) expect(names(take(said, from).taken), said).toEqual(calls);
   });
+  it("hears All 8 Spin the Top, and a Ping Pong Circulate", () => {
+    const thar = after("allemande thar");
+    for (const said of ["all 8 spin the top", "all eight spin the top"]) expect(names(take(said, thar).taken), said).toEqual(["All 8 Spin the Top"]);
+    expect(names(take("all eight spin the top shoot the star", thar).taken)).toEqual(["All 8 Spin the Top", "Shoot the Star"]);
+    expect(names(take("spin the top", waves).taken)).toEqual(["Spin the Top"]);
+    const tag = after("heads pass the ocean");
+    expect(names(take("ping pong circulate extend", tag).taken)).toEqual(["Ping Pong Circulate", "Extend"]);
+  });
   it("hears the way into diamonds, and what there is to do there", () => {
     const lines = after("heads square through four", "veer left");
     for (const [said, calls] of [["girls hinge flip the diamond", ["Girls Hinge", "Flip the Diamond"]], ["girls hinge diamond circulate flip the diamond", ["Girls Hinge", "Diamond Circulate", "Flip the Diamond"]], ["centers hinge cut the diamond", ["Centers Hinge", "Cut the Diamond"]], ["girls hinge girls hinge", ["Girls Hinge", "Girls Hinge"]]] as const) expect(names(take(said, lines).taken), said).toEqual(calls);

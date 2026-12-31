@@ -58,8 +58,12 @@ export const knows = (taught: Taught, id: string): boolean => taught === null ||
 export const allowed = (taught: Taught): ((danced: Danced) => boolean) => {
   if (taught === null) return () => true;
   const all: ReadonlySet<string> = new Set(taught);
-  return ({ call }) => all.has(call.call);
+  return (danced) => all.has(danced.call.call) && !strands(taught, danced);
 };
+/** What anybody can do in a diamond but Hinge out of it again. */
+const IN_DIAMONDS = ["diamond-circulate", "flip-the-diamond", "cut-the-diamond"] as const;
+/** Whether a Hinge would leave them in diamonds with nothing they know to do there. */
+export const strands = (taught: Taught, { formation }: Danced): boolean => formation.endsWith("-diamonds") && !IN_DIAMONDS.some((id) => knows(taught, id));
 
 const isDay = (x: unknown): x is string => isString(x) && /^\d{4}-\d\d-\d\d$/.test(x);
 /** Whatever was stored, as far as it makes sense. */

@@ -5825,6 +5825,8 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-101-spread-and-dixie-grand.md`](journal/2026-12-30-101-spread-and-dixie-grand.md).
 - **2026-12-30 (102):** diamonds: 22 of 28 Plus calls, on `legal-starts`, not released. **Next:** the last six, in square-one's `docs/spec/plus.md`.
   See [`journal/2026-12-30-102-diamonds.md`](journal/2026-12-30-102-diamonds.md).
+- **2026-12-30 (120):** All 8 Spin the Top and Ping Pong Circulate: 24 of 28 Plus calls, on `legal-starts`, not released. Mainstream dancers aren't offered a Hinge into diamonds, and suggestions are quicker. **Next:** the four long ones, in square-one's `docs/spec/plus.md`.
+  See [`journal/2026-12-30-120-two-more-and-quicker-hints.md`](journal/2026-12-30-120-two-more-and-quicker-hints.md).
 - **2026-12-30 (77):** the thars are on `lessons`, with their checkers drawn apart. Not released. **Next:** Ryan's look, then what he picks.
   See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
 - **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.
