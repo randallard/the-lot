@@ -1,0 +1,35 @@
+/* Asking NPC Ryan, over everything as the other sheets are. What he says is in his bubble from the lessons, and it's the only thing here with a box round it. */
+.ask {
+  color-scheme: light dark; --ink: light-dark(#1c2530, #e6eaef); --quiet: light-dark(#56616d, #9ba6b2); --paper: light-dark(#fff, #161b21); --rail: light-dark(#d9dee4, #2c343d); --his: light-dark(#2b6571, #6fb3c1); --said: light-dark(#fff, #20272f);
+  position: fixed; z-index: 6; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; outline: none;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); background: var(--paper); color: var(--ink); font: 17px/1.4 system-ui, sans-serif;
+}
+.ask > * { width: 100%; max-width: 520px; margin-inline: auto; box-sizing: border-box; }
+.ask p, .ask q, .ask dl, .ask dd, .ask ul { margin: 0; padding: 0; }
+.ask-top { display: flex; align-items: flex-start; gap: 14px; }
+.ask-him { position: relative; flex: none; width: 92px; height: 130px; pointer-events: none; }
+.ask-him > * { position: absolute !important; left: 50%; top: 50%; width: 222px !important; height: 222px !important; transform: translate(-50%, -50%); }
+.ask-says { position: relative; flex: 1; min-width: 0; min-height: 88px; margin-top: 8px; box-sizing: border-box; padding: 12px 14px; border: 3px solid var(--his); border-radius: 18px; background: var(--said); overflow-wrap: anywhere; }
+.ask-says::before, .ask-says::after { content: ""; position: absolute; top: 34px; right: 100%; border: solid transparent; transform: translateY(-50%); }
+.ask-says::before { border-width: 12px 15px 12px 0; border-right-color: var(--his); margin-right: 3px; }
+.ask-says::after { border-width: 9px 12px 9px 0; border-right-color: var(--said); }
+.ask-says p { max-height: 38dvh; overflow-y: auto; }
+.ask-says q { display: block; margin-bottom: 6px; color: var(--quiet); font-size: 15px; line-height: 1.3; quotes: none; }
+.ask button { min-height: 50px; padding: 0 16px; border: 0; border-radius: 8px; background: light-dark(#e9edf1, #28313a); color: inherit; font: inherit; touch-action: manipulation; }
+.ask button:disabled { opacity: 0.5; }
+.ask .ask-go:not(:disabled) { background: var(--ink); color: var(--paper); font-weight: 650; }
+.ask button:focus-visible, .ask textarea:focus-visible { outline: 3px solid light-dark(#8a5f00, #ffc247); outline-offset: 2px; }
+.ask form { display: flex; align-items: stretch; gap: 8px; }
+.ask textarea { flex: 1; min-width: 0; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--quiet); border-radius: 8px; background: transparent; color: inherit; font: inherit; resize: none; user-select: text; -webkit-user-select: text; }
+.ask-may { display: flex; flex-direction: column; gap: 14px; }
+.ask-may p { color: var(--quiet); font-size: 16px; }
+.ask-rest { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ask-try { list-style: none; }
+.ask-try li + li { border-top: 1px solid var(--rail); }
+.ask .ask-try button { width: 100%; padding: 10px 0; border-radius: 0; background: none; text-align: left; line-height: 1.3; }
+.ask dl > div { padding: 12px 0; border-top: 1px solid var(--rail); }
+.ask dt { color: var(--quiet); font-size: 15px; }
+.ask dd { overflow-wrap: anywhere; }
+.ask footer { display: flex; align-items: center; gap: 12px; }
+.ask footer span { flex: 1; color: var(--quiet); font-size: 15px; }
+.ask footer button { flex: 1; }
