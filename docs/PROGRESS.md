@@ -5881,3 +5881,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-110-the-timing-page-goes-to-townage.md`](journal/2026-12-30-110-the-timing-page-goes-to-townage.md). **Next:** whether the floor's stars go by the same rule, and where the page is linked from.
 - **2026-12-30 (111):** `#timing` is in the phone's own font, with no debug gear over its button.
   See [`journal/2026-12-30-111-the-timing-page-in-the-phones-font.md`](journal/2026-12-30-111-the-timing-page-in-the-phones-font.md). **Next:** as for (110).
+- **2026-12-30 (113):** RELEASED to townage.app: dancers show to their feet while calling, and Load the Boat has room for everybody (122).
+  See [`journal/2026-12-30-113-feet-and-load-the-boat-go-to-townage.md`](journal/2026-12-30-113-feet-and-load-the-boat-go-to-townage.md). **Next:** (112), once Ryan's tried it.
