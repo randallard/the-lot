@@ -66,6 +66,7 @@ import { TeachPanel } from "../voice/TeachPanel";
 import { useCalling } from "../voice/use-calling";
 import { forget, inUse, keep, loadVoices, saveVoices, type Voice, type Voices } from "../voice/voice-profile";
 import { MusicSheet, Notes } from "./MusicSheet";
+import { Warm } from "./Warm";
 import { startsAt, stepOn } from "./floor-music";
 import { between, fallsBack, neededFor, waitedOn } from "./fall-back";
 import { rollingInto, rollsOn } from "./rolling";
@@ -898,6 +899,7 @@ export function SquaresScene() {
           </mesh>
           <gridHelper args={[FLOOR, 80, hall.lines, hall.lines]} position={[-FLOOR / 2, 0, FLOOR / 2]} />
           <Walls hall={hall} />
+          {party.watchers[0] !== undefined && <Warm shape={party.watchers[0]} at={[-DOOR.along, 0, -1.2]} />}
           <CameraCrew half={half} at={middle} cue={cue} />
           <Caller nightRef={nightRef} party={party} music={band.beat} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} onChain={(calls, onBeat) => { keepChain(calls, onBeat); setGuide((g) => (g === null ? null : gotHome(g, calls, onBeat.length))); }} />
           {party.sets.map((set, i) => <Square key={`${String(party.first)}-${String(i)}`} set={set} square={i} party={party} nightRef={nightRef} />)}
