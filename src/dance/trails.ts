@@ -91,7 +91,7 @@ export function trailWalk(figure: Trails, { from, to, first, hand, near, home, r
     case "track": {
       // From the middle of the set: how far out the way they face, and how far to the left of it, in places.
       const put = (f: number, l: number) => ({ x: (home + near * f) * sin + near * l * cos, z: (home + near * f) * cos - near * l * sin });
-      const w = hand === "right" ? [0.876, 1.94, 3.427, -0.74, 0.124, -2.81] as const : [0.384, -0.687, 0.6, 0.473, -0.545, 0.814] as const;
+      const w = hand === "right" ? [0.135, 1.824, 1.374, 0.753, 0.38, -2.932] as const : [-0.631, -0.741, -0.651, 0.314, -1.743, 0.921] as const;
       const walk = route([from, put(w[0], w[1]), put(w[2], w[3]), put(w[4], w[5]), to], from.yaw, to.yaw);
       return (u) => ({ ...walk(u), dx: 0, dz: 0 });
     }
@@ -102,16 +102,30 @@ export function trailWalk(figure: Trails, { from, to, first, hand, near, home, r
       // Those going round to the left are on the inside, so that everybody's passed by the right.
       const out = -way;
       const put = (a: number, f: number) => ({ x: a * out * cos + f * sin, z: -a * out * sin + f * cos });
-      const w = way > 0 ? [0.115, 1.642, 1.835] as const : [1.322, 1.734, 2.74] as const;
-      const walk = route([from, put(home + (w[0] - 1) * room, w[1] * near), put(0, near + w[2] * room), put(-home - (w[0] - 1) * room, w[1] * near), to], from.yaw, to.yaw);
-      return (u) => ({ ...walk(u), dx: 0, dz: 0 });
+      const w = way > 0 ? [-0.068, -0.301, 1.101, 0.976] as const : [1, -0.444, 2.186, 0.602] as const;
+      const walk = route([from, put(home + w[0] * room, w[1] * near), put(w[3] * home, near + w[2] * room), put(-w[3] * home, near + w[2] * room), put(-home - w[0] * room, w[1] * near), to], from.yaw, to.yaw);
+      // Round the outside they've no need to open out with the ones in the middle.
+      return (u) => { const p = walk(u); const g = ease(u / 0.1) * ease((1 - u) / 0.1); return { x: p.x * (1 - g), z: p.z * (1 - g), dx: p.x * g, dz: p.z * g, yaw: p.yaw }; };
     }
     case "load": {
-      const [r, on] = [0.3 * near, 0.166 * near];
-      const walk = walked(from, to, [{ on: 2 * near - r }, { by: way * Q, r }, { on }, { by: way * 2 * Q, r: near }, { on: 2 * near + r + on }]);
-      // Each keeps left of the ones they meet, for right shoulders, by about a quarter of what it takes to go by.
-      const over = (u: number) => Math.min(1, Math.exp(-(((u + 0.064) / 1.648) ** 2)) + Math.exp(-(((u - 0.383) / 0.698) ** 2))) * ease(u / 0.12) * ease((1 - u) / 0.12);
-      return (u) => { const p = walk(u); const by = 0.258 * room * over(u); return { ...p, x: p.x + by * Math.cos(p.yaw), z: p.z - by * Math.sin(p.yaw) }; };
+      // Up past the ones across from them, a quarter out, half round whoever's beside them there, one inside and one outside, and across.
+      const out = -way;
+      const [r, on] = [0.3 * near, 0.301 * near];
+      const legs = [2 * near - r, Q * SPIN, on, Math.PI * near, 2 * near + r + on] as const;
+      const total = legs.reduce((a, b) => a + b, 0);
+      const bulge = (way > 0 ? 0.342 : -1.362) * room;
+      const passes = (u: number) => 0.369 * Math.exp(-(((u + 0.183) / 0.655) ** 2)) + 0.361 * Math.exp(-(((u - 1.057) / 0.322) ** 2));
+      return (u) => {
+        const gone = total * mix(u, ease(u), 0.6);
+        const [a, b, o, c, e] = legs.map((leg, i) => Math.min(1, Math.max(0, (gone - legs.slice(0, i).reduce((x, y) => x + y, 0)) / leg))) as [number, number, number, number, number] /* cast: five legs (ADR-0071) */;
+        const turned = Q * b + Math.PI * c;
+        const ahead = c > 0 ? near * Math.cos(Math.PI * c) : b > 0 ? near - r + r * Math.sin(Q * b) : -near + a * legs[0];
+        const aside = near + r * (1 - Math.cos(Q * b)) + on * o + bulge * Math.sin(Math.PI * c) - e * legs[4];
+        const yaw = from.yaw + way * turned;
+        // Each keeps left of the ones they meet, for right shoulders.
+        const left = room * passes(u) * ease(u / 0.12) * ease((1 - u) / 0.12);
+        return { x: aside * out * cos + ahead * sin + left * Math.cos(yaw), z: -aside * out * sin + ahead * cos - left * Math.sin(yaw), dx: 0, dz: 0, yaw };
+      };
     }
     case "cycle": {
       // Fours end to end have each other to keep clear of too.
