@@ -245,3 +245,53 @@ export function buildEyeShape(eye: EyeShape): THREE.Shape {
 
   return s;
 }
+
+// ---------------------------------------------------------------------------
+// Clip a THREE.Shape to the half-plane x >= clipX (keepRight=true) or x <= clipX (false).
+// Uses a dense polyline approximation + Sutherland-Hodgman half-plane clip.
+
+// Clip a THREE.Shape against a half-plane on either axis.
+// axis='x': keepPos=true keeps x >= clipVal, false keeps x <= clipVal
+// axis='y': keepPos=true keeps y >= clipVal, false keeps y <= clipVal
+export function clipShape(
+  shape: THREE.Shape,
+  axis: "x" | "y",
+  clipVal: number,
+  keepPos: boolean,
+): THREE.Shape | null {
+  const pts = shape.getPoints(64);
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+  const n =
+    first && last && pts.length > 1 && first.distanceTo(last) < 1e-6
+      ? pts.length - 1
+      : pts.length;
+
+  const out: THREE.Vector2[] = [];
+  for (let i = 0; i < n; i++) {
+    const curr = pts[i];
+    const next = pts[(i + 1) % n];
+    if (!curr || !next) continue; // i < n <= pts.length, so never; the index type can't say so
+    const cv = axis === "x" ? curr.x : curr.y;
+    const nv = axis === "x" ? next.x : next.y;
+    const currIn = keepPos ? cv >= clipVal : cv <= clipVal;
+    const nextIn = keepPos ? nv >= clipVal : nv <= clipVal;
+    if (currIn) out.push(new THREE.Vector2(curr.x, curr.y));
+    if (currIn !== nextIn) {
+      const t = (clipVal - cv) / (nv - cv);
+      out.push(new THREE.Vector2(
+        curr.x + t * (next.x - curr.x),
+        curr.y + t * (next.y - curr.y),
+      ));
+    }
+  }
+  if (out.length < 3) return null;
+
+  const [start, ...rest] = out;
+  if (!start) return null; // out.length >= 3 above
+  const clipped = new THREE.Shape();
+  clipped.moveTo(start.x, start.y);
+  for (const p of rest) clipped.lineTo(p.x, p.y);
+  clipped.closePath();
+  return clipped;
+}

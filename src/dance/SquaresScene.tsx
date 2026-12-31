@@ -39,7 +39,10 @@ import { Hints } from "./Hints";
 import { sinceHome } from "./towards";
 import { useFound } from "./use-found";
 import { findAway, findHome, findLesson, findTargets } from "./ways";
-import { COLORS } from "./set-colors";
+import { castOf, wornIn } from "../dancers/cast";
+import { DancersPage } from "../dancers/DancersPage";
+import { keepDancers, keptDancers } from "../dancers/kept-dancers";
+import type { Mine } from "../dancers/recipe";
 import { SetTable } from "./SetTable";
 import { ToolsSheet } from "./ToolsSheet";
 import { keyName } from "../music/song";
@@ -275,7 +278,7 @@ function Square({ set, square, party, nightRef }: { set: SquareSet; square: numb
   });
   return set.shapes.map((shape, i) => {
     const rig = rigs[i];
-    return rig === undefined ? null : <Dancer key={i} rig={rig} shape={shape} color={COLORS[i % COLORS.length]} />;
+    return rig === undefined ? null : <Dancer key={i} rig={rig} shape={shape} color={wornIn(party.cast, square)[i]} eyes own={party.cast[8 * square + i] !== undefined} />;
   });
 }
 function put(g: THREE.Group, shape: CharacterBodyShape, body: ReturnType<typeof bodyAt>, grow = 0) {
@@ -288,10 +291,10 @@ function put(g: THREE.Group, shape: CharacterBodyShape, body: ReturnType<typeof 
 }
 
 /** Someone by themselves: a watcher, or anyone on their way out. */
-function Person({ shape, color, at }: { shape: CharacterBodyShape; color: string | undefined; at: () => ReturnType<typeof bodyAt> }) {
+function Person({ shape, color, own = false, at }: { shape: CharacterBodyShape; color: string | undefined; own?: boolean; at: () => ReturnType<typeof bodyAt> }) {
   const rig = useRef<THREE.Group>(null);
   useFrame(() => { if (rig.current !== null) put(rig.current, shape, at()); });
-  return <Dancer rig={rig} shape={shape} color={color} />;
+  return <Dancer rig={rig} shape={shape} color={color} eyes own={own} />;
 }
 /** On their way out, by where they come in a change's list of bodies. */
 function leaverAt(party: Party, night: Night, body: number, who: number): ReturnType<typeof bodyAt> {
@@ -564,7 +567,12 @@ type Stage = "arriving" | "chatting" | "squaring" | "dancing";
 
 export function SquaresScene() {
   const hall = HALL[useMedia("(prefers-color-scheme: dark)") ? "dark" : "light"];
-  const [party, setParty] = useState(() => newParty(1, FIRST_SAMPLE, AISLE.start));
+  const [made, setMade] = useState<readonly Mine[]>(keptDancers);
+  const [party, setParty] = useState(() => newParty(1, FIRST_SAMPLE, AISLE.start, castOf(made)));
+  const worn = wornIn(party.cast, 0);
+  /** Somebody's been made, changed or sent home since these squares came in. */
+  const [recast, setRecast] = useState(false);
+  const [making, setMaking] = useState(false);
   const [stage, setStage] = useState<Stage>("arriving");
   const [settings, setSettings] = useState(false);
   const [dial, setDial] = useState<number>(AISLE.start);
@@ -798,6 +806,7 @@ export function SquaresScene() {
 
   /** Off the floor and chatting, with this many squares and this much room between them; anyone who has to move does. */
   const gather = (n: number, aisle: number) => {
+    if (recast) { arrive(n, party.first, aisle); return; }
     const next = gathered(party, nightRef.current, n, aisle);
     nightRef.current = { ...startOf(), clock: nightRef.current.clock, arriving: next.change === undefined ? null : 0 };
     showLine();
@@ -806,10 +815,11 @@ export function SquaresScene() {
     setDancingLate(0);
     setTeaching(false);
   };
-  const arrive = (n: number, first: number) => {
+  const arrive = (n: number, first: number, aisle = dial) => {
     nightRef.current = startOf();
     showLine();
-    setParty(newParty(n, first, dial));
+    setParty(newParty(n, first, aisle, castOf(made)));
+    setRecast(false);
     setStage("arriving");
     setDancingLate(0);
     setTeaching(false);
@@ -861,7 +871,7 @@ export function SquaresScene() {
     : stage === "chatting" ? `${String(count * 8)} dancers and ${String(party.watchers.length)} watching`
     : `${stage !== "squaring" && call !== null ? saying(call.call) : idling}${line.length > 0 ? `, then ${line.map((d) => saying(d.call)).join(", ")}` : ""}${onTheWay > 0 ? `, and ${onTheWay === 1 ? "a square" : `${String(onTheWay)} squares`} joining` : ""}`;
 
-  const hints = !lost ? null : targets === undefined ? <p className="hints" role="status">Looking for the way…</p> : <Hints at={came} targets={targets} danced={danced} taught={taught} colors={COLORS} onCall={press} />;
+  const hints = !lost ? null : targets === undefined ? <p className="hints" role="status">Looking for the way…</p> : <Hints at={came} targets={targets} danced={danced} taught={taught} colors={worn} onCall={press} />;
   const know = { name: "I know my way around", go: knowIt };
   const help = part === "nudged" ? nudge(then, offers) : null;
   const bye = { name: "Show it all", go: knowIt };
@@ -947,7 +957,7 @@ export function SquaresScene() {
   return (
     <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: hall.sky }}>
       <div style={{ flex: "1 1 0", minHeight: 0 }}>
-        <Canvas shadows frameloop={practicing === null ? "always" : "never"} camera={{ position: [-7, 20, 30], fov: FOV }}>
+        <Canvas shadows frameloop={practicing === null && !making ? "always" : "never"} camera={{ position: [-7, 20, 30], fov: FOV }}>
           <OrbitControls makeDefault enableRotate={false} minDistance={1.5} maxDistance={FLOOR} />
           <ambientLight intensity={0.75} />
           <Sun at={middle} reach={reach} />
@@ -964,7 +974,7 @@ export function SquaresScene() {
           {party.watchers.map((shape, i) => <Person key={`${String(party.first)}-w${String(i)}`} shape={shape} color={WATCHERS_WEAR[i % WATCHERS_WEAR.length]} at={() => bodyAt(party, nightRef.current, { watcher: i })} />)}
           {stage === "arriving" && party.change?.leaving.map(({ shape, who }, k) => {
             const n = "dancer" in who ? who.dancer : 1000 + who.watcher;
-            return <Person key={`${String(party.first)}-l${String(n)}`} shape={shape} color={"dancer" in who ? COLORS[n % COLORS.length] : WATCHERS_WEAR[who.watcher % WATCHERS_WEAR.length]} at={() => leaverAt(party, nightRef.current, 8 * count + party.watchers.length + k, n)} />;
+            return <Person key={`${String(party.first)}-l${String(n)}`} shape={shape} own={"dancer" in who && party.cast[n] !== undefined} color={"dancer" in who ? wornIn(party.cast, Math.floor(n / 8))[n % 8] : WATCHERS_WEAR[who.watcher % WATCHERS_WEAR.length]} at={() => leaverAt(party, nightRef.current, 8 * count + party.watchers.length + k, n)} />;
           })}
         </Canvas>
       </div>
@@ -980,12 +990,14 @@ export function SquaresScene() {
           { name: "Make a tune", what: "Opens in a new tab", href: "#music", go: () => { band.stop(); } },
           { name: "Find your key", what: band.yours === null ? "Where your voice sits, so the band can play there" : `Yours is ${keyName({ key: band.yours, minor: false })}`, go: () => { voice.stop(); band.stop(); setFinding(true); } },
         ] },
+        { group: "Your dancers", of: [{ name: "Dancers", what: made.length === 0 ? "Make your own, and they’ll come to your dance" : `${String(made.length)} made. Change them, or make another`, go: () => { setMaking(true); } }] },
         { group: "Your voice", of: [
           { name: "Teach it a voice", what: calling ? "Say ten calls, and it learns how your phone writes them" : "Square up first", ...(calling ? { go: startTeaching } : {}) },
           { name: "Your calls by voice", what: said.length === 0 ? "None yet" : tallySays(said).slice(0, -1), go: () => { setShowCalls(true); } },
         ] },
         { group: "Your dances", of: [{ name: "Your chains", what: chains.length === 0 ? "None yet. Every dance from home to home is kept" : `${String(chains.length)} kept, to look over or dance again`, go: () => { setLooking("list"); } }] },
       ]} />}
+      {making && <DancersPage mine={made} later={calling} onChange={(all) => { setMade(all); keepDancers(all); setRecast(true); }} onClose={() => { setMaking(false); if (recast && !calling) arrive(count, party.first); }} />}
       {asking && <AskRyan here={{ page: "squares", calls: [...chain, ...all.map((d) => d.call)].map(saying), set: calling ? facts : [] }} onClose={() => { setAsking(false); }} />}
       {guide !== null && !asking && practicing === null && <Guide place={place} say={say} side={lookingAt !== null || (pictured && (speaks || steps.length === 0))} spotRef={spotRef} nextRef={part === "picture" || part === "words" || part === "corners" || tracing !== null ? pictureRef : nextRef} />}
       {guide !== null && calling && (
@@ -994,7 +1006,7 @@ export function SquaresScene() {
             <p role="status" className="strip-said">{doing}{working}.</p>
             <CallStrip session={voice.session} dancing={call} beats={beats} gone={beatNow} line={line} saying={sayingAfter} starred={starred} onBack={takeBack} doing={`${idling}${working}`} />
           </div>
-          {pictured && <SetWords set={then} colors={COLORS} round={tracing === null || !still ? [] : roundOf(then, tracing)} pictureRef={pictureRef} words={part === "picture" ? ["Your set, from above"] : part === "spot" && spotting.right >= WORDS_FOR && spotting.said === null ? ["What do you see?"] : facts} />}
+          {pictured && <SetWords set={then} colors={worn} round={tracing === null || !still ? [] : roundOf(then, tracing)} pictureRef={pictureRef} words={part === "picture" ? ["Your set, from above"] : part === "spot" && spotting.right >= WORDS_FOR && spotting.said === null ? ["What do you see?"] : facts} />}
           {explaining && <SetExplained set={then} away={away ?? null} onClose={() => { setExplaining(false); }} />}
           {learning ? <div className="guide-calls is-teaching"><TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); setTriedAt((said.at(-1)?.n ?? -1) + 1); if (trouble !== undefined) voice.fail(trouble); }}
             onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); setTriedAt((said.at(-1)?.n ?? -1) + 1); mic(true); voice.start(); }} /></div>
@@ -1029,7 +1041,7 @@ export function SquaresScene() {
         <button className="music-button" aria-label="Music" aria-pressed={band.playing} onClick={() => { setChoosing(true); }}><Notes /></button>
         </div>
         {calling && (
-          <SetTable set={then} colors={COLORS} coming={all.length > 0} facts={facts} away={away} far={far} hinting={hinting} onHint={() => { setHinting((on) => !on); setSettings(false); }}
+          <SetTable set={then} colors={worn} coming={all.length > 0} facts={facts} away={away} far={far} hinting={hinting} onHint={() => { setHinting((on) => !on); setSettings(false); }}
             finish={finish === null ? null : { say: finish.say, call: () => { press(finish.calls); } }} />
         )}
         {settings && (

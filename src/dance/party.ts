@@ -14,6 +14,7 @@ import { cornerOf, floorOf, oneMore, seenFrom, setOut, type Place } from "./floo
 import { fallenBack } from "./fall-back";
 import { drawnNow, OUT, type In } from "./get-in";
 import { called } from "./called";
+import type { Cast } from "../dancers/cast";
 import { rolledBy, type Rolling } from "./rolling";
 import { goneBy, leftOver } from "./star-turns";
 import { allStanding, squareOf, type Spot, type SquareSet } from "./square-set";
@@ -34,6 +35,7 @@ export interface Change { readonly corner: Place; readonly moves: Moves; readonl
 
 export interface Party {
   readonly first: number;
+  readonly cast: Cast;
   readonly aisle: number;
   readonly sets: readonly SquareSet[];
   readonly watchers: readonly CharacterBodyShape[];
@@ -76,20 +78,20 @@ export interface Clock {
 }
 export type Who = { readonly dancer: number } | { readonly watcher: number };
 
-const setsOf = (first: number, from: number, to: number): SquareSet[] =>
-  Array.from({ length: Math.max(0, to - from) }, (_, k) => squareOf([0, 1, 2, 3].flatMap((c) => samplePair(first + 4 * (from + k) + c).shapes)));
+const setsOf = (first: number, from: number, to: number, cast: Cast): SquareSet[] =>
+  Array.from({ length: Math.max(0, to - from) }, (_, k) => squareOf([0, 1, 2, 3].flatMap((c) => samplePair(first + 4 * (from + k) + c).shapes).map((made, i) => cast[8 * (from + k) + i] ?? made)));
 const watchersOf = (first: number, count: number) => Array.from({ length: watching(count) }, (_, i) => samplePair(WATCHERS + first + i).shapes[0]);
 const ORIGIN: Place = { x: 0, z: 0 };
 
 /** The start of an evening, with everyone still to come. */
-export function newParty(count: number, first: number, aisle: number): Party {
-  const sets = setsOf(first, 0, count);
+export function newParty(count: number, first: number, aisle: number, cast: Cast = []): Party {
+  const sets = setsOf(first, 0, count, cast);
   const watchers = watchersOf(first, count);
   const plan = setOut(count);
   const floor = floorOf(sets, plan, aisle);
   const corner = cornerOf(floor);
   const crowd = gathering(floor, watchers, first);
-  return { first, aisle, sets, watchers, plan, floor, corner, crowd, crowdCorner: corner, late: [], change: { corner, moves: arrival(floor, watchers, crowd, first), leaving: [], why: "opening" } };
+  return { first, cast, aisle, sets, watchers, plan, floor, corner, crowd, crowdCorner: corner, late: [], change: { corner, moves: arrival(floor, watchers, crowd, first), leaving: [], why: "opening" } };
 }
 
 /** Where someone is, from the corner of the hall, and what they've been doing; undefined if they aren't in it. */
@@ -161,7 +163,7 @@ const everyone = (sets: readonly SquareSet[], watchers: readonly CharacterBodySh
 /** Back to chatting, if they weren't, with this many squares: some come, some go, and whoever can stays where they are. */
 export function gathered(party: Party, now: Clock, count: number, aisle = party.aisle): Party {
   const old = party.sets.length;
-  const sets = [...party.sets.slice(0, count), ...setsOf(party.first, old, count)];
+  const sets = [...party.sets.slice(0, count), ...setsOf(party.first, old, count, party.cast)];
   const watchers = [...party.watchers.slice(0, watching(count)), ...watchersOf(party.first, count).slice(party.watchers.length)];
   const plan = setOut(count);
   const floor = floorOf(sets, plan, aisle);
@@ -183,7 +185,7 @@ export function gathered(party: Party, now: Clock, count: number, aisle = party.
     const spot = here(who);
     return spot === undefined ? [] : [{ who, spot, shape: "dancer" in who ? nth(nth(party.sets, Math.floor(who.dancer / 8)).shapes, who.dancer % 8) : nth(party.watchers, who.watcher) }];
   });
-  const next = { first: party.first, aisle, sets, watchers, plan, floor, corner, crowd, crowdCorner: corner, late: [] };
+  const next = { first: party.first, cast: party.cast, aisle, sets, watchers, plan, floor, corner, crowd, crowdCorner: corner, late: [] };
   const all = [...from, ...leaving.map(({ spot }) => spot)];
   const to = [...crowd.spots, ...leaving.map(() => undefined)];
   if (all.every((p, i) => { const q = to[i]; return p !== undefined && q !== undefined && Math.hypot(p.x - q.x, p.z - q.z) < 1e-6; })) return next;
@@ -224,7 +226,7 @@ export function hurried(party: Party, now: Clock): Party {
 export function joined(party: Party, now: Clock, count: number): Party {
   const old = party.sets.length;
   if (count <= old || party.up === undefined || now.since === null) return party;
-  const fresh = setsOf(party.first, old, count);
+  const fresh = setsOf(party.first, old, count, party.cast);
   const sets = [...party.sets, ...fresh];
   const watchers = [...party.watchers.slice(0, watching(count)), ...watchersOf(party.first, count).slice(party.watchers.length)];
   let { plan } = party;

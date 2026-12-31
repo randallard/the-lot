@@ -5901,3 +5901,7 @@ and [`reviews/`](reviews/README.md) for stance reviews._
 - **2026-12-30 (126):** NPC Ryan looks the same in townage as in the dance lessons, and the player's purple, with a look of their own.
   See [`journal/2026-12-30-126-the-players-own-look.md`](journal/2026-12-30-126-the-players-own-look.md).
 - **2026-12-30 (124):** journal 123's three fixes go to townage.app on square-one `v0.26.0`: no freeze as people come in, room in a Trade across the middle, and & Roll, & Spread and Wrong Way Thar in the hints. **Next:** a tool for making dancers, mocked up for Ryan to try. See [`journal/2026-12-30-124-hitch-trades-and-hints-go-out.md`](journal/2026-12-30-124-hitch-trades-and-hints-go-out.md).
+- **2026-12-31 (125):** a Dancers page under Tools: make your own, and they come to the dance; everybody on the floor has eyes. On `lessons`, not released.
+  See [`journal/2026-12-31-125-making-dancers.md`](journal/2026-12-31-125-making-dancers.md). **Next:** Ryan to try it; then choosing who partners whom, and five squares on a phone.
+- **2026-12-31 (127):** (125) goes to townage.app on Ryan's word, with taps reaching the looks and the dancers along the wall.
+  See [`journal/2026-12-31-127-taps-reach-the-dancers.md`](journal/2026-12-31-127-taps-reach-the-dancers.md). **Next:** choosing who partners whom, and five squares on a phone.
