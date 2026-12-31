@@ -5871,3 +5871,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-107-ask-npc-ryan.md`](journal/2026-12-30-107-ask-npc-ryan.md). **Needs Ryan:** an Anthropic workspace with a $5 limit and its key, and Redis on Vercel. **Next:** read real answers.
 - **2026-12-30 (108):** RELEASED to townage.app on square-one `v0.24.0`: NPC Ryan's lessons, who's dancing, 24 Plus calls, and stars that keep turning. Asking him a question is switched off until there's a key.
   See [`journal/2026-12-30-108-npc-ryan-goes-to-townage.md`](journal/2026-12-30-108-npc-ryan-goes-to-townage.md). **Next:** what Ryan finds in the voice and music lessons, and the last four Plus calls.
+- **2026-12-30 (109):** `#timing`, a page to practice when to start saying a call: music, tempo, the beats and the words, and no dancers. On `lessons`, not released.
+  See [`journal/2026-12-30-109-when-to-start-saying-it.md`](journal/2026-12-30-109-when-to-start-saying-it.md). **Next:** what Ryan makes of it, and whether the floor's buttons go by the same rule.

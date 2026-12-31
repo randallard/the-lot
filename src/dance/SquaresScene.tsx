@@ -39,6 +39,7 @@ import { Hints } from "./Hints";
 import { sinceHome } from "./towards";
 import { useFound } from "./use-found";
 import { findAway, findHome, findLesson, findTargets } from "./ways";
+import { COLORS } from "./set-colors";
 import { SetTable } from "./SetTable";
 import { Guide, type Place, type Say } from "../guide/Guide";
 import { BEATING, howWas, nextRound, STARS } from "../guide/beat";
@@ -82,8 +83,6 @@ import "./squares.css";
 const SIZES = [1, 2, 3, 4, 5] as const;
 /** Past `#live`'s made-up dancers. */
 const FIRST_SAMPLE = 9000;
-/** Each couple's beau and belle, one shade a couple. */
-const COLORS = ["#e2725b", "#5b8ce2", "#c98a2b", "#3f9a8a", "#b4513c", "#3f68b4", "#8d6bb0", "#5f8f3e"] as const;
 /** Room between two squares, back to back (m): Ryan's number to start with, and the least and most the dial goes to. */
 const AISLE = { start: 3.8, min: 0.8, max: 6 } as const;
 /** Who a call is to, as the buttons say it. */
