@@ -109,6 +109,10 @@ describe("hearForFloor", () => {
       ["track to swing through", out, ["Track 2", "Swing Thru"]], ["peel off", out, ["Peel Off"]],
     ] as const) expect(names(take(said, from).taken), said).toEqual(calls);
   });
+  it("hears the way into diamonds, and what there is to do there", () => {
+    const lines = after("heads square through four", "veer left");
+    for (const [said, calls] of [["girls hinge flip the diamond", ["Girls Hinge", "Flip the Diamond"]], ["girls hinge diamond circulate flip the diamond", ["Girls Hinge", "Diamond Circulate", "Flip the Diamond"]], ["centers hinge cut the diamond", ["Centers Hinge", "Cut the Diamond"]], ["girls hinge girls hinge", ["Girls Hinge", "Girls Hinge"]]] as const) expect(names(take(said, lines).taken), said).toEqual(calls);
+  });
   it("hears & Roll after a call that anybody's turning at the end of, and not after one they're not", () => {
     const box = after("heads square through four");
     for (const [said, calls] of [["touch a quarter and roll", ["Touch a Quarter", "& Roll"]], ["slide through and roll", ["Slide Thru", "& Roll"]], ["touch a quarter & roll", ["Touch a Quarter", "& Roll"]], ["pass through and roll", ["Pass Thru"]], ["touch a quarter and roll star through", ["Touch a Quarter", "& Roll", "Star Thru"]], ["rollaway", ["Rollaway"]], ["touch a quarter and roll and roll", ["Touch a Quarter", "& Roll"]]] as const) expect(names(take(said, box).taken), said).toEqual(calls);

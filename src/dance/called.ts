@@ -137,7 +137,7 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       case "dodge": case "walk-around": case "slip": case "explode": return b - a;
       // A little longer than it's charted at: half round, and all the way for whoever leads.
       case "chase": return b - a + 1;
-      case "loop": case "track": case "peel": case "cycle": case "round-outside": case "load": case "trade-ahead": case "coordinate": return b - a;
+      case "loop": case "track": case "peel": case "cycle": case "round-outside": case "load": case "trade-ahead": case "coordinate": case "diamond": case "slide-trade": return b - a;
       // Couples who face the same way go past each other as in a Half Sashay, which takes a little longer than it's charted at.
       case "spread": return b - a + (formationOf(from)?.includes("faced-line") === false && formationOf(from)?.includes("lines-") === true || formationOf(from) === "facing-lines" ? 1 : 0);
       case "step-in": return 3;
@@ -435,7 +435,9 @@ function twos(s: SquareSet, { call, steps }: Danced, { start, end, at, beats }: 
       const walk = twirlWalk([p, q], [nth(from, other), nth(to, other)], (nth(from, other).x - p.x) * Math.cos(p.yaw) - (nth(from, other).z - p.z) * Math.sin(p.yaw) > 0, passing(other) + 0.1, Math.min(0.7, gap(1) / (gap(1) + gap(-1))));
       return (x) => walk(Math.min(1, Math.max(0, (x - a) / (b - a))));
     }
-    if (inTrails(figure) && moves(step, d)) { const walk = trailWalk(figure, { from: p, to: q, first, hand, near: s.near, home: s.home, room: wide, arm: about / 2, most: Math.max(...s.need.flat()), opposite: other !== undefined && Math.cos(nth(from, other).yaw - p.yaw) < 0 }); return (x) => walk(Math.min(1, Math.max(0, (x - a) / (b - a)))); }
+    if (inTrails(figure) && moves(step, d)) { const walk = trailWalk(figure, { from: p, to: q, first, hand, near: s.near, home: s.home, room: wide, arm: about / 2, most: Math.max(...s.need.flat()), opposite: other !== undefined && Math.cos(nth(from, other).yaw - p.yaw) < 0, mate: other === undefined ? null : { from: nth(from, other), to: nth(to, other) } }); // The centers of a diamond pass the points on their way in, and that's only half of what the points do.
+      const soon = figure === "diamond" && call.call === "cut-the-diamond" ? 1.7 : 1;
+      return (x) => walk(Math.min(1, Math.max(0, (soon * (x - a)) / (b - a)))); }
     if (inFolds(figure) && moves(step, d)) {
       // What they go round: whoever they meet, or their own line of four.
       const line = lineOf(i === 0 ? was : nth(steps, i - 1).after, d);
@@ -1526,7 +1528,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   };
   // In a tag there's nobody's hand till they stop.
   if (!TAG_CALLS.has(danced.call.call)) steps.forEach((step, i) => { for (const now of partsOf(step)) {
-    const byHand = now.figure === "hinge" || now.figure === "cast" || now.figure === "trade-ahead" || now.figure === "coordinate";
+    const byHand = now.figure === "hinge" || now.figure === "cast" || now.figure === "trade-ahead" || now.figure === "coordinate" || now.figure === "slide-trade";
     if (!(inTwos(now.figure) || byHand || HAND_IN_HAND.has(now.figure)) || now.figure === "run" || now.figure === "single-circle") continue;
     const couple = HAND_IN_HAND.has(now.figure) || now.figure === "bend" || now.figure === "wheel" || now.figure === "circulate";
     // Stepping to a wave and turning in it is one hand, not two.
@@ -1535,7 +1537,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
     const [a0, b0] = [nth(at, first), nth(at, i + 1)];
     // In an Extend it's taken as they get there. Taken on the way, an elbow could turn over.
     // Out of a tag's wave they've let go of the hands they had first.
-    const [join, release] = [danced.call.call === "extend" ? b0 : danced.call.call === "scoot-back" && first === 0 ? a0 + 2 : danced.call.call === "follow-your-neighbor" ? a0 + 2.4 : now.figure === "coordinate" ? a0 + 0.45 * (b0 - a0) : a0 + (couple ? 0.8 : (now.figure === "wave-turn" || byHand) && first === i ? 0.75 : 1.2), now.figure === "trade-ahead" ? a0 + 0.42 * (b0 - a0) : now.figure === "coordinate" ? a0 + 0.62 * (b0 - a0) : b0 - 0.75];
+    const [join, release] = [danced.call.call === "extend" ? b0 : danced.call.call === "scoot-back" && first === 0 ? a0 + 2 : danced.call.call === "follow-your-neighbor" || now.figure === "slide-trade" ? a0 + 2.4 : now.figure === "coordinate" ? a0 + 0.45 * (b0 - a0) : a0 + (couple ? 0.8 : (now.figure === "wave-turn" || byHand) && first === i ? 0.75 : 1.2), now.figure === "trade-ahead" ? a0 + 0.42 * (b0 - a0) : now.figure === "coordinate" ? a0 + 0.62 * (b0 - a0) : b0 - 0.75];
     for (const pair of now.pairs) {
       const [a, b] = pair.map((k) => DANCERS.indexOf(k)).sort((x, y) => x - y) as [number, number];
       const [p, q] = [spot(a, (join + release) / 2), spot(b, (join + release) / 2)];
@@ -1752,7 +1754,7 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   "walk-and-dodge": "Walk and Dodge", "turn-thru": "Turn Thru", "left-turn-thru": "Left Turn Thru", "eight-chain-thru": "Eight Chain Thru", "spin-chain-thru": "Spin Chain Thru", "dixie-style": "Dixie Style to a Wave",
   "do-paso": "Do Paso", "walk-around-the-corner": "Walk Around the Corner", "see-saw": "See Saw",
   "allemande-thar": "Allemande Thar", "wrong-way-thar": "Wrong Way Thar", "slip-the-clutch": "Slip the Clutch", "acey-deucey": "Acey Deucey", "explode-the-wave": "Explode the Wave", "trade-the-wave": "Trade the Wave", "fan-the-top": "Fan the Top", "chase-right": "Chase Right",
-  "grand-swing-thru": "Grand Swing Thru", "follow-your-neighbor": "Follow Your Neighbor", "triple-scoot": "Triple Scoot", "track-2": "Track 2", "linear-cycle": "Linear Cycle", "peel-off": "Peel Off", "peel-the-top": "Peel the Top", "explode-and": "Explode and", "load-the-boat": "Load the Boat", "crossfire": "Crossfire", "coordinate": "Coordinate", "dixie-grand": "Dixie Grand", "and-spread": "& Spread", "and-roll": "& Roll",
+  "grand-swing-thru": "Grand Swing Thru", "follow-your-neighbor": "Follow Your Neighbor", "triple-scoot": "Triple Scoot", "track-2": "Track 2", "linear-cycle": "Linear Cycle", "peel-off": "Peel Off", "peel-the-top": "Peel the Top", "explode-and": "Explode and", "load-the-boat": "Load the Boat", "crossfire": "Crossfire", "coordinate": "Coordinate", "dixie-grand": "Dixie Grand", "diamond-circulate": "Diamond Circulate", "flip-the-diamond": "Flip the Diamond", "cut-the-diamond": "Cut the Diamond", "and-spread": "& Spread", "and-roll": "& Roll",
   "shoot-the-star": "Shoot the Star", "shoot-the-star-full-around": "Shoot the Star, Full Around",
 };
 /** What there's a left-handed one of, with "Left" in front. */

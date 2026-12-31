@@ -7,7 +7,7 @@ import type { Middle } from "./in-twos";
 import { route } from "./rounds";
 import type { Spot } from "./square-set";
 
-const FIGURES = ["loop", "track", "peel", "cycle", "round-outside", "load", "trade-ahead", "coordinate", "spread"] as const satisfies readonly CallStep["figure"][];
+const FIGURES = ["loop", "track", "peel", "cycle", "round-outside", "load", "trade-ahead", "coordinate", "spread", "diamond", "slide-trade"] as const satisfies readonly CallStep["figure"][];
 export type Trails = (typeof FIGURES)[number];
 export const inTrails = (figure: CallStep["figure"]): figure is Trails => FIGURES.some((f) => f === figure);
 
@@ -31,6 +31,8 @@ export interface Trail {
   readonly most: number;
   /** Whether whoever they do it with faces the other way. */
   readonly opposite: boolean;
+  /** Where whoever they do it with starts and ends. */
+  readonly mate: { readonly from: Spot; readonly to: Spot } | null;
 }
 /** Straight, or round part of a circle, at one walk: how far it is, and where that leaves them, from facing along z at nothing. */
 type Leg = { readonly on: number } | { readonly by: number; readonly r: number };
@@ -65,7 +67,7 @@ function walked(from: Spot, to: Spot, legs: readonly Leg[]): (u: number) => Midd
 }
 
 /** Where they are, `u` (0–1) of the way through. How far ahead they go, how wide they turn and how soon are what leaves the most room, found by trying them on dancers of all sizes. */
-export function trailWalk(figure: Trails, { from, to, first, hand, near, home, room, arm, most, opposite }: Trail): (u: number) => Middle {
+export function trailWalk(figure: Trails, { from, to, first, hand, near, home, room, arm, most, opposite, mate }: Trail): (u: number) => Middle {
   const way = hand === "left" ? 1 : -1;
   const [sin, cos] = [Math.sin(from.yaw), Math.cos(from.yaw)];
   const [ahead, left] = [(to.x - from.x) * sin + (to.z - from.z) * cos, (to.x - from.x) * cos - (to.z - from.z) * sin];
@@ -123,7 +125,9 @@ export function trailWalk(figure: Trails, { from, to, first, hand, near, home, r
       const passes = (u: number) => 0.255 * Math.exp(-(((u - 0.203) / 0.151) ** 2)) + 0.25 * Math.exp(-(((u - 0.911) / 0.511) ** 2));
       return (u) => {
         const gone = total * mix(u, ease(u), 0.6);
-        const [a, b, o, c, e] = legs.map((leg, i) => Math.min(1, Math.max(0, (gone - legs.slice(0, i).reduce((x, y) => x + y, 0)) / leg))) as [number, number, number, number, number] /* cast: five legs (ADR-0071) */;
+        /** How much of a leg they've done. */
+        const done = (n: number) => { const before = legs.slice(0, n).reduce((x, y) => x + y, 0); return Math.min(1, Math.max(0, (gone - before) / (legs[n] ?? 1))); };
+        const [a, b, o, c, e] = [done(0), done(1), done(2), done(3), done(4)];
         const turned = Q * b + Math.PI * c;
         const ahead = c > 0 ? near * Math.cos(Math.PI * c) : b > 0 ? near - r + r * Math.sin(Q * b) : -near + a * legs[0];
         const aside = near + r * (1 - Math.cos(Q * b)) + on * o + bulge * Math.sin(Math.PI * c) - e * legs[4];
@@ -131,6 +135,29 @@ export function trailWalk(figure: Trails, { from, to, first, hand, near, home, r
         // Each keeps left of the ones they meet, for right shoulders.
         const left = room * passes(u) * ease(u / 0.12) * ease((1 - u) / 0.12);
         return { x: aside * out * cos + ahead * sin + left * Math.cos(yaw), z: -aside * out * sin + ahead * cos - left * Math.sin(yaw), dx: 0, dz: 0, yaw };
+      };
+    }
+    case "diamond": {
+      // A quarter of the way round, with the turn in the middle of it.
+      const turn = Math.atan2(Math.sin(to.yaw - from.yaw), Math.cos(to.yaw - from.yaw));
+      const bow = 0.12 * room;
+      // And to the outside of it.
+      const wide = -way * 0.42 * room;
+      return (u) => { const g = mix(u, ease(u), 0.6); const off = bow * Math.sin(Math.PI * g); const over = wide * Math.sin(Math.PI * g); return { x: mix(from.x, to.x, g) + off * sin + over * cos, z: mix(from.z, to.z, g) + off * cos - over * sin, dx: 0, dz: 0, yaw: from.yaw + turn * g }; };
+    }
+    case "slide-trade": {
+      // In along the line till they've hands, half round, and a place each from there.
+      const half = (a: Spot, b: Spot) => ({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 });
+      const [c0, c1] = mate === null ? [from, to] : [half(from, mate.from), half(to, mate.to)];
+      const side = Math.sign((from.x - c0.x) * cos - (from.z - c0.z) * sin);
+      const [r0, r1] = [Math.hypot(from.x - c0.x, from.z - c0.z), Math.hypot(to.x - c1.x, to.z - c1.z)];
+      return (u) => {
+        const [e, h, o] = [ease(u / 0.55), ease((u - 0.42) / 0.5), ease((u - 0.82) / 0.18)];
+        const yaw = from.yaw + way * Math.PI * h;
+        const r = side * mix(mix(r0, arm, e), r1, o);
+        // Each a little ahead as they come in, out of the way of the center who's going to where they were.
+        const by = 0.5 * room * Math.sin(Math.PI * e);
+        return { x: mix(c0.x, c1.x, e), z: mix(c0.z, c1.z, e), dx: r * Math.cos(yaw) + by * sin, dz: -r * Math.sin(yaw) + by * cos, yaw };
       };
     }
     case "spread": {
