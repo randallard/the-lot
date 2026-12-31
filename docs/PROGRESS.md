@@ -5887,3 +5887,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-113-feet-and-load-the-boat-go-to-townage.md`](journal/2026-12-30-113-feet-and-load-the-boat-go-to-townage.md). **Next:** (112), once Ryan's tried it.
 - **2026-12-30 (114):** on `#timing`, tapping the button while it's calling by itself hands the calling over, and the button says what a tap does. On `lessons`, not released.
   See [`journal/2026-12-30-114-tapping-while-it-calls.md`](journal/2026-12-30-114-tapping-while-it-calls.md). **Next:** as for (112).
+- **2026-12-30 (115):** a call worth changing in a dance's review can be asked about: up to three other calls that would go there, and the dance can be danced that way. On `lessons`, not released.
+  See [`journal/2026-12-30-115-what-else-could-go-there.md`](journal/2026-12-30-115-what-else-could-go-there.md). **Next:** Ryan trying it on his own dances.

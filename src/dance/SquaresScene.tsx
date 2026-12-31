@@ -968,7 +968,7 @@ export function SquaresScene() {
       {guide === null && <div className="r2p squares">
         {choosing && <MusicSheet band={band} onClose={() => { setChoosing(false); }} onFindKey={() => { voice.stop(); band.stop(); setFinding(true); }} />}
         {showCalls && <CallsList said={said} voice={mine} saying={saying} onClear={voice.clearLog} onClose={() => { setShowCalls(false); }} />}
-        {looking !== null && <ChainsSheet chains={chains} open={looking === "last" ? chains[0]?.id ?? null : null} kept={kept} untaught={(chain) => chain.calls.some((c) => !knows(taught, c.call))} onChange={changeChains} onClose={() => { setLooking(null); }}
+        {looking !== null && <ChainsSheet chains={chains} open={looking === "last" ? chains[0]?.id ?? null : null} kept={kept} taught={taught} untaught={(chain) => chain.calls.some((c) => !knows(taught, c.call))} onChange={changeChains} onClose={() => { setLooking(null); }}
           onDance={calling && isHome(then) ? (chain) => { const again = danceChain(then, chain.calls); if (again === null) return; add(again); setLooking(null); setSettings(false); } : null} />}
         {teachingSheet && <LessonsSheet lessons={lessons} kept={lessonsKept} onChange={changeLessons} onClose={() => { setTeachingSheet(false); }} />}
         <div style={{ display: "flex", gap: 6, ...(calling ? { height: 44 } : {}) }}>

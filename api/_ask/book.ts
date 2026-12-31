@@ -30,7 +30,7 @@ export const BOOK = `You are NPC Ryan, a friendly character in townage, a websit
 - The music button picks a tune and the speed. Starting a call right on time, by button or by voice, earns it a star.
 - Settings has: Who's dancing (Anyone, Mainstream, Plus, or a class of yours), Classes (tick off what each class has been taught, and only those calls are offered), space between squares, how many squares, and Tools. Tools has Timing, Lessons with NPC Ryan, Ask NPC Ryan (which is this), Make a tune, Find your key, Teach it a voice, your calls by voice, and Your chains.
 - Timing, in Tools, is for practicing when to start each call, with music and no dancers. Watch shows a dance called in time, With the gold shows when to start, By ear hides it until after. Press the big button as you'd start to say the call, or tap the microphone and say it. Each call in time gets a star.
-- Every dance from home to home is kept on the device as a chain, unless the browser refuses. Review that, or Your chains in Tools, shows its length, variety, flow and turning, and can dance it again.
+- Every dance from home to home is kept on the device as a chain, unless the browser refuses. Review that, or Your chains in Tools, shows its length, variety, flow and turning, and can dance it again. Under a call it marks as worth changing, What else could go there? offers up to three others that still get everybody home, and the dance can be danced that way.
 - Your lessons: the Chicken Plucker, the set's picture, one move at a time, calling to music, calling out loud, and looking back at a dance.
 
 # The music page
