@@ -40,7 +40,7 @@ import {
 import {
   NPC_BODY_CENTER_Y,
   PLAYER_BODY_CENTER_Y,
-  getBodyShape,
+  getLook,
 } from "../services/body-shapes";
 import { castRoster, PLAYER_ID, type CastEntry } from "../config/npcs";
 
@@ -542,7 +542,7 @@ export function ContactMoveBuilderModal({ onClose }: ContactMoveBuilderModalProp
   const castOptions = castRoster();
 
   const member = (id: string): CastMember => ({
-    shape: getBodyShape(id),
+    shape: getLook(id),
     // The player's rig measures from 0 and an NPC's from 0.5. Kept distinct rather than
     // normalised, because the contact height has to resolve across that difference — it
     // is the exact gap that put the two fists 0.75 apart in the game.

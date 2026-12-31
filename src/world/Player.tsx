@@ -4,7 +4,7 @@ import * as THREE from "three";
 import type { InputDirection } from "./useInputDirection";
 import {
   type CharacterBodyShape,
-  PLAYER_DEFAULTS,
+  PLAYER_LOOK,
   PLAYER_BODY_CENTER_Y,
   computePositions,
   handRotations,
@@ -73,7 +73,7 @@ interface PlayerProps {
 }
 
 export function Player({ positionRef, inputDir, rushMode, rushTarget, hidden, bodyShape, animController, forearms, drivenArms, drivenBody, rigRef, handPose = "open" }: PlayerProps) {
-  const shape = bodyShape ?? PLAYER_DEFAULTS;
+  const shape = bodyShape ?? PLAYER_LOOK;
   const ownGroup       = useRef<THREE.Group>(null);
   const groupRef       = rigRef ?? ownGroup;
   const bodyMeshRef    = useRef<THREE.Mesh>(null);

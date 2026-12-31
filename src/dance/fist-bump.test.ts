@@ -31,6 +31,7 @@ import {
   EMBER_DEFAULTS,
   MYCO_DEFAULTS,
   PLAYER_DEFAULTS,
+  PLAYER_LOOK,
   RYAN_DEFAULTS,
   SPROUT_DEFAULTS,
   type CharacterBodyShape,
@@ -42,6 +43,7 @@ const CAST: readonly [string, CharacterBodyShape][] = [
   ["Ryan", RYAN_DEFAULTS],
   ["Sprout", SPROUT_DEFAULTS],
   ["Player", PLAYER_DEFAULTS],
+  ["the player in townage", PLAYER_LOOK],
 ];
 
 function at(x: number, z: number, yaw = 0): Placement {

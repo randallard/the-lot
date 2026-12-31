@@ -263,6 +263,31 @@ export const SPROUT_DEFAULTS: CharacterBodyShape = {
   bodyColor: "#15ba00",
 };
 
+/**
+ * **How the player looks in townage until they change it** (Ryan's pick, 2026-12-30): round-headed and purple, about as deep a color as NPC Ryan's teal. It's drawn darker than it's written, as townage's light is dim. The eyes are near the middle of the head because they're flat, and
+ * any higher the head bulges out over the bottom of them.
+ */
+export const PLAYER_LOOK: CharacterBodyShape = {
+  head: { radius: 0.31, widthSegments: 32, heightSegments: 24, rotation: [0, 0, 0], offsetX: 0, offsetY: 0.05, offsetZ: 0 },
+  body: { radius: 0.255, height: 0.4, capSegments: 10, radialSegments: 24, leanX: 0, leanZ: 0 },
+  forearm: { topRadius: 0.062, bottomRadius: 0.045, height: 0.23, radialSegments: 14 },
+  hand: {
+    open:   { radius: 0.1, flattenZ: 0.5, widthSegments: 16, heightSegments: 12, rotation: [0, 0, 0], handForearmGap: 0.005 },
+    closed: { ...PLAYER_HAND_CLOSED },
+  },
+  layout: { forearmXOffset: 0.36, upperArmSpacing: 0.24, headBodyGap: -0.16 },
+  eyes: {
+    ...PLAYER_EYE_DEFAULTS,
+    positioning: { fromTopOfHead: 0.48, separation: 0.14 },
+    clipOverlap: true,
+    right: { width: 0.105, height: 0.11, cornerTL: 0.5, cornerTR: 0.5, cornerBL: 0.5, cornerBR: 0.5, arcTop: 0, arcBottom: 0, arcLeft: 0, arcRight: 0, irisColor: "#3b1d5c", irisSize: 0.6, irisOffsetY: 0, showWhite: true, rotation: 0 },
+    left:  { width: 0.105, height: 0.11, cornerTL: 0.5, cornerTR: 0.5, cornerBL: 0.5, cornerBR: 0.5, arcTop: 0, arcBottom: 0, arcLeft: 0, arcRight: 0, irisColor: "#3b1d5c", irisSize: 0.6, irisOffsetY: 0, showWhite: true, rotation: 0 },
+  },
+  bodyColor: "#8259ad",
+};
+/** **How NPC Ryan looks, in townage and in the dance lessons.** It was the player's until 2026-12-30. */
+export const RYAN_LOOK: CharacterBodyShape = PLAYER_DEFAULTS;
+
 export const SHAPE_BOUNDS = {
   head: {
     radius:         { min: 0.10, max: 0.60, step: 0.01 },
@@ -619,6 +644,12 @@ function defaultsForId(id: string): CharacterBodyShape {
   return NPC_DEFAULTS;
 }
 
+/**
+ * How somebody looks in townage before anybody changes them. The dance floor's made-up dancers, and the arms worked out for them ahead of time, come from {@link PLAYER_DEFAULTS} and
+ * {@link RYAN_DEFAULTS} as they were, so those stay, and {@link getBodyShape} goes by them: townage asks {@link getLook}.
+ */
+const lookForId = (id: string): CharacterBodyShape => (id === "player" ? PLAYER_LOOK : id === "ryan" ? RYAN_LOOK : defaultsForId(id));
+
 /** A saved number, or `undefined` when the field is missing or isn't one. */
 function num(v: unknown): number | undefined {
   return isNumber(v) ? v : undefined;
@@ -658,8 +689,7 @@ function handPose(raw: Record<string, unknown>, d: HandPose): HandPose {
  * Migrate and fill defaults for any missing fields (handles schema evolution). A saved field is
  * kept when it has its field's type; anything else falls back as a missing one would.
  */
-function migrate(raw: unknown, id: string): CharacterBodyShape {
-  const defaults = defaultsForId(id);
+function migrate(raw: unknown, id: string, defaults = defaultsForId(id)): CharacterBodyShape {
   if (!isRecord(raw)) return structuredClone(defaults);
 
   const r = raw;
@@ -744,12 +774,20 @@ export function getBodyShape(id: string): CharacterBodyShape {
   return migrate(all[id], id);
 }
 
+/** How they look in townage. Resetting used to save the look of the time, so one that's just as the player or Ryan came before 2026-12-30 is nobody's choice, and gives way to the new one. */
+export function getLook(id: string): CharacterBodyShape {
+  const look = lookForId(id);
+  const saved = migrate(load()[id], id, look);
+  const was = defaultsForId(id);
+  return look !== was && JSON.stringify(saved) === JSON.stringify(migrate(was, id, was)) ? structuredClone(look) : saved;
+}
+
 export function setBodyShape(id: string, shape: CharacterBodyShape): void {
   save({ ...load(), [id]: shape });
 }
 
 export function resetBodyShape(id: string): CharacterBodyShape {
-  const fresh = structuredClone(defaultsForId(id));
+  const fresh = structuredClone(lookForId(id));
   save({ ...load(), [id]: fresh });
   return fresh;
 }
