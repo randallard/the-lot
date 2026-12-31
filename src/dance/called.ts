@@ -19,6 +19,8 @@ import { courtesyHold } from "./courtesy";
 import { asTheyAre, boxLift, boxWalk, lifted, strain, topOf, twirlWalk, type Lift } from "./under";
 import { growBody } from "./accommodation";
 import { foldWalk, inFolds } from "./folds";
+import { LONG, longWalk } from "./long-calls";
+import { cupWalk } from "./teacup";
 import { inTrails, trailWalk } from "./trails";
 import { fallenBack, fallsBack, THREE_STEPS } from "./fall-back";
 import { evenly, flutterWalk, inRounds, roundWalk, starWalk } from "./rounds";
@@ -137,7 +139,7 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       case "dodge": case "walk-around": case "slip": case "explode": return b - a;
       // A little longer than it's charted at: half round, and all the way for whoever leads.
       case "chase": return b - a + 1;
-      case "loop": case "track": case "peel": case "cycle": case "round-outside": case "load": case "trade-ahead": case "coordinate": case "diamond": case "slide-trade": case "spin-star": return b - a;
+      case "loop": case "track": case "peel": case "cycle": case "round-outside": case "load": case "trade-ahead": case "coordinate": case "diamond": case "slide-trade": case "spin-star": case "half-circulate": case "gear": case "exchange": case "cup-star": case "cup-walk": return b - a;
       // Couples who face the same way go past each other as in a Half Sashay, which takes a little longer than it's charted at.
       case "spread": return b - a + (formationOf(from)?.includes("faced-line") === false && formationOf(from)?.includes("lines-") === true || formationOf(from) === "facing-lines" ? 1 : 0);
       case "step-in": return 3;
@@ -1422,7 +1424,7 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
   const uses: Use[][] = all.map(() => []);
   const stars: Star[] = [];
   const pulls: { who: readonly [number, number]; pull: PullBy }[] = [];
-  const ways: Way[] = step.figure === "promenade-out" || step.figure === "star-promenade" || step.figure === "file" ? [...roundTogether(s, from, danced, stops)] : step.figure === "up-and-back" ? [...upAndBack(s, from, danced, stops)] : all.map((d) => (inThar(from, danced.call.call) ? thars(s, from, danced, stops, d) : TAG_CALLS.has(danced.call.call) ? tagged(s, danced, stops, d) : step.figure === "grand-square" ? grandSquare(s, danced, stops, d) : step.figure === "sashay" ? sashayed(s, danced, stops, d) : step.figure === "ring" ? ringed(s, danced, stops, d) : danced.call.call === "do-paso" ? paso(s, from, danced, stops, d) : danced.call.call === "dixie-style" ? dixie(s, danced, stops, d) : danced.call.call === "dixie-grand" ? dixieGrand(s, danced, stops, d) : step.figure === "chase" ? chased(s, danced, stops, d) : step.figure === "backtrack" ? (step.also === undefined ? backtracked([nth(start, d), nth(end, d)], beats) : partOf(step, d)?.figure === "walk-on" ? walksIn([nth(start, d), nth(end, d)], s.ring, beats) : turnsBack([nth(start, d), nth(end, d)], s.ring, beats)) : step.figure === "balance" ? rocked(nth(start, d), beats) : byTwos(danced) ? twos(s, danced, stops, d, from) : danced.call.call === "double-pass-thru" ? files(s, stops, d) : (GRANDS.has(danced.call.call) ? grand : straight)(s, from, danced, stops, d)));
+  const ways: Way[] = step.figure === "promenade-out" || step.figure === "star-promenade" || step.figure === "file" ? [...roundTogether(s, from, danced, stops)] : step.figure === "up-and-back" ? [...upAndBack(s, from, danced, stops)] : all.map((d) => (inThar(from, danced.call.call) ? thars(s, from, danced, stops, d) : TAG_CALLS.has(danced.call.call) ? tagged(s, danced, stops, d) : step.figure === "grand-square" ? grandSquare(s, danced, stops, d) : step.figure === "sashay" ? sashayed(s, danced, stops, d) : step.figure === "ring" ? ringed(s, danced, stops, d) : danced.call.call === "do-paso" ? paso(s, from, danced, stops, d) : danced.call.call === "dixie-style" ? dixie(s, danced, stops, d) : danced.call.call === "dixie-grand" ? dixieGrand(s, danced, stops, d) : danced.call.call === "teacup-chain" ? { walk: cupWalk(s, danced, stops, d) } : LONG.has(danced.call.call) ? { walk: longWalk(s, danced, stops, d) } : step.figure === "chase" ? chased(s, danced, stops, d) : step.figure === "backtrack" ? (step.also === undefined ? backtracked([nth(start, d), nth(end, d)], beats) : partOf(step, d)?.figure === "walk-on" ? walksIn([nth(start, d), nth(end, d)], s.ring, beats) : turnsBack([nth(start, d), nth(end, d)], s.ring, beats)) : step.figure === "balance" ? rocked(nth(start, d), beats) : byTwos(danced) ? twos(s, danced, stops, d, from) : danced.call.call === "double-pass-thru" ? files(s, stops, d) : (GRANDS.has(danced.call.call) ? grand : straight)(s, from, danced, stops, d)));
   const give = (a: number, b: number, [ua, ub]: readonly [readonly Use[], readonly Use[]]) => { uses[a]?.push(...ua); uses[b]?.push(...ub); };
   const pathOf = (a: number, b: number, of: (beau: boolean) => Walk) => { ways[a] = { walk: of(true) }; ways[b] = { walk: of(false) }; };
   /** The hands they have before it, and the ones they have after: the call's own carry on from the one and into the other. */
@@ -1731,6 +1733,20 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
       for (const [k, l] of now.pairs) hold(DANCERS.indexOf(k), DANCERS.indexOf(l), [by, by], true, 0.24 * long, 0.76 * long);
       for (const [k, l] of nth(steps, 1).pairs) hold(DANCERS.indexOf(k), DANCERS.indexOf(l), now.hand === "left" ? [1, 0] : [0, 1], false, 0.8 * long, long - 0.75);
     }
+    // The two in a Teacup Chain's star, and each arm turn between.
+    if (now.figure === "cup-star" || (now.figure === "arm-turn" && danced.call.call === "teacup-chain")) for (const part of partsOf(now)) for (const [k, l] of part.pairs) {
+      const by = part.hand === "left" ? 0 : 1;
+      const [a, b] = [DANCERS.indexOf(k), DANCERS.indexOf(l)];
+      hold(Math.min(a, b), Math.max(a, b), [by, by], true, nth(at, i) + (now.figure === "cup-star" ? 1.5 : 0.5), nth(at, i + 1) - (now.figure === "cup-star" ? 1.5 : 0.5));
+    }
+    // Four in a star of their own, two and two across it.
+    if (now.figure === "gear") for (const part of partsOf(now)) for (const [m, n] of [[0, 2], [1, 3]] as const) {
+      const [k, l] = [part.alone?.[m], part.alone?.[n]];
+      if (k === undefined || l === undefined) continue;
+      const by = part.hand === "left" ? 0 : 1;
+      const [a, b] = [DANCERS.indexOf(k), DANCERS.indexOf(l)];
+      hold(Math.min(a, b), Math.max(a, b), [by, by], true, nth(at, i) + 0.8, nth(at, i + 1) - 0.8);
+    }
     // Arm in arm for the turn in the middle of a Scoot Back.
     if (now.figure === "scoot") for (const [k, l] of now.pairs) { const by = now.hand === "left" ? 0 : 1; hold(DANCERS.indexOf(k), DANCERS.indexOf(l), [by, by], true, nth(at, i) + 1.9, nth(at, i + 1) - 1.9); }
     // Both hands, his left in her right and the other way about.
@@ -1802,7 +1818,7 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   "walk-and-dodge": "Walk and Dodge", "turn-thru": "Turn Thru", "left-turn-thru": "Left Turn Thru", "eight-chain-thru": "Eight Chain Thru", "spin-chain-thru": "Spin Chain Thru", "dixie-style": "Dixie Style to a Wave",
   "do-paso": "Do Paso", "walk-around-the-corner": "Walk Around the Corner", "see-saw": "See Saw",
   "allemande-thar": "Allemande Thar", "wrong-way-thar": "Wrong Way Thar", "slip-the-clutch": "Slip the Clutch", "acey-deucey": "Acey Deucey", "explode-the-wave": "Explode the Wave", "trade-the-wave": "Trade the Wave", "fan-the-top": "Fan the Top", "chase-right": "Chase Right",
-  "grand-swing-thru": "Grand Swing Thru", "follow-your-neighbor": "Follow Your Neighbor", "triple-scoot": "Triple Scoot", "track-2": "Track 2", "linear-cycle": "Linear Cycle", "peel-off": "Peel Off", "peel-the-top": "Peel the Top", "explode-and": "Explode and", "load-the-boat": "Load the Boat", "crossfire": "Crossfire", "coordinate": "Coordinate", "dixie-grand": "Dixie Grand", "diamond-circulate": "Diamond Circulate", "flip-the-diamond": "Flip the Diamond", "cut-the-diamond": "Cut the Diamond", "all-8-spin-the-top": "All 8 Spin the Top", "ping-pong-circulate": "Ping Pong Circulate", "and-spread": "& Spread", "and-roll": "& Roll",
+  "grand-swing-thru": "Grand Swing Thru", "follow-your-neighbor": "Follow Your Neighbor", "triple-scoot": "Triple Scoot", "track-2": "Track 2", "linear-cycle": "Linear Cycle", "peel-off": "Peel Off", "peel-the-top": "Peel the Top", "explode-and": "Explode and", "load-the-boat": "Load the Boat", "crossfire": "Crossfire", "coordinate": "Coordinate", "dixie-grand": "Dixie Grand", "diamond-circulate": "Diamond Circulate", "flip-the-diamond": "Flip the Diamond", "cut-the-diamond": "Cut the Diamond", "all-8-spin-the-top": "All 8 Spin the Top", "ping-pong-circulate": "Ping Pong Circulate", "relay-the-deucey": "Relay the Deucey", "spin-chain-the-gears": "Spin Chain the Gears", "teacup-chain": "Teacup Chain", "spin-chain-and-exchange-the-gears": "Spin Chain and Exchange the Gears", "and-spread": "& Spread", "and-roll": "& Roll",
   "shoot-the-star": "Shoot the Star", "shoot-the-star-full-around": "Shoot the Star, Full Around",
 };
 /** What there's a left-handed one of, with "Left" in front. */
@@ -1816,7 +1832,7 @@ export const callName = ({ call, who, count, way, into, face, with: whom }: Squa
 /** A call as the caller says it. */
 /** In a line the outsides are the ends. */
 const whose = ({ call, who }: SquareCall) => ((call === "circulate" || call === "fold" || call === "cross-fold" || call === "run" || call === "cross-run" || call === "trade") && who === "outsides" ? "ends" : who);
-export const saying = (c: SquareCall): string => (c.call === "ladies-in-men-sashay" ? (c.who === "boys" ? "Men In, Ladies Sashay" : "Ladies In, Men Sashay") : c.call === "walk-and-dodge" && (c.who === "boys" || c.who === "girls") ? (c.who === "boys" ? "Boys Walk, Girls Dodge" : "Girls Walk, Boys Dodge") : c.call === "grand-square" ? `${c.who === "heads" ? "Heads" : "Sides"} Face, Grand Square` : c.call === "ladies-chain" && c.who === "girls" ? "Four Ladies Chain" : c.who === "all" ? callName(c) : `${whose(c)[0]?.toUpperCase() ?? ""}${whose(c).slice(1)} ${callName(c)}`);
+export const saying = (c: SquareCall): string => (c.call === "ladies-in-men-sashay" ? (c.who === "boys" ? "Men In, Ladies Sashay" : "Ladies In, Men Sashay") : c.call === "walk-and-dodge" && (c.who === "boys" || c.who === "girls") ? (c.who === "boys" ? "Boys Walk, Girls Dodge" : "Girls Walk, Boys Dodge") : c.call === "teacup-chain" ? `${c.who === "heads" ? "Head" : "Side"} Ladies Center, Teacup Chain` : c.call === "grand-square" ? `${c.who === "heads" ? "Heads" : "Sides"} Face, Grand Square` : c.call === "ladies-chain" && c.who === "girls" ? "Four Ladies Chain" : c.who === "all" ? callName(c) : `${whose(c)[0]?.toUpperCase() ?? ""}${whose(c).slice(1)} ${callName(c)}`);
 
 /** How long a call takes, from here (beats). */
 export const beatsOf = (from: Placements, danced: Danced): number => lengthsOf(from, danced).reduce((a, b) => a + b, 0);
