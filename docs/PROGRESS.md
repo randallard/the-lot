@@ -5827,6 +5827,8 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-102-diamonds.md`](journal/2026-12-30-102-diamonds.md).
 - **2026-12-30 (120):** All 8 Spin the Top and Ping Pong Circulate: 24 of 28 Plus calls, on `legal-starts`, not released. Mainstream dancers aren't offered a Hinge into diamonds, and suggestions are quicker. **Next:** the four long ones, in square-one's `docs/spec/plus.md`.
   See [`journal/2026-12-30-120-two-more-and-quicker-hints.md`](journal/2026-12-30-120-two-more-and-quicker-hints.md).
+- **2026-12-30 (121):** the last four Plus calls, on `legal-starts`: all 28. Not released; the 24 before them are. **Next:** Ryan's pick.
+  See [`journal/2026-12-30-121-the-last-four-plus-calls.md`](journal/2026-12-30-121-the-last-four-plus-calls.md).
 - **2026-12-30 (77):** the thars are on `lessons`, with their checkers drawn apart. Not released. **Next:** Ryan's look, then what he picks.
   See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
 - **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.
@@ -5871,3 +5873,7 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-107-ask-npc-ryan.md`](journal/2026-12-30-107-ask-npc-ryan.md). **Needs Ryan:** an Anthropic workspace with a $5 limit and its key, and Redis on Vercel. **Next:** read real answers.
 - **2026-12-30 (108):** RELEASED to townage.app on square-one `v0.24.0`: NPC Ryan's lessons, who's dancing, 24 Plus calls, and stars that keep turning. Asking him a question is switched off until there's a key.
   See [`journal/2026-12-30-108-npc-ryan-goes-to-townage.md`](journal/2026-12-30-108-npc-ryan-goes-to-townage.md). **Next:** what Ryan finds in the voice and music lessons, and the last four Plus calls.
+- **2026-12-30 (109):** `#timing`, a page to practice when to start saying a call: music, tempo, the beats and the words, and no dancers. On `lessons`, not released.
+  See [`journal/2026-12-30-109-when-to-start-saying-it.md`](journal/2026-12-30-109-when-to-start-saying-it.md). **Next:** what Ryan makes of it, and whether the floor's buttons go by the same rule.
+- **2026-12-30 (110):** RELEASED to townage.app on square-one `v0.25.0`: `#timing`, and the last four Plus calls, so all 28.
+  See [`journal/2026-12-30-110-the-timing-page-goes-to-townage.md`](journal/2026-12-30-110-the-timing-page-goes-to-townage.md). **Next:** whether the floor's stars go by the same rule, and where the page is linked from.

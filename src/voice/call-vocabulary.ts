@@ -154,6 +154,11 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("cut-the-diamond", "cut the diamond", "plus"),
   c("all-8-spin-the-top", "all 8 spin the top", "plus", ["all eight spin the top"]),
   c("ping-pong-circulate", "ping pong circulate", "plus"),
+  c("relay-the-deucey", "relay the deucey", "plus", ["relay the ducey", "relay the deucy"]),
+  c("spin-chain-the-gears", "spin chain the gears", "plus"),
+  c("spin-chain-and-exchange-the-gears", "spin chain and exchange the gears", "plus", ["spin chain exchange the gears"]),
+  // The caller says which ladies go to the center first.
+  c("teacup-chain", "teacup chain", "plus", ["tea cup chain", "ladies center for a teacup chain", "ladies center teacup chain", "ladies center for a tea cup chain", "ladies to the center teacup chain"]),
   // After another call: "touch a quarter and roll".
   c("and-roll", "and roll", "plus", ["roll"]),
   c("single-circle-to-a-wave", "single circle to a wave", "mainstream", ["single circle to wave", "single circle"]),

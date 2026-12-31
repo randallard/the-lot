@@ -117,6 +117,11 @@ describe("hearForFloor", () => {
     const tag = after("heads pass the ocean");
     expect(names(take("ping pong circulate extend", tag).taken)).toEqual(["Ping Pong Circulate", "Extend"]);
   });
+  it("hears the long ones", () => {
+    for (const [said, calls] of [["relay the deucey", ["Relay the Deucey"]], ["relay the deucey swing through", ["Relay the Deucey", "Swing Thru"]], ["spin chain the gears", ["Spin Chain the Gears"]], ["spin chain and exchange the gears", ["Spin Chain and Exchange the Gears"]], ["spin chain exchange the gears", ["Spin Chain and Exchange the Gears"]], ["spin chain through", ["Spin Chain Thru"]]] as const) expect(names(take(said, waves).taken), said).toEqual(calls);
+    for (const said of ["head ladies center for a teacup chain", "head ladies center teacup chain", "heads teacup chain"]) expect(names(take(said).taken), said).toEqual(["Head Ladies Center, Teacup Chain"]);
+    expect(names(take("side ladies center for a teacup chain").taken)).toEqual(["Side Ladies Center, Teacup Chain"]);
+  });
   it("hears the way into diamonds, and what there is to do there", () => {
     const lines = after("heads square through four", "veer left");
     for (const [said, calls] of [["girls hinge flip the diamond", ["Girls Hinge", "Flip the Diamond"]], ["girls hinge diamond circulate flip the diamond", ["Girls Hinge", "Diamond Circulate", "Flip the Diamond"]], ["centers hinge cut the diamond", ["Centers Hinge", "Cut the Diamond"]], ["girls hinge girls hinge", ["Girls Hinge", "Girls Hinge"]]] as const) expect(names(take(said, lines).taken), said).toEqual(calls);
@@ -391,9 +396,9 @@ describe("calling", () => {
   it("says why it didn't take one", () => {
     expect(take("star thru", waves).note).toMatchObject({ kind: "not-here" });
     // Everything in the vocabulary is danced, so this one's only from what somebody's taught it.
-    const [relay] = hearForFloor("relay the deucey", SQUARED_SET, offersFrom, [{ id: "relay-the-deucey", words: ["relay", "deucey"] }]);
-    expect(relay && asCall(relay)).toBeNull();
-    expect(nameOf("relay-the-deucey")).toBe("Relay-the-deucey");
+    const [never] = hearForFloor("chain reaction", SQUARED_SET, offersFrom, [{ id: "chain-reaction", words: ["chain", "reaction"] }]);
+    expect(never && asCall(never)).toBeNull();
+    expect(nameOf("chain-reaction")).toBe("Chain-reaction");
     expect(take("slip the clutch").note).toMatchObject({ kind: "not-here" });
     expect(take("run", waves).note).toMatchObject({ kind: "who" });
     expect(take("good evening").note).toMatchObject({ kind: "no-call" });
