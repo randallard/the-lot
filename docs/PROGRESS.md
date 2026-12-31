@@ -5897,4 +5897,6 @@ and [`reviews/`](reviews/README.md) for stance reviews._
 - **2026-12-30 (117):** a dance's review says which calls were late or too soon, and whether the words are on the beat, from the microphone. Two faults in the stars by voice fixed. On `lessons`, not released.
   See [`journal/2026-12-30-117-was-it-on-the-beat.md`](journal/2026-12-30-117-was-it-on-the-beat.md). **Next:** Ryan calling a dance out loud over the band.
 - **2026-12-30 (123):** nothing stops as people come in, room for everybody in a Boys Trade from facing lines, and & Roll, & Spread and Wrong Way Thar in the hints. On `legal-starts`, not released.
+
+- **2026-12-30 (124):** journal 123's three fixes go to townage.app on square-one `v0.26.0`: no freeze as people come in, room in a Trade across the middle, and & Roll, & Spread and Wrong Way Thar in the hints. **Next:** a tool for making dancers, mocked up for Ryan to try.
   See [`journal/2026-12-30-123-hitch-trades-and-hints.md`](journal/2026-12-30-123-hitch-trades-and-hints.md).
