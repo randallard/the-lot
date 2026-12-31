@@ -5883,3 +5883,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-111-the-timing-page-in-the-phones-font.md`](journal/2026-12-30-111-the-timing-page-in-the-phones-font.md). **Next:** as for (110).
 - **2026-12-30 (112):** one rule for a star on the floor and on `#timing`, going by the call; calling out loud on `#timing`; a Tools sheet in the settings; NPC Ryan offers the page with the stars. On `lessons`, not released.
   See [`journal/2026-12-30-112-one-rule-for-a-star.md`](journal/2026-12-30-112-one-rule-for-a-star.md). **Next:** Ryan calling out loud on it.
+- **2026-12-30 (114):** on `#timing`, tapping the button while it's calling by itself hands the calling over, and the button says what a tap does. On `lessons`, not released.
+  See [`journal/2026-12-30-114-tapping-while-it-calls.md`](journal/2026-12-30-114-tapping-while-it-calls.md). **Next:** as for (112).
