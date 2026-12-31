@@ -152,6 +152,8 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("diamond-circulate", "diamond circulate", "plus"),
   c("flip-the-diamond", "flip the diamond", "plus"),
   c("cut-the-diamond", "cut the diamond", "plus"),
+  c("all-8-spin-the-top", "all 8 spin the top", "plus", ["all eight spin the top"]),
+  c("ping-pong-circulate", "ping pong circulate", "plus"),
   // After another call: "touch a quarter and roll".
   c("and-roll", "and roll", "plus", ["roll"]),
   c("single-circle-to-a-wave", "single circle to a wave", "mainstream", ["single circle to wave", "single circle"]),

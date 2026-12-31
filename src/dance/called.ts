@@ -137,7 +137,7 @@ export function lengthsOf(from: Placements, { call, steps }: Danced): readonly n
       case "dodge": case "walk-around": case "slip": case "explode": return b - a;
       // A little longer than it's charted at: half round, and all the way for whoever leads.
       case "chase": return b - a + 1;
-      case "loop": case "track": case "peel": case "cycle": case "round-outside": case "load": case "trade-ahead": case "coordinate": case "diamond": case "slide-trade": return b - a;
+      case "loop": case "track": case "peel": case "cycle": case "round-outside": case "load": case "trade-ahead": case "coordinate": case "diamond": case "slide-trade": case "spin-star": return b - a;
       // Couples who face the same way go past each other as in a Half Sashay, which takes a little longer than it's charted at.
       case "spread": return b - a + (formationOf(from)?.includes("faced-line") === false && formationOf(from)?.includes("lines-") === true || formationOf(from) === "facing-lines" ? 1 : 0);
       case "step-in": return 3;
@@ -155,7 +155,7 @@ const THRUS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["tur
 const FLUTTERS: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["flutterwheel", "reverse-flutterwheel"]);
 /** Whether two going from place to place, or fewer, is all there is in a call: it's worked out a step at a time (`twos`), and not as one walk.
  * Two boys or two girls trade in a line with others close beside them, so they go round each other as a Twirl does. */
-const byTwos = ({ call: { call, who }, steps, formation }: Danced): boolean => steps.every((step) => partsOf(step).every(({ figure }) => inTwos(figure) || inCouples(figure) || inRounds(figure) || figure === "hand-star" || figure === "file-inside" || inFolds(figure) || inTrails(figure) || call === "peel-the-top" || figure === "dodge" || figure === "hinge" || figure === "cast" || figure === "cast-couple" || figure === "step-in" || figure === "back-out" || figure === "box" || (figure === "trade" && (call === "california-twirl" || (call === "trade" || (call === "partner-trade" && (who === "boys" || who === "girls" || (who === "centers" && formation.includes("lines"))))))) || figure === "go" || figure === "flutter"
+const byTwos = ({ call: { call, who }, steps, formation }: Danced): boolean => steps.every((step) => partsOf(step).every(({ figure }) => inTwos(figure) || inCouples(figure) || inRounds(figure) || figure === "hand-star" || figure === "file-inside" || inFolds(figure) || inTrails(figure) || call === "peel-the-top" || call === "ping-pong-circulate" || figure === "dodge" || figure === "hinge" || figure === "cast" || figure === "cast-couple" || figure === "step-in" || figure === "back-out" || figure === "box" || (figure === "trade" && (call === "california-twirl" || (call === "trade" || (call === "partner-trade" && (who === "boys" || who === "girls" || (who === "centers" && formation.includes("lines"))))))) || figure === "go" || figure === "flutter"
   || (figure === "arm-turn" && FLUTTERS.has(call)) || (figure === "courtesy-turn" && call === "chain-down-the-line")));
 
 /** Where they are; `open` is how far those dancing open out, and `aside` how far anyone standing still does. */
@@ -479,6 +479,14 @@ function twos(s: SquareSet, { call, steps }: Danced, { start, end, at, beats }: 
         beside: near?.o ?? null, across: Math.max(0, ...DANCERS.flatMap((_, k) => ([d, other].some((m) => m !== undefined && Math.hypot(nth(from, k).x - nth(to, m).x, nth(from, k).z - nth(to, m).z) < 0.01) ? [nth(nth(s.need, d), k), other === undefined ? 0 : nth(nth(s.need, other), k)] : []))), onward: placed === null && formationOf(was)?.endsWith("two-faced-lines") === true, rolls: call.call === "rollaway",
       });
       return (x) => walk(Math.min(1, Math.max(0, (x - a) / (b - a))));
+    }
+    if (figure === "extend" && call.call === "ping-pong-circulate") {
+      // Out of the wave and in to it at once: the wave's spread is what makes room, so whoever's coming out closes up only once they're by, and whoever's going in spreads out first.
+      const [sin, cos] = [Math.sin(p.yaw), Math.cos(p.yaw)];
+      const own = (v: Spot) => ({ on: v.x * sin + v.z * cos, left: v.x * cos - v.z * sin });
+      const [m, n] = [own(p), own(q)];
+      const out = Math.abs(m.on) < 0.1;
+      return (x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); const [on, left] = [mix(m.on, n.on, mix(u, ease(u), 0.6)), mix(m.left, n.left, ease(out ? (u - 0.5) / 0.5 : u / 0.5))]; return { x: on * sin + left * cos, z: on * cos - left * sin, dx: 0, dz: 0, yaw: p.yaw }; };
     }
     // In an Extend everybody goes straight ahead to their place, and only then has somebody by the hand.
     if (figure === "extend" || moves(step, d) && other === undefined) { const walk = loneWalk(p, q); return (x) => walk(Math.min(1, Math.max(0, (x - a) / (b - a)))); }
@@ -947,6 +955,7 @@ const THARRED: ReadonlySet<SquareCall["call"]> = new Set<SquareCall["call"]>(["a
 const inThar = (from: Placements, call: SquareCall["call"]): boolean => THARRED.has(call) || isThar(formationOf(from));
 /** The Allemande Left some of them start with, danced as it is by itself, and how many times as fast. */
 function allemandeIn(s: SquareSet, from: Placements, { steps }: Danced, at: readonly number[]): { readonly by: Called; readonly times: number } | null {
+  if (steps.at(-1)?.figure === "spin-star") return null;
   const danced = steps.length > 1 && !(steps.length === 2 && steps[0]?.figure === "pull-by") ? dance(from, { call: "allemande-left", who: "all" }) : null;
   if (danced === null) return null;
   const by = called(s, from, danced);
@@ -958,7 +967,9 @@ function allemandeIn(s: SquareSet, from: Placements, { steps }: Danced, at: read
  */
 function thars(s: SquareSet, from: Placements, danced: Danced, { start, end, at, beats }: Stops, d: number): Way {
   const { steps, call: { call }, after } = danced;
-  const boy = d % 2 === 0;
+  // Whoever's in the star, which is the boys but for an All 8 Spin the Top.
+  const inStar8 = (set: Placements) => { const p = set[nth(DANCERS, d)]; return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1; };
+  const boy = inStar8(isThar(danced.formation) ? after : from);
   /** Where the middle of a thar's arm is, from the middle of the set. */
   const armAt = (set: Placements) => { const { inner, across } = tharOf(s, set, d); return inner + across / 2; };
   const angleOf = (p: { x: number; z: number }) => Math.atan2(p.x, p.z);
@@ -966,10 +977,11 @@ function thars(s: SquareSet, from: Placements, danced: Danced, { start, end, at,
   const n = steps.length - 1;
   const step = nth(steps, n);
   const [a, b1] = [nth(at, n), nth(at, n + 1)];
+  if (step.figure === "spin-star") return spinTop(s, danced, { start, end, at, beats }, d);
   if (step.figure === "slip") {
     const [r0, r1, a0] = [Math.hypot(nth(start, d).x, nth(start, d).z), Math.hypot(nth(end, d).x, nth(end, d).z), angleOf(nth(start, d))];
     const by = turn(a0, angleOf(nth(end, d)));
-    const mates = DANCERS.map((_, k) => k).filter((k) => k % 2 !== d % 2);
+    const mates = DANCERS.map((_, k) => k).filter((k) => Math.abs(Math.hypot(nth(start, k).x, nth(start, k).z) - r0) > 0.3);
     // As much further out as it takes to go by the others.
     const wide = boy ? 0 : Math.max(0, ...mates.map((k) => nth(nth(s.need, d), k) + 0.05 - tharOf(s, from, d).across));
     return { walk: (beat, open) => {
@@ -1028,6 +1040,35 @@ function thars(s: SquareSet, from: Placements, danced: Danced, { start, end, at,
   }
   parts.push({ at: a + (pull >= 0 ? 0.3 : 0), walk: around });
   return { walk: chained(allemande === null && pull < 0 ? parts.slice(1) : parts, beats) };
+}
+/** All 8 Spin the Top: half round by the arm, and then the star ahead three quarters and the others a quarter to meet it. */
+function spinTop(s: SquareSet, { steps }: Danced, { start, end, at, beats }: Stops, d: number): Way {
+  const [turns, spins] = [nth(steps, 0), nth(steps, 1)];
+  const mate = partnerIn(turns, d) ?? d;
+  const [p, q, half, r] = [nth(start, d), nth(start, mate), nth(allStanding(s, turns.after), d), nth(end, d)];
+  const c = { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 };
+  const [a0, r0] = [Math.atan2(p.x - c.x, p.z - c.z), apart(p, q) / 2];
+  const way = turns.hand === "left" ? 1 : -1;
+  const t1 = nth(at, 1);
+  const inside = partnerIn(spins, d) !== undefined;
+  const a1 = Math.atan2(half.x, half.z);
+  // The star's hand is the other one, so walking ahead with it is round the other way from the arms.
+  const by = inside ? -way * 1.5 * Math.PI : (way * Math.PI) / 2;
+  const [near0, far] = [Math.hypot(half.x, half.z), Math.hypot(r.x, r.z)];
+  // And the four outside as far out as it takes to go by the ones in the star.
+  const star = DANCERS.map((_, k) => k).filter((k) => partnerIn(spins, k) !== undefined);
+  const clear = inside ? 0 : Math.max(0, ...star.map((k) => nth(nth(s.need, d), k) + 0.05 - (near0 - Math.hypot(nth(allStanding(s, turns.after), k).x, nth(allStanding(s, turns.after), k).z))));
+  const flow = (u: number) => mix(u, ease(u), 0.5);
+  // Out a little from the middle, for four pairs to turn side by side.
+  const wide = (beat: number, open: number) => 1 + open * ease(beat) * ease(t1 + 0.6 - beat);
+  return { walk: chained([
+    { at: 0, walk: (beat, open) => { const g = Math.PI * way * flow(Math.min(1, Math.max(0, beat / t1))); const k = wide(beat, open); return { x: k * c.x + r0 * Math.sin(a0 + g), z: k * c.z + r0 * Math.cos(a0 + g), yaw: p.yaw + g }; } },
+    { at: t1, walk: (beat, open) => {
+      const g = flow(Math.min(1, Math.max(0, (beat - t1) / (beats - t1))));
+      const out = (mix(near0, far, g) + clear * ease((beat - t1 + 0.4) / 1.2) * ease((beats - beat) / 1.2)) * wide(beat, open);
+      return { x: out * Math.sin(a1 + by * g), z: out * Math.cos(a1 + by * g), yaw: half.yaw + by * g };
+    } },
+  ], beats) };
 }
 interface Part { readonly at: number; readonly walk: Walk }
 /** One thing after another, going from being in the one to being in the next over {@link CHANGES} either side of when it begins. */
@@ -1607,6 +1648,13 @@ function plan(s: SquareSet, from: Placements, danced: Danced): Called {
       const [had, keep] = [allemande === null ? find(before, a, b) : undefined, find(after, a, b)];
       hold(a, b, [side, side], true, had ? -Infinity : nth(at, steps.length - 1) + 0.7, keep ? Infinity : beats - 1.8, had?.grip ?? keep?.grip);
     }
+    // Out of the arms they've turned by, and the new four's hands into the star.
+    if (last.figure === "spin-star") {
+      const [turns, t1] = [nth(steps, 0), nth(at, 1)];
+      const arm = turns.hand === "left" ? 0 : 1;
+      for (const [k, l] of turns.pairs) { const [a, b] = [DANCERS.indexOf(k), DANCERS.indexOf(l)].sort((x, y) => x - y) as [number, number] /* cast: a pair has two (ADR-0071) */; hold(a, b, [arm, arm], true, -Infinity, t1 - 0.5, find(before, a, b)?.grip); }
+      for (const [k, l] of last.pairs) { const [a, b] = [DANCERS.indexOf(k), DANCERS.indexOf(l)].sort((x, y) => x - y) as [number, number] /* cast: as above (ADR-0071) */; hold(a, b, [side, side], true, t1 + 0.9, Infinity, find(after, a, b)?.grip); }
+    }
     // The star's hands stay in it for a Slip the Clutch.
     if (last.figure === "slip") for (const j of [...before]) {
       const kept = [...after].find(({ pair }) => pair[0] === j.pair[0] && pair[1] === j.pair[1]);
@@ -1754,7 +1802,7 @@ const NAMES: Readonly<Record<SquareCall["call"], string>> = {
   "walk-and-dodge": "Walk and Dodge", "turn-thru": "Turn Thru", "left-turn-thru": "Left Turn Thru", "eight-chain-thru": "Eight Chain Thru", "spin-chain-thru": "Spin Chain Thru", "dixie-style": "Dixie Style to a Wave",
   "do-paso": "Do Paso", "walk-around-the-corner": "Walk Around the Corner", "see-saw": "See Saw",
   "allemande-thar": "Allemande Thar", "wrong-way-thar": "Wrong Way Thar", "slip-the-clutch": "Slip the Clutch", "acey-deucey": "Acey Deucey", "explode-the-wave": "Explode the Wave", "trade-the-wave": "Trade the Wave", "fan-the-top": "Fan the Top", "chase-right": "Chase Right",
-  "grand-swing-thru": "Grand Swing Thru", "follow-your-neighbor": "Follow Your Neighbor", "triple-scoot": "Triple Scoot", "track-2": "Track 2", "linear-cycle": "Linear Cycle", "peel-off": "Peel Off", "peel-the-top": "Peel the Top", "explode-and": "Explode and", "load-the-boat": "Load the Boat", "crossfire": "Crossfire", "coordinate": "Coordinate", "dixie-grand": "Dixie Grand", "diamond-circulate": "Diamond Circulate", "flip-the-diamond": "Flip the Diamond", "cut-the-diamond": "Cut the Diamond", "and-spread": "& Spread", "and-roll": "& Roll",
+  "grand-swing-thru": "Grand Swing Thru", "follow-your-neighbor": "Follow Your Neighbor", "triple-scoot": "Triple Scoot", "track-2": "Track 2", "linear-cycle": "Linear Cycle", "peel-off": "Peel Off", "peel-the-top": "Peel the Top", "explode-and": "Explode and", "load-the-boat": "Load the Boat", "crossfire": "Crossfire", "coordinate": "Coordinate", "dixie-grand": "Dixie Grand", "diamond-circulate": "Diamond Circulate", "flip-the-diamond": "Flip the Diamond", "cut-the-diamond": "Cut the Diamond", "all-8-spin-the-top": "All 8 Spin the Top", "ping-pong-circulate": "Ping Pong Circulate", "and-spread": "& Spread", "and-roll": "& Roll",
   "shoot-the-star": "Shoot the Star", "shoot-the-star-full-around": "Shoot the Star, Full Around",
 };
 /** What there's a left-handed one of, with "Left" in front. */

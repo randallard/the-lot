@@ -998,7 +998,7 @@ export function SquaresScene() {
             {/* Room for three rows of calls and the top of a fourth, which says there are more, so that the picture stays the size it is. Settings go in their place. */}
             {!settings && learning && <TeachPanel name={mine?.name ?? "Me"} onStop={(trouble) => { setTeaching(false); if (trouble !== undefined) voice.fail(trouble); }}
               onDone={(taught) => { changeVoices(keep(voices, taught)); setTeaching(false); mic(true); voice.start(); }} />}
-            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} whyNot={(id) => whyNot(taught, lesson !== null, id)} session={voice.session} beats={beats} gone={beatNow} beat={60 / bpm} waiting={line.length} saying={saying} hints={hints}
+            {!settings && listening && <CallingPanel voice={mine} onTeach={startTeaching} whyNot={(id) => whyNot(taught, lesson !== null, id, offers(then))} session={voice.session} beats={beats} gone={beatNow} beat={60 / bpm} waiting={line.length} saying={saying} hints={hints}
               next={[
                 ...whos.map((w) => ({ who: nameWho(w), calls: fits.filter((d) => d.call.who === w && !isPart(d) && levelOf(d.call.call) === "mainstream").map((d) => callName(d.call)) })),
                 ...(["plus", "older"] as const).map((level) => ({ who: level === "plus" ? "Plus" : "Older", level: true as const, calls: fits.filter((d) => !isPart(d) && levelOf(d.call.call) === level).map((d) => saying(d.call)) })),

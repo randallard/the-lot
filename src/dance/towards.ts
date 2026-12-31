@@ -63,13 +63,26 @@ const keyOf = (set: Placements): string => DANCERS.map((k) => `${String(set[k].x
 /** What's been called since they were last home. */
 export const sinceHome = (danced: readonly Danced[]): readonly Danced[] => danced.slice(danced.reduce((from, d, i) => (isHome(d.after) ? i + 1 : from), 0));
 
+/** What there is to call from somewhere, by where everybody is: different ways come through the same places over and over. Only a call that can go on into a Sweep makes any difference to that. */
+const known = new Map<string, readonly Danced[]>();
+const REMEMBERED = 40000;
+function nowFrom(from: Placements, key: string, last: Danced | undefined, level: Beyond): readonly Danced[] {
+  if (last?.sweeps !== undefined) return callsNow(from, last, level);
+  const name = `${level} ${key}`;
+  const had = known.get(name);
+  if (had !== undefined) return had;
+  const now = callsNow(from, undefined, level);
+  if (known.size >= REMEMBERED) known.clear();
+  known.set(name, now);
+  return now;
+}
 /** Every way there in up to {@link QUICK} calls that never comes back to where it's been, or calls the same thing twice. `now` is what there is to call first. */
 function every(at: Placements, { facts }: Target, may: (d: Danced) => boolean, now: readonly Danced[], level: Beyond): readonly (readonly Danced[])[] {
   const there = facts.join();
   const formation = facts[0];
   const out: (readonly Danced[])[] = [];
   const go = (from: Placements, by: readonly Danced[], seen: readonly string[]) => {
-    for (const d of by.length === 0 ? now : callsNow(from, by.at(-1), level)) {
+    for (const d of by.length === 0 ? now : nowFrom(from, seen.at(-1) ?? "", by.at(-1), level)) {
       if (!may(d) || (FINISHES.has(d.call.call) && d.call.who === "all") || by.some((b) => b.call.call === d.call.call)) continue;
       const key = keyOf(d.after);
       if (seen.includes(key)) continue;
