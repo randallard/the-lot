@@ -3,6 +3,7 @@
  * or logged here. If the counts can't be read, nobody's answered.
  */
 import { BOOK } from "./book.js";
+import { fromHere } from "./from-here.js";
 import { A_DAY, dayOf, LONGEST, mostFor, overBy, type Over } from "./limits.js";
 import { nameFor, type Store, type Tab } from "./store.js";
 import type { Model, Turn } from "./model.js";
@@ -39,12 +40,6 @@ export function turnsOf({ question, page, earlier, calls, set }: Question): read
 }
 
 const reply = (status: number, body: { readonly answer?: string; readonly why?: Why; readonly left?: number }): Response => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-/** Whether a page of this site sent it. A browser can't be made to lie about that, though a program can, and the limits are for those. */
-export function fromHere(req: Request): boolean {
-  const origin = req.headers.get("origin");
-  if (origin === null) return req.method === "GET" && req.headers.get("sec-fetch-site") === "same-origin";
-  try { return new URL(origin).host === (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? new URL(req.url).host); } catch { return false; }
-}
 async function tabOf(req: Request, { secret, now }: Behind): Promise<Tab | null> {
   const browser = req.headers.get("x-asker") ?? "";
   if (!/^[0-9a-f-]{36}$/.test(browser)) return null;

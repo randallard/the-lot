@@ -7,7 +7,6 @@ import {
   setMoodToday,
   clearMoodToday,
   needsMoodCheck,
-  enthusiasmPromptSuffix,
   DEFAULT_LEVEL,
 } from "./enthusiasm";
 
@@ -117,27 +116,4 @@ describe("enthusiasm", () => {
     });
   });
 
-  describe("enthusiasmPromptSuffix", () => {
-    it("returns different suffixes for each level", () => {
-      const suffixes = new Set<string>();
-      for (let i = 0; i <= 5; i++) {
-        suffixes.add(enthusiasmPromptSuffix(i));
-      }
-      expect(suffixes.size).toBe(6);
-    });
-
-    it("all levels include brevity instruction", () => {
-      for (let i = 0; i <= 5; i++) {
-        expect(enthusiasmPromptSuffix(i)).toContain("short");
-      }
-    });
-
-    it("level 0 mentions low energy", () => {
-      expect(enthusiasmPromptSuffix(0)).toContain("low energy");
-    });
-
-    it("level 5 mentions pumped", () => {
-      expect(enthusiasmPromptSuffix(5)).toContain("pumped");
-    });
-  });
 });

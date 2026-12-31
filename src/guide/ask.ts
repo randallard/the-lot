@@ -38,7 +38,7 @@ function asker(): string {
 const field = (v: unknown, key: string): unknown => (typeof v === "object" && v !== null && key in v ? (Reflect.get(v, key) as unknown) : undefined);
 export function readReply(v: unknown): Reply {
   const [answer, why, left] = [field(v, "answer"), field(v, "why"), field(v, "left")];
-  const known = typeof why === "string" && Object.hasOwn(SORRY, why) ? (why as Why) : null;
+  const known = typeof why === "string" && Object.hasOwn(SORRY, why) ? (why as Why /* cast: `SORRY` has a line for each `Why` and nothing else (ADR-0071) */) : null;
   const said = typeof answer === "string" && answer !== "" ? answer : null;
   return { answer: said, why: known, left: typeof left === "number" ? left : null };
 }

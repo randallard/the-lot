@@ -2,7 +2,7 @@
 extends:
   - ./.spectral/api-standards.yaml
 
-# Departures, each scoped to what it covers, with its reason. openapi.yaml describes the two edge
+# Departures, each scoped to what it covers, with its reason. openapi.yaml describes the three
 # functions as they behave today; each entry below is a known gap, not a waiver (journal 11-01).
 overrides:
   - files:
@@ -11,7 +11,7 @@ overrides:
       # The functions ship in the same deploy as their only client, so there's never an old
       # client to keep working. Revisit if a second client (another app, a script) calls them.
       as-path-versioned: off
-      # Named by what they do, matching their files (api/npc-chat.ts, api/support.ts): neither is
+      # Named by what they do, matching their files (api/npc-chat.ts, api/support.ts, api/ask-ryan.ts): none is
       # a collection. Revisit with the versioning above.
       as-path-plural-resource: off
   - files:
@@ -19,13 +19,29 @@ overrides:
       - "openapi.yaml#/paths/~1support"
     rules:
       # Anonymous by design: players have no accounts (ADR-0007, nothing is shared). The secrets
-      # stay server-side. The cost is that anyone can call npc-chat and spend Anthropic credit.
-      # Revisit on abuse or a cost spike: a rate limit or a signed token, then real scopes.
+      # stay server-side. npc-chat answers only this site, and counts (ADR-0082). support has neither
+      # yet: a known gap (compliance 2026-12-31).
       as-operation-scopes: off
   - files:
       - "openapi.yaml#/components/responses/Error"
+      - "openapi.yaml#/components/responses/TooMany"
     rules:
       # The handlers return {"error": "..."} as application/json, and the client reads only the
       # status. Moving to RFC 9457 is a small handler change; it waits for a playtest of the chat
       # and support paths, which have no UI tests.
       as-problem-json: off
+  - files:
+      - "openapi.yaml#/paths/~1ask-ryan"
+    rules:
+      # Anonymous by design, as above. What limits it is counted: 10 a day for a browser, 100 for a
+      # connection, $5 a month in all (ADR-0079, ADR-0080). Revisit if there are ever accounts.
+      as-operation-scopes: off
+  - files:
+      - "openapi.yaml#/components/responses/AskError"
+    rules:
+      # A failure is the same shape as an answer ({"why": ..., "left": ...}), which the page turns into
+      # NPC Ryan's own words. A known gap (compliance 2026-12-31): RFC 9457 is a small change here.
+      as-problem-json: off
+      # The 429 doesn't say when to try again. A known gap (compliance 2026-12-31): it's the end of the
+      # day or of the month, in Pacific time, and the handler knows both.
+      as-429-retry-after: off

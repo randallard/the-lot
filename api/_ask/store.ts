@@ -3,6 +3,7 @@
  * names nobody can be found by, and each is gone soon after it stops mattering.
  */
 import type { Counts } from "./limits.js";
+export type { Counts };
 
 /** The counts one question adds to. */
 export interface Tab { readonly mine: string; readonly here: string; readonly month: string }

@@ -3,8 +3,9 @@ info:
   title: the-lot edge functions
   version: 1.0.0
   description: |
-    The two Vercel edge functions this app serves to its own frontend (`api/`, ADR-0006). They
-    hold the secrets the browser must not see: the Anthropic API key and the Discord webhook.
+    The three Vercel functions this app serves to its own frontend (`api/`, ADR-0006, ADR-0079 to
+    ADR-0081). They hold the secrets the browser must not see: the Anthropic API keys, the Discord
+    webhook and the token for the counts.
     This document describes what the handlers do today. Where that departs from api-standards,
     `.spectral.yaml` records the departure and its reason (ADR-1019).
   contact:
@@ -15,14 +16,14 @@ info:
     identifier: MIT OR Apache-2.0
 servers:
   - url: /api
-    description: Same origin as the app; Vercel serves each file in `api/` at `/api/<name>`. The
-      NPC chat base can be overridden by `VITE_NPC_CHAT_URL`, which is why that endpoint allows any
-      origin.
+    description: Same origin as the app; Vercel serves each file in `api/` at `/api/<name>`.
 tags:
   - name: npc
     description: NPC dialogue through Claude.
   - name: support
     description: Player feedback, relayed to Discord.
+  - name: ask
+    description: Questions for NPC Ryan about calling, with a daily and a monthly limit.
 paths:
   /npc-chat:
     post:
@@ -30,12 +31,13 @@ paths:
       tags: [npc]
       summary: Get an NPC's next line
       description: |
-        Sends one turn to Claude (`api/npc-chat.ts`, model pinned there) and returns the NPC's
-        reply. The body carries either a chat history (`messages`) or a finished game's result
-        (`gameResults` with `context`). `useTool` forces a structured reply; `useEscalate` offers
-        the "pass this to Ryan" tool. Nothing is stored.
+        Sends one turn to Claude and returns the NPC's reply. The page says who's asked, how they're getting
+        on and what's been said; the server writes what the NPC is told (`api/_npc/`, ADR-0082). It's counted
+        before it's asked, against 200 a day for a connection, 500 a day and $5 a month for everybody. What's
+        said is never stored or logged. Only a page of this site may ask.
       requestBody:
         required: true
+        description: At most 60000 characters in all.
         content:
           application/json:
             schema:
@@ -48,20 +50,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NpcChatReply'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
         '405':
           $ref: '#/components/responses/Error'
-        '500':
-          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/TooMany'
         '502':
           $ref: '#/components/responses/Error'
-    options:
-      operationId: preflightNpcChat
-      tags: [npc]
-      summary: CORS preflight
-      description: Answers the browser's preflight for a cross-origin `VITE_NPC_CHAT_URL`.
-      responses:
-        '204':
-          description: Preflight accepted (`POST, OPTIONS`; header `Content-Type`; any origin).
+        '503':
+          $ref: '#/components/responses/Error'
   /support:
     post:
       operationId: createSupportMessage
@@ -90,8 +90,92 @@ paths:
           $ref: '#/components/responses/Error'
         '502':
           $ref: '#/components/responses/Error'
+  /ask-ryan:
+    get:
+      operationId: getQuestionsLeft
+      tags: [ask]
+      summary: How many questions are left today
+      description: Adds nothing to any count and never reaches Claude. Only a page of this site may ask.
+      parameters:
+        - $ref: '#/components/parameters/Asker'
+      responses:
+        '200':
+          description: How many are left, and which limit has been reached if one has.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AskReply'
+        '400':
+          $ref: '#/components/responses/AskError'
+        '403':
+          $ref: '#/components/responses/AskError'
+        '503':
+          $ref: '#/components/responses/AskError'
+    post:
+      operationId: createAnswer
+      tags: [ask]
+      summary: Ask NPC Ryan a question
+      description: |
+        Sends one question to Claude with everything NPC Ryan is told (`api/_ask/ask.ts`). It's counted
+        before it's asked, against 10 a day for a browser, 100 a day for a connection, and $5 a month for
+        everybody (`api/_ask/limits.ts`). Questions and answers are never stored or logged (ADR-0079).
+      parameters:
+        - $ref: '#/components/parameters/Asker'
+      requestBody:
+        required: true
+        description: At most 8000 characters in all.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+      responses:
+        '200':
+          description: His answer, and how many are left today.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AskReply'
+        '400':
+          $ref: '#/components/responses/AskError'
+        '403':
+          $ref: '#/components/responses/AskError'
+        '429':
+          $ref: '#/components/responses/AskError'
+        '502':
+          $ref: '#/components/responses/AskError'
+        '503':
+          $ref: '#/components/responses/AskError'
 components:
+  parameters:
+    Asker:
+      name: x-asker
+      in: header
+      required: true
+      description: A random id the browser made up for itself. It's hashed with the day before it's used as a name for a count.
+      schema:
+        type: string
+        pattern: '^[0-9a-f-]{36}$'
   responses:
+    TooMany:
+      description: A limit's been reached, for the day or the month.
+      headers:
+        Retry-After:
+          description: Seconds. It's always an hour, though the limit may last longer.
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    AskError:
+      description: |
+        No answer, and why. 400: the question or the asker's id can't be read. 403: not from a page of this
+        site. 429: a limit's been reached. 502: Claude didn't answer, and it isn't counted. 503: it isn't set
+        up, or the counts can't be reached.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AskReply'
     Error:
       description: |
         A failure, with a short reason. 405: not POST (the client's health check relies on it).
@@ -112,47 +196,87 @@ components:
           description: "`user` is the player, `assistant` the NPC."
         content:
           type: string
-    GameResults:
-      type: object
-      required: [playerScore, opponentScore]
-      properties:
-        playerScore:
-          type: integer
-        opponentScore:
-          type: integer
-        winner:
-          type: string
-          enum: [player, opponent, tie, incomplete]
-          description: "`incomplete`: the player left before the game finished."
-        rounds:
-          type: integer
-          description: Rounds played. Sent by the client; the server doesn't read it.
     NpcChatRequest:
       type: object
-      required: [systemPrompt]
+      required: [npcId, about]
       properties:
         npcId:
           type: string
-          description: Sent with game results; the server doesn't read it.
-        systemPrompt:
-          type: string
-          description: The NPC's persona, built by the client.
+          description: Who's asked, from `src/config/npcs.ts`.
+        energy:
+          type: integer
+          minimum: 0
+          maximum: 5
+          default: 3
+          description: The player's mood, and how lively this NPC is set to be.
+        friendliness:
+          type: integer
+          minimum: -1
+          maximum: 4
+          default: 0
+          description: How well they know each other.
+        about:
+          oneOf:
+            - $ref: '#/components/schemas/AboutChat'
+            - $ref: '#/components/schemas/AboutMood'
+            - $ref: '#/components/schemas/AboutAccept'
+            - $ref: '#/components/schemas/AboutResult'
+    AboutChat:
+      type: object
+      required: [kind, messages]
+      properties:
+        kind:
+          const: chat
         messages:
           type: array
+          minItems: 1
+          description: The chat so far. Only the last 20 are read.
           items:
             $ref: '#/components/schemas/ChatMessage'
-          description: The chat so far. When absent, `gameResults` must be present.
-        gameResults:
-          $ref: '#/components/schemas/GameResults'
-        context:
+        sleepy:
+          type: boolean
+          description: They've talked a lot, and the NPC should say they need a nap soon.
+    AboutMood:
+      type: object
+      required: [kind, answer]
+      properties:
+        kind:
+          const: mood
+        answer:
           type: string
-          description: One sentence describing how the game ended, used with `gameResults`.
-        useTool:
+          description: What they said to "how are you doing today?". Cut to 1000 characters.
+        intro:
           type: boolean
-          description: Force a structured reply (`continues`, `defaultReply`, `defaultAction`).
-        useEscalate:
-          type: boolean
-          description: Offer the escalation tool, which may set `escalate`.
+          description: It's the first time they've met.
+        messages:
+          type: array
+          description: What's been said since.
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+    AboutAccept:
+      type: object
+      required: [kind, chose]
+      properties:
+        kind:
+          const: accept
+        chose:
+          type: string
+          enum: [spaces-game, kings-cooking, npc-choice]
+          description: "The game they picked. `spaces-game` is Spaces Game, `kings-cooking` is King's Cooking, `npc-choice` leaves it to the NPC."
+    AboutResult:
+      type: object
+      required: [kind, winner, playerScore, opponentScore]
+      properties:
+        kind:
+          const: result
+        winner:
+          type: string
+          enum: [player, opponent, tie, incomplete]
+          description: "Who won. `player` is them, `opponent` is the NPC, `tie` is neither, `incomplete` is that they left before the end."
+        playerScore:
+          type: number
+        opponentScore:
+          type: number
     NpcChatReply:
       type: object
       required: [dialogue, continues, defaultReply, defaultAction, escalate]
@@ -199,3 +323,56 @@ components:
       properties:
         error:
           type: string
+    AskRequest:
+      type: object
+      required: [question, page]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 300
+        page:
+          type: string
+          enum: [squares, music]
+          description: "The page they're on. `squares` is calling, `music` is making a tune."
+        earlier:
+          type: array
+          description: The last questions and answers of this visit. Only the last two are read.
+          items:
+            type: object
+            required: [q, a]
+            properties:
+              q:
+                type: string
+                maxLength: 300
+              a:
+                type: string
+                maxLength: 1200
+        calls:
+          type: array
+          maxItems: 24
+          items:
+            type: string
+            maxLength: 60
+          description: What's been called since home.
+        set:
+          type: array
+          maxItems: 24
+          items:
+            type: string
+            maxLength: 60
+          description: What's on the page now, in words.
+    AskReply:
+      type: object
+      properties:
+        answer:
+          type: string
+          maxLength: 1200
+        left:
+          type: integer
+          minimum: 0
+          description: Questions left today.
+        why:
+          type: string
+          enum: [day, month, unclear, wont, 'off']
+          description: Why there's no answer. `day` and `month` are the limits, `unclear` is a question that can't be read, `wont` is no answer from Claude, and `off` is that he can't be asked at all.

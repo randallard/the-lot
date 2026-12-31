@@ -132,8 +132,10 @@ export const SPACES_BOARD_REQUEST = {
 };
 
 export const CHAT_REQUEST = {
-  systemPrompt: "You are a health check. Reply with the single word: ok",
-  messages: [{ role: "user", content: "ping" }],
+  npcId: "sprout",
+  energy: 3,
+  friendliness: 0,
+  about: { kind: "chat", messages: [{ role: "user", content: "hi, how's the garden?" }], sleepy: false },
 };
 
 /** The issue body: a table, failures first. */

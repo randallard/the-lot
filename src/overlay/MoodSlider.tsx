@@ -3,7 +3,7 @@ import { DEFAULT_LEVEL, MIN_LEVEL, MAX_LEVEL, setMoodToday } from "../services/e
 import { getMoodResponse } from "../services/mood-responses";
 import { getPreferences, setPreferences } from "../services/chat-storage";
 import { isRecord, isString } from "../services/json-guards";
-import { getNpcById } from "../config/npcs";
+import { askNpc, type Line } from "../services/haiku-npc";
 import { SpeechBubble } from "./SpeechBubble";
 import { NpcChatBubble } from "./NpcChatBubble";
 import { ChatOptInModal } from "./ChatOptInModal";
@@ -47,7 +47,7 @@ export function MoodSlider({
   const [freeText, setFreeText] = useState("");
   const [npcReply, setNpcReply] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
-  const [chatHistory, setChatHistory] = useState<{ role: string; content: string }[]>([]);
+  const [chatHistory, setChatHistory] = useState<Line[]>([]);
   const [focusRow, setFocusRow] = useState<FocusRow>("slider");
   const [selectedBtn, setSelectedBtn] = useState(0);
   const sliderRef = useRef<HTMLInputElement>(null);
@@ -57,21 +57,13 @@ export function MoodSlider({
   const [showOptIn, setShowOptIn] = useState(false);
   const [pendingSubmit, setPendingSubmit] = useState<{ level: number; answer: string } | null>(null);
 
-  const npcConfig = getNpcById(npcId);
-  const systemPrompt = (npcConfig?.personality.systemPrompt ?? "You are a friendly NPC.") + " Keep it very short — a few words, max one sentence.";
-
+  /** What they said to "how you doin today?". */
+  const answerRef = useRef("");
   const defaultActionRef = useRef<"chat" | "play">("chat");
 
-  const sendToHaiku = useCallback((msgs: { role: string; content: string }[], onResult: (dialogue: string, continues: boolean, defaultReply: string) => void) => {
-    fetch("/api/npc-chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemPrompt,
-        messages: msgs,
-        useTool: true,
-      }),
-    })
+  /** `msgs` is what's been said since their answer. */
+  const sendToHaiku = useCallback((msgs: Line[], onResult: (dialogue: string, continues: boolean, defaultReply: string) => void) => {
+    askNpc(npcId, { kind: "mood", answer: answerRef.current, intro: isIntro === true, messages: msgs })
       .then((r): Promise<unknown> => r.ok ? r.json() : Promise.reject(new Error(`npc-chat: ${r.status}`)))
       .then((data) => {
         // A reply without dialogue falls back like a failed request.
@@ -83,7 +75,7 @@ export function MoodSlider({
         defaultActionRef.current = "chat";
         onResult("alright", false, "");
       });
-  }, [systemPrompt]);
+  }, [npcId, isIntro]);
 
   const doSubmitMood = useCallback((level: number, playerAnswer: string, useHaiku: boolean) => {
     setMoodToday(level);
@@ -97,22 +89,17 @@ export function MoodSlider({
       return;
     }
 
-    const introHint = isIntro
-      ? ` This is your first time meeting the player. Let them know they can press E to open their phone and from there they can find any NPC right away. The other NPCs can't wait to help them figure out the games — challenge them all and try to get an S rank!`
-      : "";
-    const msgs = [
-      { role: "user", content: `The player answered "${playerAnswer}" to "how are you doing today?" Give a brief, supportive response.${introHint} You may ask a follow-up or make a friendly offer if it feels natural, or just acknowledge warmly. Remember the whole point of this world is playing games with NPCs — when wrapping up, nudge them toward playing.` },
-    ];
-    setChatHistory(msgs);
+    answerRef.current = playerAnswer;
+    setChatHistory([]);
     setStep("npc-reply");
 
-    sendToHaiku(msgs, (dialogue, _continues, defaultReply) => {
+    sendToHaiku([], (dialogue, _continues, defaultReply) => {
       setNpcReply(dialogue);
 
       if (defaultReply) setReplyText(defaultReply);
       setChatHistory((prev) => [...prev, { role: "assistant", content: dialogue }]);
     });
-  }, [sendToHaiku, isIntro]);
+  }, [sendToHaiku]);
 
   const submitMood = useCallback((level: number, playerAnswer: string) => {
     const prefs = getPreferences();
@@ -147,7 +134,7 @@ export function MoodSlider({
     const text = msg.trim();
     if (!text) return;
     setReplyText("");
-    const newMsgs = [...chatHistory, { role: "user", content: text }];
+    const newMsgs: Line[] = [...chatHistory, { role: "user", content: text }];
     setChatHistory(newMsgs);
     setNpcReply(null);
     setStep("npc-followup");
