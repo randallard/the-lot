@@ -446,7 +446,7 @@ function twos(s: SquareSet, { call, steps }: Danced, { start, end, at, beats }: 
       const round = figure === "scoot" && other !== undefined ? [d, other] : line;
       const mean = (spots: readonly Spot[]) => ({ x: round.reduce((n, k) => n + nth(spots, k).x / round.length, 0), z: round.reduce((n, k) => n + nth(spots, k).z / round.length, 0) });
       const walk = foldWalk(figure, {
-        from: p, to: q, first, hand, middle: [mean(from), mean(to)], near: s.near, room: wide, arm: other === undefined ? s.near : closeOf(s, d, other) / 2,
+        from: p, to: q, first, hand, middle: [mean(from), mean(to)], near: s.near, room: wide, lane: Math.max(...s.need.flat()) + 0.06, alike: line.every((k) => Math.cos(nth(from, k).yaw - p.yaw) > 0.9), busy: pairs.length === 4, arm: other === undefined ? s.near : closeOf(s, d, other) / 2,
         other: other === undefined || figure === "scoot" ? null : nth(from, other), inward: p.x * Math.sin(p.yaw) + p.z * Math.cos(p.yaw) < 0,
         meets: line.some((k) => k !== d && Math.cos(nth(from, k).yaw - p.yaw) > 0.9 && pairs.some(([a, b]) => a === nth(DANCERS, k) || (figure === "trade-over" && b === nth(DANCERS, k)))),
       });
@@ -507,7 +507,9 @@ function twos(s: SquareSet, { call, steps }: Danced, { start, end, at, beats }: 
   const joined = steps.length > 1 && steps.some((step) => partsOf(step).some(({ figure }) => inRounds(figure) || figure === "flutter" || figure === "courtesy-turn" || figure === "box"));
   const goesOver = steps.some((step) => step.figure === "trade-over");
   const yaw0 = nth(start, d).yaw;
-  const over = steps.some((step) => step.figure === "slide" || step.figure === "trade-over" || step.figure === "couples-trade" || step.figure === "cross-fold" || step.figure === "trade" || step.figure === "wheel-around") ? beats / 2 : joined ? 2 : 1;
+  // Two who face the same way go by each other near the start and again near the end, so the room has to be there sooner.
+  const crowded = steps.some((step) => step.figure === "trade-over" && step.pairs.length < 4 && step.pairs.some(([a, b]) => was[a].facing === was[b].facing));
+  const over = steps.some((step) => step.figure === "slide" || (step.figure === "trade-over" && !crowded) || step.figure === "couples-trade" || step.figure === "cross-fold" || step.figure === "trade" || step.figure === "wheel-around") ? beats / 2 : joined ? 2 : crowded ? (formationOf(was)?.includes("waves") === true ? 1.87 : 2.3) : 1;
   return {
     walk: (beat, open, aside) => {
       const b = Math.min(beats, Math.max(0, beat));
