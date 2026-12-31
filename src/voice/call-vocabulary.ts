@@ -147,6 +147,11 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("load-the-boat", "load the boat", "plus"),
   c("crossfire", "crossfire", "plus", ["cross fire"]),
   c("coordinate", "coordinate", "plus", ["co ordinate"]),
+  c("dixie-grand", "dixie grand", "plus"),
+  c("and-spread", "and spread", "plus", ["spread"]),
+  c("diamond-circulate", "diamond circulate", "plus"),
+  c("flip-the-diamond", "flip the diamond", "plus"),
+  c("cut-the-diamond", "cut the diamond", "plus"),
   // After another call: "touch a quarter and roll".
   c("and-roll", "and roll", "plus", ["roll"]),
   c("single-circle-to-a-wave", "single circle to a wave", "mainstream", ["single circle to wave", "single circle"]),

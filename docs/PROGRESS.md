@@ -5821,6 +5821,10 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-99-explode-boat-crossfire.md`](journal/2026-12-30-99-explode-boat-crossfire.md).
 - **2026-12-30 (100):** Load the Boat and Track 2 stay in the picture on a phone, and Coordinate: 17 of 28, on `legal-starts`, not released. **Next:** Spread and Dixie Grand, then diamonds.
   See [`journal/2026-12-30-100-in-the-picture-and-coordinate.md`](journal/2026-12-30-100-in-the-picture-and-coordinate.md).
+- **2026-12-30 (101):** & Spread and Dixie Grand: 19 of 28, on `legal-starts`, not released. **Next:** diamonds.
+  See [`journal/2026-12-30-101-spread-and-dixie-grand.md`](journal/2026-12-30-101-spread-and-dixie-grand.md).
+- **2026-12-30 (102):** diamonds: 22 of 28 Plus calls, on `legal-starts`, not released. **Next:** the last six, in square-one's `docs/spec/plus.md`.
+  See [`journal/2026-12-30-102-diamonds.md`](journal/2026-12-30-102-diamonds.md).
 - **2026-12-30 (77):** the thars are on `lessons`, with their checkers drawn apart. Not released. **Next:** Ryan's look, then what he picks.
   See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
 - **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.
