@@ -6,7 +6,7 @@ import { PLUCKER } from "../guide/plucker";
 import { levelOf } from "../levels/levels";
 import { wordsOn, type Step } from "./timing";
 
-export interface Move extends Step { /** Where they are once they've danced it. */ readonly after: SquareSet }
+export interface Move extends Step { readonly danced: Danced; /** Where they are once they've danced it. */ readonly after: SquareSet }
 export interface Dance { readonly id: string; readonly name: string; readonly level: "mainstream" | "plus" | "yours"; readonly calls: readonly SquareCall[] }
 
 const c = (call: SquareCall["call"], who: SquareCall["who"] = "all", count?: SquareCall["count"]): SquareCall => ({ call, who, ...(count === undefined ? {} : { count }) });
@@ -38,7 +38,7 @@ export function movesOf(calls: readonly SquareCall[]): readonly Move[] | null {
   let at = SQUARED_SET;
   return [...danced, ...(home === null ? [] : [home])].map((d: Danced) => {
     const name = saying(d.call);
-    const move = { name, words: wordsOn(name), beats: Math.max(1, Math.round(beatsOf(at, d))), auto: d === home || (d.call.call === "promenade" && d === last && danced.at(-2)?.call.call === "right-and-left-grand"), hard: levelOf(d.call.call) === "plus", after: d.after };
+    const move = { name, words: wordsOn(name), beats: Math.max(1, Math.round(beatsOf(at, d))), auto: d === home || (d.call.call === "promenade" && d === last && danced.at(-2)?.call.call === "right-and-left-grand"), hard: levelOf(d.call.call) === "plus", danced: d, after: d.after };
     at = d.after;
     return move;
   });

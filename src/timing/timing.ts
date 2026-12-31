@@ -3,7 +3,7 @@
  * dancers' warning, 2 to 4 beats counted from the first word; and the dancing. So the last word falls on the beat before they step, and beat 1 of the music is
  * the dancers' and not the caller's. Rich Reel's notes have the last word 1 or 2 beats ahead, and 3 or 4 for a call that's harder. Pure.
  *
- * `voice/when-to-call.ts` is something else: it leaves time for a phone to hear the call as well.
+ * The floor's stars go by the same rule (`voice/lead.ts`). `voice/when-to-call.ts` is something else: it leaves time for a phone to hear the call as well.
  */
 export interface Step {
   readonly name: string;
@@ -38,6 +38,14 @@ export function wordsOn(name: string): readonly string[] {
 }
 /** Beats from starting to say it to their stepping off. */
 export const leadOf = ({ words }: Pick<Step, "words">): number => Math.max(WARNING, words.length);
+
+/** How far ahead of the end of what they're dancing a call may be started (beats): any later and they'd wait, any sooner and they're hurried. In between is `best`. */
+export interface Moment { readonly least: number; readonly best: number; readonly most: number }
+export function momentFor(step: Pick<Step, "words" | "hard">): Moment {
+  const lead = leadOf(step);
+  const best = lead + (step.hard ? SOONER : 0);
+  return { least: lead - LATE, best, most: best + EARLY };
+}
 
 export interface Placed {
   readonly step: Step;
@@ -106,12 +114,14 @@ export function saysHow(p: Placed, before: string | null): string {
     : how === "early" ? `${beats(Math.round(by))} early. ${before === null ? "They’re still dancing the last one." : `They’re still busy with ${before}.`}`
     : by >= LATE && !p.first ? "A little early, which is fine." : "Right on time.";
 }
+/** One said in time gets a star. From home there's nobody to be ahead of, so the first has none, as on the floor. */
+export const hasStar = (p: Placed): boolean => !p.first && howWas(p) === "on";
 /** One time round, when it's over. */
 export function saysRound(round: readonly Placed[]): string {
-  const said = round.filter((p) => p.at !== null);
+  const said = round.filter((p) => p.at !== null && !p.first);
   const how = said.map(howWas);
   const [on, late, early] = (["on", "late", "early"] as const).map((k) => how.filter((h) => h === k).length) as [number, number, number] /* cast: three in, three out (ADR-0071) */;
-  return `Home. ${on === said.length ? `All ${String(on)} on time!` : `${String(on)} of ${String(said.length)} on time. ${late > early ? "Start a little sooner." : early > late ? "Give them a little longer." : "Keep going."}`}`;
+  return `Home, with ${on === said.length ? `all ${String(on)} stars!` : `${String(on)} of ${String(said.length)} stars. ${late > early ? "Start a little sooner." : early > late ? "Give them a little longer." : "Keep going."}`}`;
 }
 
 /** A stretch of beats, a piece for each line of the page it's on. */

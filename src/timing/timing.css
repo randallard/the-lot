@@ -1,6 +1,7 @@
 /* A lyric sheet: a line to each phrase of the music, what's said over what's danced, and beats 1 and 5 always in the same place. */
-.r2p.squares.timing { --gold: #ffc247; --late: light-dark(#c2412d, #f0826c); --step: light-dark(#d3dae2, #3a4551); position: fixed; inset: 0; max-height: none; font-family: system-ui, sans-serif; padding-top: max(8px, env(safe-area-inset-top)); }
+.r2p.squares.timing { --gold: #ffc247; --late: light-dark(#c2412d, #f0826c); --step: light-dark(#d3dae2, #3a4551); position: fixed; z-index: 4; inset: 0; max-height: none; font-family: system-ui, sans-serif; padding-top: max(8px, env(safe-area-inset-top)); }
 .timing-top { display: flex; gap: 6px; }
+.r2p.squares .timing-top button { padding-inline: 11px; }
 .timing-top select { flex: 1; min-width: 0; height: 44px; padding: 0 8px; border: 1px solid var(--quiet); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 16px; }
 .timing-tempo { display: grid; grid-template-columns: 92px 1fr; align-items: center; font-size: 14px; }
 .timing-tempo input { width: 100%; height: 32px; margin: 0; accent-color: var(--ink); }
@@ -28,13 +29,21 @@
 .timing-beats > :nth-child(4n + 1) { color: var(--ink); font-weight: 700; }
 .timing-beats > .is-now { color: var(--ink); font-weight: 700; }
 .timing-head { top: -3px; z-index: 2; width: 2px; height: 72px; margin-left: -1px; background: var(--ink); }
-.timing-how { height: 22px; margin: 0; overflow: hidden; font-size: 14px; line-height: 22px; white-space: nowrap; text-overflow: ellipsis; }
+/* What the microphone needs saying about it takes two lines. */
+.timing-how { display: flex; align-items: flex-end; gap: 10px; min-height: 22px; font-size: 14px; line-height: 20px; }
+.timing-how p { flex: 1; min-width: 0; margin: 0; }
+.timing-how b { flex: none; font-size: 16px; font-variant-numeric: tabular-nums; }
+.timing-row { display: flex; gap: 8px; }
+.r2p.squares .timing-mic { flex: none; width: 60px; border-radius: 14px; }
+.r2p.squares .timing-mic[aria-pressed="true"] { background: var(--late); color: light-dark(#fff, #161b21); }
+.r2p.squares .timing-row .timing-say { flex: 1; min-width: 0; }
 .timing .set-table { height: 100px; }
 .timing .set-table-checkers { width: 100px; height: 100px; }
 .r2p.squares .timing-say { min-height: 92px; border-radius: 14px; background: var(--ink); color: light-dark(#fff, #161b21); font-size: 21px; font-weight: 650; line-height: 1.2; touch-action: none; }
 .r2p.squares .timing-say.is-gold { background: var(--gold); color: #1c2530; }
-.r2p.squares .timing-say[aria-disabled="true"] { background: var(--rail); color: var(--ink); }
-.r2p.squares .timing-say[aria-disabled="true"].is-gold { background: var(--gold); color: #1c2530; }
+.r2p.squares .timing-say small { display: block; margin-top: 4px; color: inherit; font-size: 14px; font-weight: 400; }
+.r2p.squares .timing-say.is-watching { background: var(--rail); color: var(--ink); }
+.r2p.squares .timing-say.is-watching.is-gold { background: var(--gold); color: #1c2530; }
 .timing-say .is-said { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 5px; }
 @media (max-height: 640px) { .timing .set-table { display: none; } }
 @media (prefers-reduced-motion: reduce) { .timing-page > div { animation: none; } }

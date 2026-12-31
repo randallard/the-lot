@@ -43,3 +43,9 @@
 .r2p.squares .chains footer button { flex: 1; min-height: 50px; padding: 0 8px; }
 .r2p.squares .chains footer .chain-again { flex: 2.4; background: var(--ink); color: light-dark(#fff, #161b21); font-weight: 650; }
 .r2p.squares .chains footer .chain-again:disabled { background: var(--rail); color: var(--quiet); }
+
+/* What else could go there: under the call that's marked, one to a line, big enough to tap. */
+.r2p.squares .chain-ask { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 0; background: none; color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.chain-swaps { grid-column: 1 / -1; display: grid; gap: 6px; padding: 8px 0 6px; font-size: 15px; line-height: 1.35; }
+.r2p.squares .chain-swaps button { min-height: 44px; padding: 8px 12px; background: var(--rail); color: var(--ink); font-size: 16px; font-weight: 600; text-align: left; }
+.r2p .chain-swaps button small { display: block; padding: 0; color: var(--quiet); font-weight: 400; }
