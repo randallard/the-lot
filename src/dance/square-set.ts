@@ -96,6 +96,10 @@ const INVERTED_GAP = 1.6;
 export const TIDAL: ReadonlySet<FormationId> = new Set<FormationId>(["rh-tidal-wave", "lh-tidal-wave", "rh-tidal-two-faced-line", "lh-tidal-two-faced-line"]);
 export const TAGS: ReadonlySet<FormationId> = new Set<FormationId>(["rh-quarter-tag", "lh-quarter-tag", "rh-three-quarter-tag", "lh-three-quarter-tag"]);
 
+/** Two diamonds, side by side; and how far out their points are, in times what the grid has. */
+export const DIAMONDS: ReadonlySet<FormationId> = new Set<FormationId>(["rh-diamonds", "lh-diamonds"]);
+const DIAMOND_LONG = 1.1;
+
 /** As near as they stand hand in hand in a tidal line, which is a little nearer than in a wave of four. */
 const TIDAL_ARMS = 1.05;
 /** How far along a tidal line somebody at `place` on the grid (-7 to 7) stands from the middle of it (m). */
@@ -122,9 +126,9 @@ export function tharOf(s: SquareSet, at: Placements, d: number): { readonly inne
 }
 /** Where dancer `d` stands in this formation: couples at home hand in hand, everyone round the ring, or in their place in the lines. */
 export function standing(s: SquareSet, at: Placements, formation: FormationId, d: number): Spot {
-  // The girls stay just where they were while the boys are in their star, and the boys while the girls are.
+  // The girls stay where they were while the boys are in their star, and the boys while the girls are: the same place whoever's come round beside them.
   const star = inStar(at);
-  if (star !== null && !isInStar(d, star)) return standing(s, starOut(at, star), "squared-set", d);
+  if (star !== null && !isInStar(d, star)) return onGrid(s, starOut(at, star), d);
   const key = nth(DANCERS, d);
   const p = at[key];
   if (formation === "rlg-circle") {
@@ -192,6 +196,12 @@ export function standing(s: SquareSet, at: Placements, formation: FormationId, d
   }
   // The wave across the middle is as close as any other, and the couples outside it are where they'd be anyway.
   if (TAGS.has(formation) && (p.x === 0 || p.y === 0)) return { x: p.x * s.near, z: -p.y * s.near, yaw: yawOf(p) };
+  // The two in the middle of a diamond are as near as in a wave, and the points stand where the ends of their line did.
+  if (DIAMONDS.has(formation)) {
+    const point = p.x !== 0 && p.y !== 0;
+    const out = (v: number) => s.near * v * (!point ? 1 : Math.abs(v) === 3 ? DIAMOND_LONG : 2);
+    return { x: out(p.x), z: -out(p.y), yaw: yawOf(p) };
+  }
   const spot = onGrid(s, at, d);
   // Hand in hand across the box, and a little further apart along it, as in columns: two of them run through there.
   if ((formation === "rh-quarter-box" || formation === "lh-quarter-box") && Math.abs(p.x) === 1 && Math.abs(p.y) === 1) return p.facing % 180 === 0 ? { ...spot, x: BOX_GAP * spot.x } : { ...spot, z: BOX_GAP * spot.z };

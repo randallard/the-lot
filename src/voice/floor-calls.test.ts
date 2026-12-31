@@ -3,6 +3,7 @@ import { SQUARED_SET, type Danced, type SquareSet } from "square-one";
 import { describe, expect, it } from "vitest";
 import { saying } from "../dance/called";
 import { offersFrom } from "../dance/offers";
+import { quartersTo, waitsFor } from "../dance/star-on";
 import { calling, NOT_CALLING, pending, type Calling, type CallingAction } from "./calling-session";
 import { asCall, hearForFloor, leftover, nameOf, onOffer, type Offers } from "./floor-calls";
 
@@ -87,6 +88,42 @@ describe("hearForFloor", () => {
   });
   it("takes home as part of any promenade", () => {
     for (const said of ["wrong way promenade home", "single file promenade home", "promenade home"]) { const [only, ...more] = hearForFloor(said, SQUARED_SET, offersFrom); expect(only?.ends, said).toBe(said.split(" ").length); expect(more).toEqual([]); }
+  });
+  it("hears the Plus calls", () => {
+    for (const [said, from, calls] of [
+      ["acey deucey", waves, ["Acey Deucey"]], ["ac deucy", waves, ["Acey Deucey"]], ["explode the wave", waves, ["Explode the Wave"]], ["trade the wave", waves, ["Trade the Wave"]], ["fan the top", waves, ["Fan the Top"]],
+      ["explode the wave chase right", waves, ["Explode the Wave", "Chase Right"]], ["trade the wave acey deucey explode the wave", waves, ["Trade the Wave", "Acey Deucey", "Explode the Wave"]],
+      ["swing thru trade the wave acey deucey", waves, ["Swing Thru", "Trade the Wave", "Acey Deucey"]],
+      // Not taken for what's in the middle of their names.
+      ["swing thru centers trade", waves, ["Swing Thru", "Centers Trade"]], ["spin the top", waves, ["Spin the Top"]],
+    ] as const) expect(names(take(said, from).taken), said).toEqual(calls);
+  });
+  it("hears seven more of them from where they start", () => {
+    const lines = after("heads square through four", "slide through");
+    const out = after("heads star through", "double pass through");
+    for (const [said, from, calls] of [
+      ["step to a wave grand swing through", lines, ["Step to a Wave", "Grand Swing Thru"]], ["grand left swing thru", lines, ["Grand Left Swing Thru"]], ["touch a quarter triple scoot", lines, ["Touch a Quarter", "Triple Scoot"]],
+      ["follow your neighbor", waves, ["Follow Your Neighbor"]], ["follow your neighbour and roll", waves, ["Follow Your Neighbor", "& Roll"]], ["linear cycle", waves, ["Linear Cycle"]], ["peel the top", waves, ["Peel the Top"]], ["peel off", waves, ["Peel Off"]],
+      ["explode and star through", waves, ["Explode and", "Star Thru"]], ["explode the wave", waves, ["Explode the Wave"]], ["explode and load the boat", waves, ["Explode and", "Load the Boat"]], ["swing thru boys run crossfire", waves, ["Swing Thru", "Boys Run", "Crossfire"]], ["load the boat", lines, ["Load the Boat"]], ["touch a quarter coordinate", lines, ["Touch a Quarter", "Coordinate"]], ["left touch a quarter co ordinate and roll", lines, ["Left Touch a Quarter", "Coordinate"]],
+      ["track two", out, ["Track 2"]], ["ferris wheel and spread", after("heads square through four", "veer left"), ["Ferris Wheel", "& Spread"]], ["follow your neighbor and spread", waves, ["Follow Your Neighbor", "& Spread"]], ["dixie grand allemande left", after("heads star through"), ["Dixie Grand", "Allemande Left"]],
+      ["track to swing through", out, ["Track 2", "Swing Thru"]], ["peel off", out, ["Peel Off"]],
+    ] as const) expect(names(take(said, from).taken), said).toEqual(calls);
+  });
+  it("hears All 8 Spin the Top, and a Ping Pong Circulate", () => {
+    const thar = after("allemande thar");
+    for (const said of ["all 8 spin the top", "all eight spin the top"]) expect(names(take(said, thar).taken), said).toEqual(["All 8 Spin the Top"]);
+    expect(names(take("all eight spin the top shoot the star", thar).taken)).toEqual(["All 8 Spin the Top", "Shoot the Star"]);
+    expect(names(take("spin the top", waves).taken)).toEqual(["Spin the Top"]);
+    const tag = after("heads pass the ocean");
+    expect(names(take("ping pong circulate extend", tag).taken)).toEqual(["Ping Pong Circulate", "Extend"]);
+  });
+  it("hears the way into diamonds, and what there is to do there", () => {
+    const lines = after("heads square through four", "veer left");
+    for (const [said, calls] of [["girls hinge flip the diamond", ["Girls Hinge", "Flip the Diamond"]], ["girls hinge diamond circulate flip the diamond", ["Girls Hinge", "Diamond Circulate", "Flip the Diamond"]], ["centers hinge cut the diamond", ["Centers Hinge", "Cut the Diamond"]], ["girls hinge girls hinge", ["Girls Hinge", "Girls Hinge"]]] as const) expect(names(take(said, lines).taken), said).toEqual(calls);
+  });
+  it("hears & Roll after a call that anybody's turning at the end of, and not after one they're not", () => {
+    const box = after("heads square through four");
+    for (const [said, calls] of [["touch a quarter and roll", ["Touch a Quarter", "& Roll"]], ["slide through and roll", ["Slide Thru", "& Roll"]], ["touch a quarter & roll", ["Touch a Quarter", "& Roll"]], ["pass through and roll", ["Pass Thru"]], ["touch a quarter and roll star through", ["Touch a Quarter", "& Roll", "Star Thru"]], ["rollaway", ["Rollaway"]], ["touch a quarter and roll and roll", ["Touch a Quarter", "& Roll"]]] as const) expect(names(take(said, box).taken), said).toEqual(calls);
   });
   it("hears a thar, and the ways on from one", () => {
     for (const [said, calls] of [
@@ -238,15 +275,22 @@ describe("hearForFloor", () => {
   });
   it("never picks up or turns anybody but who's named", () => {
     for (const [said, calls] of [
-      ["boys left hand star star promenade your partner", ["Boys Left Hand Star", "Boys Star Promenade"]], ["boys left hand star star promenade your corner", ["Boys Left Hand Star"]],
-      ["boys left hand star three quarters star promenade your partner", ["Boys Left Hand Star Three Quarters"]], ["boys left hand star halfway star promenade your corner", ["Boys Left Hand Star Halfway"]],
+      ["boys left hand star star promenade your partner", ["Boys Left Hand Star", "Boys Star Promenade"]], ["boys left hand star star promenade your corner", ["Boys Left Hand Star", "Boys Star Promenade"]],
+      ["boys left hand star three quarters star promenade your partner", ["Boys Left Hand Star Three Quarters", "Boys Star Promenade"]], ["boys left hand star halfway star promenade your corner", ["Boys Left Hand Star Halfway", "Boys Star Promenade"]],
       ["four ladies star right star promenade your partner", ["Girls Right Hand Star", "Girls Star Promenade"]], ["girls right hand star three quarters star promenade your corner", ["Girls Right Hand Star Three Quarters", "Girls Star Promenade"]],
-      ["four ladies star right three quarters star promenade your partner", ["Girls Right Hand Star Three Quarters"]],
+      ["four ladies star right three quarters star promenade your partner", ["Girls Right Hand Star Three Quarters", "Girls Star Promenade"]],
       ["boys left hand star halfway star promenade", ["Boys Left Hand Star Halfway", "Boys Star Promenade"]], ["boys left hand star halfway boys left hand star halfway star promenade your partner", ["Boys Left Hand Star Halfway", "Boys Left Hand Star Halfway", "Boys Star Promenade"]],
       // From here everybody has their corner by the right, in a wave.
       ["heads square thru four step to a wave turn your corner by the right halfway", ["Heads Square Thru 4", "Step to a Wave", "Turn by the Right Halfway"]], ["heads square thru four step to a wave turn your partner by the right halfway", ["Heads Square Thru 4", "Step to a Wave"]],
       ["circle left halfway rollaway", ["Circle Left Halfway", "Rollaway"]], ["heads pass the ocean turn by the right halfway", ["Heads Pass the Ocean", "Centers Turn by the Right Halfway"]],
     ] as const) expect(names(take(said, SQUARED_SET).taken), said).toEqual(calls);
+  });
+  it("has a Star Promenade with whoever's named, when the star comes to them", () => {
+    for (const [star, whom, on] of [["boys left hand star", "partner", 0], ["boys left hand star", "corner", 3], ["boys left hand star three quarters", "partner", 1], ["four ladies star right halfway", "corner", 1]] as const) {
+      const [first, then] = take(`${star} star promenade your ${whom}`).taken;
+      expect(first && then && quartersTo(first.after, waitsFor(then) ?? first.after), `${star} ${whom}`).toBe(on);
+      expect(then?.picksUp).toBe(whom);
+    }
   });
   it("hears the ends trade, and the centers run in a tidal wave", () => {
     for (const [said, calls] of [

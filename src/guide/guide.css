@@ -1,0 +1,59 @@
+/* NPC Ryan is over everything, and only he and his bubble can be touched. What he says has an edge of his own colour. */
+.guide { --his: #2b6571; --said: #fff; --ink: #1c2530; --rail: #e4e8ed; position: fixed; z-index: 4; inset: 0; overflow: hidden; pointer-events: none; color: var(--ink); font: 16px/1.35 system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+.guide-him { position: absolute; left: 0; top: 0; width: 116px; height: 164px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: auto; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
+/* What he's drawn on is bigger than what can be touched, so that his hands are never cut off, whichever way his arms go. */
+.guide-him > * { position: absolute !important; left: 50%; top: 50%; width: 280px !important; height: 280px !important; transform: translate(-50%, -50%); }
+.guide-him:active { cursor: grabbing; }
+.guide-him:focus-visible { outline: 3px solid var(--his); }
+.guide-bubble { position: absolute; left: 0; top: 0; box-sizing: border-box; width: min(320px, calc(100vw - 24px)); padding: 12px 14px; border: 3px solid var(--his); border-radius: 18px; background: var(--said); opacity: 0; transition: opacity 0.15s; }
+.guide-bubble[data-shown="true"] { opacity: 1; pointer-events: auto; }
+.guide-bubble p { margin: 0; }
+.guide-bubble div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.guide-bubble button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--rail); color: var(--ink); font: inherit; touch-action: manipulation; }
+/* Too many to go one under another and leave room for him: the first across the top, and the rest by twos. */
+.guide-bubble .is-menu { display: grid; grid-template-columns: 1fr 1fr; }
+.guide-bubble .is-menu button { min-height: 50px; padding: 4px 12px; line-height: 1.2; text-align: left; }
+.guide-bubble .is-menu .is-main { grid-column: 1 / -1; }
+.guide-bubble .is-main { background: var(--ink); color: var(--said); }
+.guide-bubble button:focus-visible { outline: 3px solid var(--his); outline-offset: 2px; }
+.guide-bubble::before, .guide-bubble::after { content: ""; position: absolute; left: var(--tail); border: solid transparent; transform: translateX(-50%); }
+.guide-bubble::before { bottom: -17px; border-width: 15px 12px 0; border-top-color: var(--his); }
+.guide-bubble::after { bottom: -11px; border-width: 12px 9px 0; border-top-color: var(--said); }
+.guide-bubble[data-below="true"]::before { inset-block: -17px auto; border-width: 0 12px 15px; border-bottom-color: var(--his); }
+.guide-bubble[data-below="true"]::after { inset-block: -11px auto; border-width: 0 9px 12px; border-bottom-color: var(--said); }
+.guide-bubble.is-side { width: min(320px, calc(100vw - 154px)); padding: 9px 11px; font-size: 15px; }
+.guide-bubble[data-below="side"]::before, .guide-bubble[data-below="side"]::after { inset: var(--tail) auto auto 100%; transform: translateY(-50%); }
+.guide-bubble[data-below="side"]::before { border-width: 12px 0 12px 15px; border-color: transparent; border-left-color: var(--his); margin-left: 3px; }
+.guide-bubble[data-below="side"]::after { border-width: 9px 0 9px 12px; border-color: transparent; border-left-color: var(--said); }
+@media (prefers-color-scheme: dark) { .guide { --his: #6fb3c1; --said: #20272f; --ink: #e6eaef; --rail: #2c343e; } }
+
+/* The page while he's teaching: the calls he's shown so far down one side, and room for him on the other. */
+.guide-calls { display: grid; grid-template-columns: minmax(0, 1fr) 124px; align-items: start; gap: 8px; height: 280px; }
+.guide-calls > div { display: grid; gap: 8px; }
+.squares .guide-calls button { min-height: 48px; padding: 0 12px; font-size: 16px; text-align: left; }
+.squares .guide-calls .is-next { margin: 6px; background: #ffc247; color: #1c2530; font-weight: 650; box-shadow: 0 0 0 3px light-dark(#fff, #161b21), 0 0 0 6px light-dark(#2b6571, #6fb3c1); }
+.guide-calls > i { height: 118px; }
+.guide-calls > div { max-height: 100%; overflow-y: auto; align-content: start; }
+/* Down a little, so what he says clears the tallest pictures. */
+.guide-calls[data-picture="true"] { height: 224px; margin-top: 10px; }
+.guide-picture { flex: none; margin-left: -4px; }
+/* Calling out loud: a card to read from, as big as a phone at arm's length needs. */
+.guide-aloud { display: grid; gap: 8px; align-content: start; }
+.guide-aloud p { margin: 0; }
+.guide-cue { display: grid; gap: 2px; padding: 12px 14px; border: 3px solid light-dark(#2b6571, #6fb3c1); border-radius: 12px; }
+.guide-cue small { font-size: 14px; }
+.guide-cue b { font-size: 24px; line-height: 1.15; }
+.guide-hears { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.guide-calls.is-teaching { display: block; }
+/* A dance to look back at, across the page, with him and what he says under it. */
+.guide-calls.is-looking { margin-top: 0; grid-template-rows: 190px 168px; gap: 6px; height: 364px; }
+.guide-look { --fun: light-dark(#8b3fa3, #d6a1ea); --change: light-dark(#b4321f, #ff9f8a); grid-column: 1 / -1; height: 100%; overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid var(--rail); }
+.r2p .guide-look .chain-calls li { display: grid; grid-template-columns: 20px 32px 1fr; align-items: stretch; column-gap: 4px; min-height: 0; padding: 0; transition: opacity 200ms; }
+.guide-look li[data-lit="false"] { opacity: 0.4; }
+.guide-look .is-fun em, .guide-look .thread.is-fun { color: var(--fun); font-weight: 650; }
+.guide-look .is-change em, .guide-look .thread.is-change { color: var(--change); font-weight: 650; }
+.guide-calls.is-looking > i { grid-column: 2; height: 164px; }
+/* More calls to pick from than go down one side, so they have it all, and he comes over them only to speak. */
+.guide-calls.is-many { display: block; }
+.guide-calls.is-many > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.guide-calls.is-many > i { display: none; }

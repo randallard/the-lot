@@ -12,6 +12,7 @@ import { asText, deleteSong, saveSong, savedSongs } from "./saved-songs";
 import { Bars, Disc, Feet, KeyRing, Strings } from "./bench-pictures";
 import { BAR, chimeOf, chordName, chordsIn, inMode, keyName, padsOf, PHRASE, phraseNotes, pitchOf, PROGRESSIONS, pullOf, tapOf, TOP, WHOLE, wholeNotes, type Song } from "./song";
 import { goingRound, type Note } from "./tune";
+import { AskRyan } from "../guide/AskRyan";
 import "./bench.css";
 
 /** Beats counted in before recording. */
@@ -33,6 +34,7 @@ export function BenchScene() {
   const [note, setNote] = useState("");
   const [name, setName] = useState("");
   const [saved, setSaved] = useState(savedSongs);
+  const [asking, setAsking] = useState(false);
   /** Whether the tune's been copied: null before it's asked for, empty once it has, or the text itself if the browser wouldn't. */
   const [sent, setSent] = useState<string | null>(null);
   const soundRef = useRef<Sound | null>(null);
@@ -126,7 +128,9 @@ export function BenchScene() {
   };
   const setChord = (chord: number) => { dispatch({ type: "chord", bar, chord }); strum(chord); };
 
-  return (
+  return (<>
+    {/* Not in the page itself, whose buttons have a look of their own. */}
+    {asking && <AskRyan here={{ page: "music", calls: [], set: [`step ${step}`, `key ${keyName(song)} ${song.minor ? "minor" : "major"}`, `chords ${song.chords.map((c) => chordName(song, c)).join(" ")}`, `${String(song.bpm)} beats a minute`] }} onClose={() => { setAsking(false); }} />}
     <main className="bench">
       <nav aria-label="Steps">{STEPS.map((s) => <button key={s} aria-current={s === step ? "step" : undefined} onClick={() => { if (recording) stop(); dispatch({ type: "go", step: s }); }}>{s}</button>)}</nav>
 
@@ -139,6 +143,7 @@ export function BenchScene() {
         {whole && <Disc song={song} name={name.trim()} playing={playing} />}
       </div>
       <p className="bench-coach" role="status">{coach(b)}</p>
+      <button className="bench-ask" onClick={() => { if (recording) stop(); setAsking(true); }}>Ask NPC Ryan</button>
 
       {step === "Chords" && (
         <section>
@@ -228,7 +233,7 @@ export function BenchScene() {
         {next !== undefined && <button className="is-main" onClick={() => { if (recording) stop(); dispatch({ type: "go", step: next }); window.scrollTo(0, 0); }}>Next: {next}</button>}
       </footer>
     </main>
-  );
+  </>);
 }
 
 function Choice({ name, options, onPick }: { name: string; options: readonly (readonly [string, boolean])[]; onPick: (i: number) => void }) {

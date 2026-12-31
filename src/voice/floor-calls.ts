@@ -10,6 +10,7 @@
  * Pure: tested without a microphone.
  */
 import { relationOf, type Danced, type SquareCall, type SquareCallId, type SquareSet, type Who } from "square-one";
+import { whenItComesTo } from "../dance/offers";
 import { VOICE_CALLS } from "./call-vocabulary";
 import { normalise } from "./match-call";
 import { editDistance, nearEnough, sharesWord, soundKey } from "./sound-alike";
@@ -54,6 +55,8 @@ const FLOOR_CALLS: ReadonlySet<string> = new Set<SquareCallId>([
   "tag-the-line", "three-quarter-tag", "half-tag", "quarter-tag", "allemande-right", "single-circle-to-a-wave", "circle-left", "circle-right", "alamo-style", "balance", "right-hand-star", "left-hand-star", "forward-and-back", "wrong-way-promenade", "star-promenade", "single-file-promenade", "grand-square", "weave-the-ring", "wrong-way-grand", "swing", "arm-turn", "ladies-in-men-sashay", "dosado-to-a-wave",
   "walk-and-dodge", "turn-thru", "left-turn-thru", "eight-chain-thru", "spin-chain-thru", "dixie-style",
   "do-paso", "walk-around-the-corner", "see-saw", "allemande-thar", "wrong-way-thar", "slip-the-clutch", "shoot-the-star", "shoot-the-star-full-around", "backtrack",
+  "acey-deucey", "explode-the-wave", "trade-the-wave", "fan-the-top", "chase-right", "and-roll",
+  "grand-swing-thru", "follow-your-neighbor", "triple-scoot", "track-2", "linear-cycle", "peel-off", "peel-the-top", "explode-and", "load-the-boat", "crossfire", "coordinate", "dixie-grand", "and-spread", "diamond-circulate", "flip-the-diamond", "cut-the-diamond", "all-8-spin-the-top", "ping-pong-circulate",
 ]);
 export const isFloorCall = (id: string): id is SquareCallId => FLOOR_CALLS.has(id);
 
@@ -82,7 +85,7 @@ const named = (words: readonly string[]): { readonly with?: "partner" | "corner"
 /** Whether each boy does it with his own partner, or his own corner. */
 const isWith = ({ steps }: Danced, whom: "partner" | "corner" | undefined): boolean => steps[0]?.pairs.length === 4 && steps[0].pairs.every(([a, b]) => { const [boy, girl] = a.endsWith("b") ? [a, b] : [b, a]; return boy.endsWith("b") && girl.endsWith("g") && relationOf(boy, girl) === whom; });
 /** Said with "left" for the left-handed one, and by the right otherwise. */
-const isLeftToo = (id: string): boolean => id === "ocean-wave" || id === "touch-a-quarter" || id === "dosado";
+const isLeftToo = (id: string): boolean => id === "ocean-wave" || id === "touch-a-quarter" || id === "dosado" || id === "grand-swing-thru";
 export const byQuarters = (id: string): boolean => id === "circle-left" || id === "circle-right" || id === "right-hand-star" || id === "left-hand-star" || id === "promenade" || id === "wrong-way-promenade" || id === "arm-turn";
 /** How far round to circle, to turn a star or to promenade, in quarters. */
 const AROUND = [[1, ["1/4"]], [2, ["1/2", "half", "halfway"]], [3, ["3/4"]], [4, ["full", "once"]]] as const;
@@ -159,8 +162,12 @@ export function onOffer(heard: Heard, offers: readonly Danced[], turn: Who | nul
     const theirs = named.length > 0 || heard.with === undefined ? named : same.filter((d) => d.call.with === undefined && isWith(d, heard.with));
     return heard.who !== null ? theirs.find(({ call }) => call.who === heard.who) ?? null : theirs.find(({ call }) => call.who === "all") ?? theirs[0] ?? null;
   }
-  // A Star Promenade's with whoever they've come to, so if somebody's named it has to be her.
-  if (heard.id === "star-promenade" && heard.with !== undefined) return same.find((d) => d.picksUp === heard.with) ?? null;
+  // A Star Promenade's with whoever they've come to, or if somebody's named, with her.
+  if (heard.id === "star-promenade" && heard.with !== undefined) {
+    // The star goes on turning, so if it isn't her yet it soon will be.
+    const [now] = same;
+    return same.find((d) => d.picksUp === heard.with) ?? (now === undefined ? null : whenItComesTo(now, heard.with));
+  }
   if (heard.id.startsWith("circle-") && /^circle (four|4)\b/.test(heard.words.replace(/^(heads|sides|centers) /, ""))) {
     // Never all eight of them, when it's four who are asked to.
     const fours = same.filter(({ steps }) => steps[0]?.figure === "circle");

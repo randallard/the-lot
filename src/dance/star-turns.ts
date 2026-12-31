@@ -3,6 +3,9 @@
  * the nearest quarter to where they are, so what fits, the hints and the way home are from there, and the rest is only how they're drawn. A call starts on its beat, and what's left over goes as they dance it.
  * square-one keeps the quarters with the call (`on`), so a chain of calls danced again comes out where it did.
  */
+import { isInStar, wayOf } from "./in-star";
+import type { In } from "./get-in";
+import { isStarOn, waitsFor } from "./star-on";
 import { dance, DANCERS, goingRound, startOf, wayRound, type Danced, type SquareCall, type SquareSet as Placements } from "square-one";
 
 const QUARTER = Math.PI / 2;
@@ -15,8 +18,17 @@ export const starWay = goingRound;
 const areTwo = (stand: Placements): boolean => DANCERS.some((k) => wayRound(stand, k) !== goingRound(stand));
 /** How much of a quarter it is from one place to stand to the next. */
 const stepOf = (stand: Placements): 0.5 | 1 => (areTwo(stand) ? 0.5 : 1);
+/** A star that's waiting for a Star Promenade is twice as quick to a quarter: it's a small one, and two beats is what a star takes. */
+const A_STAR = 2;
+const isStar = (inside: In | null | undefined): inside is "boys" | "girls" => inside === "boys" || inside === "girls";
+/** Which way they're going, and how many beats a quarter takes them: everybody, or only those `inside` in a star. */
+const goingOn = (stand: Placements, inside: In | null | undefined): { readonly way: 1 | -1 | 0; readonly beats: number } => (isStar(inside) ? { way: wayOf(inside), beats: A_STAR } : { way: starWay(stand), beats: A_QUARTER });
 /** How far round dancer `d` has gone, when the inside of them has gone `by`. */
-export const goneBy = (stand: Placements, d: number, by: number): number => { const key = DANCERS[d]; return key === undefined || goingRound(stand) === 0 ? by : by * wayRound(stand, key) * goingRound(stand); };
+export const goneBy = (stand: Placements, d: number, by: number, inside: In | null = null): number => {
+  if (isStar(inside)) return isInStar(d, inside) ? by : 0;
+  const key = DANCERS[d];
+  return key === undefined || goingRound(stand) === 0 ? by : by * wayRound(stand, key) * goingRound(stand);
+};
 
 /** How far round they've gone since they got there (radians, counterclockwise from above), and how fast they're going (a beat). */
 export interface Turn { readonly turned: number; readonly turning: number }
@@ -24,10 +36,10 @@ export const NO_TURN: Turn = { turned: 0, turning: 0 };
 /** As a call ends. Out of one that has them walk on they don't break step. */
 export const arriving = (call: SquareCall, stand: Placements): Turn => (call.into === "walking" ? { turned: 0, turning: (starWay(stand) * QUARTER) / A_QUARTER } : NO_TURN);
 /** `by` beats later. */
-export function turnsOn({ turned, turning }: Turn, by: number, stand: Placements): Turn {
-  const way = starWay(stand);
+export function turnsOn({ turned, turning }: Turn, by: number, stand: Placements, inside: In | null = null): Turn {
+  const { way, beats } = goingOn(stand, inside);
   if (way === 0) return { turned, turning };
-  const most = QUARTER / A_QUARTER;
+  const most = QUARTER / beats;
   const now = Math.min(most, Math.abs(turning) + (most / UP_TO) * by);
   return { turned: turned + (way * by * (Math.abs(turning) + now)) / 2, turning: way * now };
 }
@@ -57,12 +69,14 @@ export function aQuarterOn(stand: Placements): Placements {
 /** Where the star was when they got there. How far it is to an Allemande Left, and what's nearer to one, are the same from all four, so they're asked from here and don't change as it goes round. */
 export const asTheyCame = (stand: Placements): Placements => first.get(stand) ?? stand;
 /** Whether these are the same thar, however far its star's gone. */
-export const isSameStar = (a: Placements, b: Placements): boolean => starWay(a) !== 0 && [1, 2, 3, 4, 5, 6, 7].reduce<readonly Placements[]>((all) => [...all, aQuarterOn(all.at(-1) ?? a)], [a]).includes(b);
+export const isSameStar = (a: Placements, b: Placements): boolean => isStarOn(a, b) || starWay(a) !== 0 && [1, 2, 3, 4, 5, 6, 7].reduce<readonly Placements[]>((all) => [...all, aQuarterOn(all.at(-1) ?? a)], [a]).includes(b);
 /** Once they're nearer the next quarter, or eighth, that's where they stand. */
 export function settled(stand: Placements, { turned, turning }: Turn): { readonly stand: Placements; readonly turn: Turn; /** How much of a quarter that was. */ readonly on: number } | null {
   const step = stepOf(stand);
   return starWay(stand) === 0 || Math.abs(turned) < (step * QUARTER) / 2 ? null : { stand: aQuarterOn(stand), turn: { turned: turned - starWay(stand) * step * QUARTER, turning }, on: step };
 }
+/** A star that's waiting, once it's nearer the next quarter: what's left of its turn. */
+export const starGone = ({ turned, turning }: Turn, who: "boys" | "girls"): Turn | null => (Math.abs(turned) < QUARTER / 2 ? null : { turned: turned - wayOf(who) * QUARTER, turning });
 /** Where a call that says how far round it wants them starts from, now they're there. */
 export function startsAt(stand: Placements, call: SquareCall, { turned, turning }: Turn): { readonly stand: Placements; readonly turn: Turn } {
   const way = starWay(stand);
@@ -73,9 +87,9 @@ const picked = new WeakMap<Danced, Danced>();
 /** The call as it was picked, for whoever remembers it by that. */
 export const asPicked = (danced: Danced): Danced => picked.get(danced) ?? danced;
 /** Calls picked from another quarter of the star, from where it is now. */
-export function fromHere(stand: Placements, calls: readonly Danced[]): readonly Danced[] {
+export function fromHere(stand: Placements, calls: readonly Danced[], inside: In | null = null): readonly Danced[] {
   const [first] = calls;
-  if (first === undefined || starWay(stand) === 0) return calls;
+  if (first === undefined || (starWay(stand) === 0 && !isStar(inside)) || waitsFor(first) !== null) return calls;
   const now = dance(stand, first.call);
   if (now !== null && same(now.after, first.after)) return calls;
   const out: Danced[] = [];

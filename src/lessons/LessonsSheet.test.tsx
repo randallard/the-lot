@@ -2,7 +2,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { MOVES, NO_LESSONS, type Lessons } from "./classes";
+import { levelOf } from "../levels/levels";
 import { LessonsSheet } from "./LessonsSheet";
+
+const need = <T,>(x: T | undefined): T => { if (x === undefined) throw new Error("missing"); return x; };
 
 afterEach(cleanup);
 const seen = vi.fn<(l: Lessons) => void>();
@@ -21,8 +24,8 @@ it("starts a class, ticks moves with today beside them, and takes back a whole p
   expect(Object.keys(last().classes[0]?.taught ?? {})).toEqual(["dosado"]);
   expect(screen.getByText("Today")).toBeTruthy();
   expect(screen.getByText(`1 of ${String(MOVES.length)} moves taught`)).toBeTruthy();
-  fireEvent.click(screen.getByText("Tick the rest"));
-  expect(Object.keys(last().classes[0]?.taught ?? {}).length).toBe(MOVES.filter((m) => m.program === "basic").length);
+  fireEvent.click(need(screen.getAllByText("Tick the rest")[0]));
+  expect(Object.keys(last().classes[0]?.taught ?? {}).length).toBe(MOVES.filter((m) => levelOf(m.id) === "mainstream").length);
   fireEvent.click(screen.getByText("Undo"));
   expect(Object.keys(last().classes[0]?.taught ?? {})).toEqual(["dosado"]);
 });
@@ -39,4 +42,10 @@ it("has a second class with ticks of its own, and asks twice before it deletes o
   expect(last().classes.length).toBe(2);
   fireEvent.click(screen.getByText("Tap again to delete it"));
   expect(last().classes.map((c) => c.name)).toEqual(["Thursday"]);
+});
+it("goes by level, the older calls last", () => {
+  render(<Page />);
+  start("Tuesday");
+  expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Mainstream", "Plus", "Older calls"]);
+  expect(screen.getByRole("region", { name: "Older calls" }).textContent).toMatch(/not in CALLERLAB’s 2026 Mainstream.*Spin Chain Thru/);
 });

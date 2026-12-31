@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { bakeName, filing, readVerdict } from './src/dance/solve-verdict.ts'
 
@@ -75,6 +75,37 @@ const fileVerdicts = (): Plugin => ({
   },
 })
 
+// Dev only: `/api/ask-ryan`, which Vercel runs once it's deployed (2026-12-30). The counts are in memory, so they begin again with
+// the server. The answers are pretend, and nothing's spent, unless ASK_RYAN_API_KEY is in .env.local.
+const askingRyan = (): Plugin => ({
+  name: 'ask-ryan',
+  apply: 'serve',
+  configureServer(server) {
+    const key = loadEnv(server.config.mode, server.config.root, '').ASK_RYAN_API_KEY
+    type Behind = NonNullable<Parameters<(typeof import('./api/_ask/ask'))['ask']>[1]>
+    let store: Behind['store'] | null = null
+    const answer = async (req: Request): Promise<Response> => {
+      const { ask } = (await server.ssrLoadModule('/api/_ask/ask.ts')) as typeof import('./api/_ask/ask')
+      const { claude, pretend } = (await server.ssrLoadModule('/api/_ask/model.ts')) as typeof import('./api/_ask/model')
+      const { inMemory } = (await server.ssrLoadModule('/api/_ask/store.ts')) as typeof import('./api/_ask/store')
+      store ??= inMemory()
+      return ask(req, { store, model: key ? claude(key) : pretend, secret: 'dev', now: () => new Date() })
+    }
+    server.middlewares.use('/api/ask-ryan', (req, res) => {
+      const chunks: Buffer[] = []
+      let size = 0
+      req.on('data', (c: Buffer) => { size += c.length; if (size <= 20_000) chunks.push(c) })
+      req.on('end', () => {
+        const headers = Object.entries(req.headers).flatMap(([k, v]): [string, string][] => (typeof v === 'string' ? [[k, v]] : []))
+        const body = req.method === 'POST' ? { body: Buffer.concat(chunks) } : {}
+        answer(new Request('http://localhost/api/ask-ryan', { method: req.method ?? 'GET', headers, ...body }))
+          .then(async (said) => { res.statusCode = said.status; res.setHeader('content-type', 'application/json'); res.end(await said.text()) })
+          .catch((e: unknown) => { res.statusCode = 500; res.end(String(e)) })
+      })
+    })
+  },
+})
+
 // https://vite.dev/config/
 // `.ts.net`: the phone reaches the dev server through Tailscale Serve
 // (`tailscale serve --bg http://localhost:5173`), whose real certificate is the secure origin the
@@ -83,6 +114,7 @@ export default defineConfig({
   plugins: [
     react(),
     fileVerdicts(),
+    askingRyan(),
     saveToDownloads([
       { path: '/__voice-results', format: 'voice-test', prefix: 'voice-test' },
       { path: '/__beat-test', format: 'beat-test', prefix: 'beat-test' },

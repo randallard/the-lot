@@ -5,7 +5,8 @@ import { work } from "../dance/ways";
 import { asCall, hearForFloor, nameOf } from "../voice/floor-calls";
 import { noteSays } from "../voice/calling-words";
 import { saying } from "../dance/called";
-import { allowed, changed, dayOf, howMany, inClass, knows, loadLessons, MOVES, NO_LESSONS, readLessons, saveLessons, taughtTo, ticked, withClass, without } from "./classes";
+import { whyNot } from "../levels/levels";
+import { allowed, changed, dayOf, howMany, inClass, loadLessons, MOVES, NO_LESSONS, readLessons, saveLessons, taughtTo, ticked, withClass, without } from "./classes";
 
 const need = <T>(x: T | null | undefined): T => { if (x === undefined || x === null) throw new Error("missing"); return x; };
 const at = (...calls: readonly SquareCall[]) => calls.reduce((set, call) => need(dance(set, call)).after, SQUARED_SET);
@@ -72,6 +73,6 @@ it("counts to an Allemande Left, and hints at a finish, only once they've been t
 it("says by voice that a move hasn't been taught, not that it doesn't fit", () => {
   const heard = need(hearForFloor("heads star thru", SQUARED_SET, (set) => offersFrom(set).filter(allowed(FEW)))[0]);
   const say = (h: typeof heard) => { const call = asCall(h); return call === null ? nameOf(h.id) : saying(call); };
-  expect(noteSays({ kind: "not-here", heard }, say, saying, (id) => knows(FEW, id))).toBe("Heads Star Thru hasn't been taught yet. These fit here:");
+  expect(noteSays({ kind: "not-here", heard }, say, saying, (id) => whyNot(FEW, true, id))).toBe("Heads Star Thru hasn't been taught yet. These fit here:");
   expect(noteSays({ kind: "not-here", heard }, say, saying)).toContain("doesn't fit here");
 });

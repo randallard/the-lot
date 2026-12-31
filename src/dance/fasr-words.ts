@@ -9,6 +9,7 @@ const FORMATION: Readonly<Partial<Record<FormationId, string>>> = {
   "rh-two-faced-lines": "Right-hand two-faced lines", "lh-two-faced-lines": "Left-hand two-faced lines", "rh-columns": "Right-hand columns", "lh-columns": "Left-hand columns",
   "rh-tidal-wave": "Right-hand tidal wave", "lh-tidal-wave": "Left-hand tidal wave", "rh-tidal-two-faced-line": "Right-hand tidal line", "lh-tidal-two-faced-line": "Left-hand tidal line",
   "rh-quarter-box": "Right-hand quarter box", "lh-quarter-box": "Left-hand quarter box", "inverted-lines-ends-in": "Inverted lines, ends in", "inverted-lines-ends-out": "Inverted lines, ends out",
+  "rh-diamonds": "Right-hand diamonds", "lh-diamonds": "Left-hand diamonds",
   "rh-quarter-tag": "Right-hand quarter tag", "lh-quarter-tag": "Left-hand quarter tag", "rh-three-quarter-tag": "Right-hand three-quarter tag", "lh-three-quarter-tag": "Left-hand three-quarter tag",
 };
 const ARRANGEMENT: Readonly<Record<ArrangementId, string>> = {
@@ -18,6 +19,8 @@ const ARRANGEMENT: Readonly<Record<ArrangementId, string>> = {
   "girls-outside": "Girls outside, boys inside",
   "outsides-normal": "Normal outside, sashayed inside",
   "outsides-half-sashayed": "Sashayed outside, normal inside",
+  "boys-on-points": "Boys on points, girls in center",
+  "girls-on-points": "Girls on points, boys in center",
   "boys-on-left": "Boys on left, girls on right",
   "girls-on-left": "Girls on left, boys on right",
   "boys-on-ends": "Boys on ends, girls in center",

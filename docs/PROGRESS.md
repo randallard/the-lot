@@ -5807,6 +5807,26 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-84-keep-walking.md`](journal/2026-12-30-84-keep-walking.md).
 - **2026-12-30 (87):** Backtrack by the boys or the girls, and two circles, on `legal-starts`, not released. **Next:** the boys' and girls' stars turn while they wait.
   See [`journal/2026-12-30-87-two-circles.md`](journal/2026-12-30-87-two-circles.md).
+- **2026-12-30 (88):** the boys' and girls' stars turn while they wait, and a Star Promenade waits for whoever's named, on `legal-starts`, not released. Ryan's picks are all built.
+  See [`journal/2026-12-30-88-stars-that-keep-turning.md`](journal/2026-12-30-88-stars-that-keep-turning.md).
+- **2026-12-30 (92):** call levels: who's dancing is picked once, and the buttons, voice, hints and lessons go by it. On `legal-starts`, not released. **Next:** the Plus calls, by the definitions of 2025-08-20.
+  See [`journal/2026-12-30-92-call-levels.md`](journal/2026-12-30-92-call-levels.md).
+- **2026-12-30 (93):** the first five Plus calls, on `legal-starts`, not released. **Next:** & Roll, then the rest of the list.
+  See [`journal/2026-12-30-93-the-first-plus-calls.md`](journal/2026-12-30-93-the-first-plus-calls.md).
+- **2026-12-30 (96):** & Roll, on `legal-starts`, not released. Six Plus calls of 28. **Next:** the rest, simplest first.
+  See [`journal/2026-12-30-96-and-roll.md`](journal/2026-12-30-96-and-roll.md).
+- **2026-12-30 (98):** & Roll runs on from the turn before it, and seven more Plus calls: 13 of 28, on `legal-starts`, not released. **Next:** the rest of square-one's `docs/spec/plus.md`.
+  See [`journal/2026-12-30-98-seven-more-plus-calls.md`](journal/2026-12-30-98-seven-more-plus-calls.md).
+- **2026-12-30 (99):** Explode and (Anything), Load the Boat and Crossfire: 16 of 28, on `legal-starts`, not released. **Next:** Coordinate, and keep the outside of a Load the Boat in the picture on a phone.
+  See [`journal/2026-12-30-99-explode-boat-crossfire.md`](journal/2026-12-30-99-explode-boat-crossfire.md).
+- **2026-12-30 (100):** Load the Boat and Track 2 stay in the picture on a phone, and Coordinate: 17 of 28, on `legal-starts`, not released. **Next:** Spread and Dixie Grand, then diamonds.
+  See [`journal/2026-12-30-100-in-the-picture-and-coordinate.md`](journal/2026-12-30-100-in-the-picture-and-coordinate.md).
+- **2026-12-30 (101):** & Spread and Dixie Grand: 19 of 28, on `legal-starts`, not released. **Next:** diamonds.
+  See [`journal/2026-12-30-101-spread-and-dixie-grand.md`](journal/2026-12-30-101-spread-and-dixie-grand.md).
+- **2026-12-30 (102):** diamonds: 22 of 28 Plus calls, on `legal-starts`, not released. **Next:** the last six, in square-one's `docs/spec/plus.md`.
+  See [`journal/2026-12-30-102-diamonds.md`](journal/2026-12-30-102-diamonds.md).
+- **2026-12-30 (120):** All 8 Spin the Top and Ping Pong Circulate: 24 of 28 Plus calls, on `legal-starts`, not released. Mainstream dancers aren't offered a Hinge into diamonds, and suggestions are quicker. **Next:** the four long ones, in square-one's `docs/spec/plus.md`.
+  See [`journal/2026-12-30-120-two-more-and-quicker-hints.md`](journal/2026-12-30-120-two-more-and-quicker-hints.md).
 - **2026-12-30 (77):** the thars are on `lessons`, with their checkers drawn apart. Not released. **Next:** Ryan's look, then what he picks.
   See [`journal/2026-12-30-77-checkers-in-a-thar.md`](journal/2026-12-30-77-checkers-in-a-thar.md).
 - **2026-12-30** — the last of the older calls, and the Spin Chain Thru fix, go out to townage.app on square-one `v0.21.0`.
@@ -5819,5 +5839,35 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   and a plan for leading a new caller through the page. See [`journal/2026-12-30-83-the-turning-star-released.md`](journal/2026-12-30-83-the-turning-star-released.md).
 - **2026-12-30 (85):** promenades that keep walking, and Backtrack by everybody, are merged onto `lessons`, and long call names fit when calling by voice.
   Not released. **Next:** Backtrack by the boys or the girls. See [`journal/2026-12-30-85-long-names-fit.md`](journal/2026-12-30-85-long-names-fit.md).
+- **2026-12-30 (86):** NPC Ryan leads somebody new through a Chicken Plucker on `#squares`, on `lessons`, not released. **Next:** Ryan's look, then a lesson for
+  each move. See [`journal/2026-12-30-86-npc-ryan-leads-a-chicken-plucker.md`](journal/2026-12-30-86-npc-ryan-leads-a-chicken-plucker.md).
 - **2026-12-30 (89):** Backtrack and promenades that keep walking released to townage.app, with square-one `v0.23.0`. NPC Ryan's first lesson (86) isn't in it: it's
   on `lessons`, waiting for Ryan to try it. See [`journal/2026-12-30-89-backtrack-released.md`](journal/2026-12-30-89-backtrack-released.md).
+- **2026-12-30 (90):** the turning stars are merged onto `lessons`, and the count to an Allemande Left no longer blinks as they go round. Not released, nor is NPC
+  Ryan's first lesson (86). See [`journal/2026-12-30-90-the-count-stays-up.md`](journal/2026-12-30-90-the-count-stays-up.md).
+- **2026-12-30 (91):** NPC Ryan's hands are no longer cut off. On `lessons`, not released; Ryan is trying his first lesson. See
+  [`journal/2026-12-30-91-his-hands.md`](journal/2026-12-30-91-his-hands.md).
+- **2026-12-30 (94):** NPC Ryan teaches the set's picture, then Square Thru, Right and Left Thru, Dive Thru and Pass Thru, one at a time. On `lessons`, not released,
+  with the call levels (92) merged. **Next:** his music, voice and review steps. See
+  [`journal/2026-12-30-94-the-picture-and-the-moves.md`](journal/2026-12-30-94-the-picture-and-the-moves.md).
+- **2026-12-30 (95):** NPC Ryan shows how the sequence is read, boys by themselves and then girls, with arrows on the picture. On `lessons`, not released. See
+  [`journal/2026-12-30-95-how-to-read-the-sequence.md`](journal/2026-12-30-95-how-to-read-the-sequence.md).
+
+- **2026-12-30 (97):** NPC Ryan teaches calling to music: a tune, how fast, and four calls on the beat, first with the next call turning gold and then by ear. On `lessons`, not
+  released. **Next:** calling out loud. See [the journal](journal/2026-12-30-97-calling-to-music.md).
+
+- **2026-12-30 (103):** in NPC Ryan's lessons the centers arch for a Dive Thru, and the calls he names are there to press. On `lessons`, not released. **Next:** calling out loud. See
+  [the journal](journal/2026-12-30-103-the-centers-arch.md).
+
+- **2026-12-30 (104):** NPC Ryan teaches calling out loud: a dance read off a card, then one with nothing to read. On `lessons`, not released, and not yet tried with a real voice. **Next:** review,
+  a part at a time. See [the journal](journal/2026-12-30-104-calling-out-loud.md).
+
+- **2026-12-30 (105):** NPC Ryan looks back at two dances with them, and then wants one with nothing worth changing. On `lessons`, not released. **Next:** more moves, then questions. See
+  [the journal](journal/2026-12-30-105-looking-back-at-a-dance.md).
+
+- **2026-12-30 (106):** NPC Ryan teaches the Chicken Plucker Ryan learned, with a Trade By, and five more moves. On `lessons`, not released. **Next:** questions, then the music page. See
+  [the journal](journal/2026-12-30-106-ryans-chicken-plucker.md).
+- **2026-12-30 (107):** people can ask NPC Ryan a question, on the squares page and the music page: ten a day each, $5 a month in all. Pretend answers until there's a key.
+  See [`journal/2026-12-30-107-ask-npc-ryan.md`](journal/2026-12-30-107-ask-npc-ryan.md). **Needs Ryan:** an Anthropic workspace with a $5 limit and its key, and Redis on Vercel. **Next:** read real answers.
+- **2026-12-30 (108):** RELEASED to townage.app on square-one `v0.24.0`: NPC Ryan's lessons, who's dancing, 24 Plus calls, and stars that keep turning. Asking him a question is switched off until there's a key.
+  See [`journal/2026-12-30-108-npc-ryan-goes-to-townage.md`](journal/2026-12-30-108-npc-ryan-goes-to-townage.md). **Next:** what Ryan finds in the voice and music lessons, and the last four Plus calls.

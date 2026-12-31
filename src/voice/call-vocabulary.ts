@@ -17,7 +17,7 @@ export interface VoiceCall {
   readonly say: string;
   /** Extra spellings a recogniser may produce, beyond the normalisation in `match-call.ts`. */
   readonly heard: readonly string[];
-  readonly program: "basic" | "mainstream";
+  readonly program: "basic" | "mainstream" | "plus";
   /** square-one dances it today (couples, facing couples, Star Thru). */
   readonly dancing?: true;
 }
@@ -129,5 +129,32 @@ export const VOICE_CALLS: readonly VoiceCall[] = [
   c("allemande-right", "allemande right", "mainstream", ["alaman right", "allemand right", "aleman right"]),
   c("single-file-promenade", "single file promenade", "mainstream", ["promenade single file"]),
   c("balance", "balance", "mainstream", ["everybody balance"]),
+  // Plus, by CALLERLAB's definitions of 2025-08-20
+  c("acey-deucey", "acey deucey", "plus", ["acey ducey", "acey deucy", "ac deucey"]),
+  c("explode-the-wave", "explode the wave", "plus"),
+  c("trade-the-wave", "trade the wave", "plus"),
+  c("fan-the-top", "fan the top", "plus"),
+  c("chase-right", "chase right", "plus"),
+  c("grand-swing-thru", "grand swing thru", "plus", ["grand swing through", "grand left swing thru", "grand left swing through", "left grand swing thru"]),
+  c("follow-your-neighbor", "follow your neighbor", "plus", ["follow your neighbour", "follow the neighbor"]),
+  c("triple-scoot", "triple scoot", "plus"),
+  c("track-2", "track two", "plus", ["track 2", "track to", "track too"]),
+  c("linear-cycle", "linear cycle", "plus"),
+  c("peel-off", "peel off", "plus"),
+  c("peel-the-top", "peel the top", "plus"),
+  // And then whatever's called next: "explode and star thru".
+  c("explode-and", "explode and", "plus"),
+  c("load-the-boat", "load the boat", "plus"),
+  c("crossfire", "crossfire", "plus", ["cross fire"]),
+  c("coordinate", "coordinate", "plus", ["co ordinate"]),
+  c("dixie-grand", "dixie grand", "plus"),
+  c("and-spread", "and spread", "plus", ["spread"]),
+  c("diamond-circulate", "diamond circulate", "plus"),
+  c("flip-the-diamond", "flip the diamond", "plus"),
+  c("cut-the-diamond", "cut the diamond", "plus"),
+  c("all-8-spin-the-top", "all 8 spin the top", "plus", ["all eight spin the top"]),
+  c("ping-pong-circulate", "ping pong circulate", "plus"),
+  // After another call: "touch a quarter and roll".
+  c("and-roll", "and roll", "plus", ["roll"]),
   c("single-circle-to-a-wave", "single circle to a wave", "mainstream", ["single circle to wave", "single circle"]),
 ];

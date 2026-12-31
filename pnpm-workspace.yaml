@@ -25,7 +25,7 @@ allowBuilds:
   # it survived two bumps because nothing fails when a key nobody fetches is wrong. A key that
   # is not the current pin cannot be exercised, so keeping it only preserves the chance of a
   # future edit landing on the wrong line.
-  square-one@https://codeload.github.com/randallard/square-one/tar.gz/624163c3de99267443ddc058631d1b3ce0ef21cf: true
+  square-one@https://codeload.github.com/randallard/square-one/tar.gz/dd3a3aebd637f185a26370e050b59fbb594fca96: true
 
 # Age-gate new releases at the package manager. 1440 minutes (1 day) is pnpm's
 # own recommendation and its v11 default; stated explicitly rather than inherited
@@ -111,7 +111,10 @@ overrides:
   "postcss-selector-parser@7": ">=7.1.6 <8" # GHSA-rj75-hqrm-r3gf, via license-checker → @npmcli/query
   # 2026-10-30, published 23:09 UTC, fixed only in a new major. glob 13 comes via
   # license-checker → @npmcli; 14 keeps its API for those callers and brings minimatch 11 (fixed).
-  "glob@13": ">=14.0.2 <15" # GHSA-3g3m-2fjr-6pw4
+  # 2026-12-30: more advisories, fixed only in glob 15 (15.0.5 and 15.0.14). `license-checker` still running shows it fits.
+  "glob@13": ">=15.0.14 <16" # GHSA-3g3m-2fjr-6pw4 and those of 12-30
+  # 2026-12-30: four in ws, all clear at 8.23.4, via vitest → happy-dom. Dev-path only.
+  "ws@8": ">=8.23.4 <9"
   "undici@6": ">=6.29.1 <7" # GHSA-8xcm-r25x-g524, -m8rv-5g2x-5cg5, -v3r7-h72x-cjcm; 10-29: -rfgv-xxqx-mfg5, -xjj6-f33q-929c, -2m5v-pch6-74hx, -qrxm-fqhp-jwvm, -4qv8-2p9j-2685, -9fm3-97px-rjf6, -3wwx-pv8p-q78v, -r53p-7pc4-xj5r
 
   # 2026-12-04: the advisories that landed since 11-30 (main's audit red, found merging #32).

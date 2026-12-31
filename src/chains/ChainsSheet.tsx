@@ -6,11 +6,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SQUARED_SET, type Danced } from "square-one";
 import { saying } from "../dance/called";
 import { formationName } from "../dance/fasr-words";
-import { lengthsIn, sayingAfter } from "../dance/get-in";
+import { lengthsIn } from "../dance/get-in";
+import { CallList } from "./CallList";
 import { inShort, relations, type Relation } from "./relation";
 import { wholeChain } from "./review";
 import { danceChain, type Chain } from "./saved-chains";
-import { ThreadAcross, ThreadDown } from "./Thread";
+import { ThreadAcross } from "./Thread";
 import "./chains.css";
 
 interface Looked { readonly danced: readonly Danced[]; readonly beats: number; readonly all: readonly Relation[] }
@@ -22,26 +23,13 @@ function lookAt(chain: Chain): Looked | null {
 
 const count = (chain: Chain, looked: Looked | null) => `${String(chain.calls.length)} ${chain.calls.length === 1 ? "call" : "calls"}${looked === null ? "" : `, ${String(Math.round((60 * looked.beats) / chain.bpm))} seconds`}`;
 const when = (chain: Chain) => new Date(chain.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-const MARK = { start: "From home", smooth: "Smooth", again: "Again", rough: "Rough" } as const;
-const markOf = ({ join, tone }: Relation): string => (join === "rough" && tone === "fun" ? "Rough, for fun" : MARK[join]);
 
 function OneChain({ chain, looked, others }: { chain: Chain; looked: Looked | null; others: readonly Chain[] }) {
   const whole = useMemo(() => (looked === null ? [] : wholeChain(looked.danced, others.map((c) => c.calls))), [looked, others]);
   if (looked === null) return <p>These calls can’t be danced any more: one of them has been corrected since.</p>;
   return (
     <>
-      <ol className="chain-calls">
-        {chain.calls.map((call, i) => {
-          const r = looked.all[i];
-          return r === undefined ? null : (
-            <li key={i} className={`is-${r.tone}`}>
-              <span className="chain-n">{i + 1}</span>
-              <ThreadDown join={r.join} tone={r.tone} last={i === chain.calls.length - 1} />
-              <span className="chain-call"><b>{sayingAfter(chain.calls[i - 1], call)}{chain.onBeat?.includes(i) === true && <i role="img" aria-label="On the beat">★</i>}</b><em>{markOf(r)}</em>{r.why.map((w) => <small key={w}>{w}</small>)}</span>
-            </li>
-          );
-        })}
-      </ol>
+      <CallList calls={chain.calls} all={looked.all} onBeat={chain.onBeat} />
       {whole.length > 0 && <><h3>The whole chain</h3><ul className="chain-whole">{whole.map((w) => <li key={w}>{w}</li>)}</ul></>}
     </>
   );
