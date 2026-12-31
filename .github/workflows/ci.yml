@@ -165,16 +165,18 @@ jobs:
       # PSF-2.0 is the Python-2.0 licence under its newer SPDX id; argparse 3.x (via js-yaml,
       # which markdownlint pulls in) uses it.
       - name: license allowlist
-        # Four additions to the template's list, all permissive and all reached
-        # through ordinary toolchain transitives:
+        # Five additions to the template's list, all permissive and all reached
+        # through transitives:
         #   CC-BY-4.0           caniuse-lite (browser-support *data*, not code)
         #   (MIT AND CC-BY-3.0) spdx-ranges — both halves already allowed
         #   MIT*                webgl-constants — MIT by its LICENSE file, which
         #                       package.json fails to declare; the `*` is the
         #                       checker flagging "inferred, not stated"
+        #   Unlicense           fast-sha256, by way of @anthropic-ai/sdk: public domain
+        #                       (Ryan, 2026-12-30)
         run: >
           pnpm exec license-checker-rseidelsohn
-          --onlyAllow "MIT;MIT*;Apache-2.0;BSD-2-Clause;BSD-3-Clause;ISC;0BSD;CC0-1.0;Python-2.0;PSF-2.0;BlueOak-1.0.0;MPL-2.0;CC-BY-3.0;CC-BY-4.0;(MIT AND CC-BY-3.0)"
+          --onlyAllow "MIT;MIT*;Apache-2.0;BSD-2-Clause;BSD-3-Clause;ISC;0BSD;CC0-1.0;Python-2.0;PSF-2.0;BlueOak-1.0.0;MPL-2.0;CC-BY-3.0;CC-BY-4.0;(MIT AND CC-BY-3.0);Unlicense"
           --excludePrivatePackages
 
   # ── HTTP APIs ───────────────────────────────────────────────────────────────
