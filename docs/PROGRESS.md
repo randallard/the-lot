@@ -5889,3 +5889,5 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-30-114-tapping-while-it-calls.md`](journal/2026-12-30-114-tapping-while-it-calls.md). **Next:** as for (112).
 - **2026-12-30 (115):** a call worth changing in a dance's review can be asked about: up to three other calls that would go there, and the dance can be danced that way. On `lessons`, not released.
   See [`journal/2026-12-30-115-what-else-could-go-there.md`](journal/2026-12-30-115-what-else-could-go-there.md). **Next:** Ryan trying it on his own dances.
+- **2026-12-30 (116):** RELEASED to townage.app: one rule for a star, calling out loud on `#timing`, Tools, and swaps in a dance's review (112, 114, 115).
+  See [`journal/2026-12-30-116-stars-voice-tools-and-swaps-go-to-townage.md`](journal/2026-12-30-116-stars-voice-tools-and-swaps-go-to-townage.md). **Next:** timing in the review, then NPC Ryan teaching every call through Plus.
