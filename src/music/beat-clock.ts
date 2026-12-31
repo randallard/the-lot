@@ -21,3 +21,19 @@ export function atTempo(clock: BeatClock, time: number, bpm: number): BeatClock 
   // Only the one before is still needed, until this one starts.
   return last === undefined ? [next] : [last, next];
 }
+
+/** The same beats, all of them this many seconds sooner. */
+export const sooner = ([first, ...rest]: BeatClock, seconds: number): BeatClock => { const move = (s: Stretch): Stretch => ({ ...s, time: s.time - seconds }); return [move(first), ...rest.map(move)]; };
+
+/** When the sound was last known to be going, by a wall clock and by the audio's own (s). */
+export interface Heard { readonly wall: number; readonly audio: number }
+/** Longer than this without it moving on, it's stopped; and longer than this, it isn't coming straight back (s). */
+export const [STALLED, LOST] = [0.15, 4];
+/** How far the sound's fallen behind: nothing, unless it's stopped. */
+export const behind = (heard: Heard, now: Heard): number => { const by = now.wall - heard.wall - (now.audio - heard.audio); return by > STALLED ? by : 0; };
+/** Once it's moving again, the beats it missed are gone by, so everybody who danced through them is still on the beat. If it was away too long, it goes on from where it stopped. */
+export function heardAgain(clock: BeatClock, heard: Heard, now: Heard): { readonly clock: BeatClock; readonly heard: Heard } {
+  if (now.audio <= heard.audio) return { clock, heard };
+  const by = behind(heard, now);
+  return { clock: by > 0 && by < LOST ? sooner(clock, by) : clock, heard: now };
+}

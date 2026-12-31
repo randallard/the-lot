@@ -16,7 +16,10 @@ export interface Mine extends Readonly<Record<Role, Built>> { readonly changes: 
 export const NONE_YET: Mine = { boy: {}, girl: {}, changes: 0 };
 
 export const isBuilt = (m: Mine, role: Role, id: SquareCallId): boolean => m[role][id] !== undefined;
-export const withMove = (m: Mine, role: Role, id: SquareCallId, pieces: readonly Piece[]): Mine => ({ ...m, [role]: { ...m[role], [id]: pieces }, changes: m.changes + 1 });
+/** Whether they've chosen for every piece of it, from where it's danced: a U Turn Back goes the other way for a couple who've traded places. */
+export const hasAll = (m: Mine, role: Role, id: SquareCallId, steps: readonly Asked[]): boolean => steps.every(({ want }) => want.act === "wait" || (m[role][id]?.some((p) => p.block === blockOf(want)) ?? false));
+/** What they chose for a kind of piece that isn't in it this time is kept. */
+export const withMove = (m: Mine, role: Role, id: SquareCallId, pieces: readonly Piece[]): Mine => ({ ...m, [role]: { ...m[role], [id]: [...pieces, ...(m[role][id] ?? []).filter((was) => !pieces.some((p) => p.block === was.block))] }, changes: m.changes + 1 });
 export const howManyBuilt = ({ boy, girl }: Mine): number => new Set([...Object.keys(boy), ...Object.keys(girl)]).size;
 /** Their own way of doing each piece. The same call from somewhere else can have other pieces, and those are done as he suggests. */
 export function asMine<T extends Asked>(steps: readonly T[], pieces: readonly Piece[] | undefined): readonly T[] {
@@ -24,7 +27,7 @@ export function asMine<T extends Asked>(steps: readonly T[], pieces: readonly Pi
   return steps.map((s, k) => {
     const block = blockOf(s.want);
     const here = pieces[k];
-    const pick = here?.block === block ? here.pick : pieces.find((p) => p.block === block && p.pick?.kind !== "path")?.pick ?? null;
+    const pick = here?.block === block ? here.pick : pieces.find((p) => p.block === block && p.pick?.kind !== "path" && p.pick?.kind !== "floor")?.pick ?? null;
     return pick === null ? s : { ...s, drawn: pick };
   });
 }

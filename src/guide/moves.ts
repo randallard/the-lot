@@ -5,6 +5,7 @@
  */
 import type { Danced, SquareCall } from "square-one";
 import { MAINSTREAM } from "./moves-mainstream";
+import { OLDER } from "./moves-older";
 import { PLUS } from "./moves-plus";
 import { BY, c, FOUR, PASS, SLIDE, STAR, TWO, type Chapter, type Move, type Way } from "./way";
 
@@ -79,16 +80,24 @@ const FIRST_NINE: readonly Move[] = [
 ];
 /** The first four are a Chicken Plucker's, and the rest can wait until after some music. */
 export const PLUCKERS = 4;
-/** All of them in the order he goes through them: a Chicken Plucker's, what else works from there, the rest of Mainstream, and Plus. */
-export const CHAPTERS: readonly Chapter[] = [{ name: "The Chicken Plucker’s moves", moves: FIRST_NINE.slice(0, PLUCKERS) }, { name: "Stars, slides and twirls", moves: FIRST_NINE.slice(PLUCKERS) }, ...MAINSTREAM, ...PLUS];
+/** All of them in the order he goes through them: a Chicken Plucker's, what else works from there, the rest of Mainstream, Plus, and the older calls. */
+export const CHAPTERS: readonly Chapter[] = [{ name: "The Chicken Plucker’s moves", moves: FIRST_NINE.slice(0, PLUCKERS) }, { name: "Stars, slides and twirls", moves: FIRST_NINE.slice(PLUCKERS) }, ...MAINSTREAM, ...PLUS, ...OLDER];
 export const MOVES: readonly Move[] = CHAPTERS.flatMap((ch) => ch.moves);
-/** The last one before Plus. */
-export const BASICS = MOVES.length - PLUS.reduce((n, ch) => n + ch.moves.length, 0);
+const countOf = (chapters: readonly Chapter[]): number => chapters.reduce((n, ch) => n + ch.moves.length, 0);
+/** How many there are before Plus, and by the end of it. */
+export const BASICS = MOVES.length - countOf(OLDER) - countOf(PLUS);
+export const THROUGH_PLUS = MOVES.length - countOf(OLDER);
+/** The lesson a call's in, and which of its ways is that call: one of its own, or one it's taught along with. */
+export function lessonWith(id: SquareCall["call"]): { readonly move: number; readonly way: number } | null {
+  const own = MOVES.findIndex((m) => m.id === id);
+  const move = own >= 0 ? own : MOVES.findIndex((m) => m.ways.some((w) => w.call.call === id));
+  return move < 0 ? null : { move, way: own >= 0 ? 0 : MOVES[move]?.ways.findIndex((w) => w.call.call === id) ?? 0 };
+}
 export const chapterOf = (n: number): Chapter | null => { const move = MOVES[n]; return CHAPTERS.find((ch) => move !== undefined && ch.moves.includes(move)) ?? null; };
 /** What he'd call to get them home while a move's being learned: what they know, and a few that bring people back round to face. A finish isn't one: he says that when it's right, and never on the way to something else. */
 export const HOMEWARD: readonly string[] = ["bend-the-line", "california-twirl", "dive-thru", "pass-thru", "right-and-left-thru", "slide-thru", "square-thru", "star-thru", "trade-by", "wheel-and-deal"];
 /** And once they're past the first nine, what gets them out of waves, two-faced lines, columns, diamonds and a thar. */
-const FURTHER: readonly string[] = [...HOMEWARD, "all-8-spin-the-top", "circulate", "double-pass-thru", "extend", "ferris-wheel", "flip-the-diamond", "ladies-chain", "lead-right", "recycle", "run", "slip-the-clutch", "swing-thru", "u-turn-back"].sort();
+const FURTHER: readonly string[] = [...HOMEWARD, "all-8-spin-the-top", "circulate", "double-pass-thru", "extend", "ferris-wheel", "flip-the-diamond", "ladies-chain", "lead-right", "recycle", "run", "shoot-the-star", "slip-the-clutch", "swing", "swing-thru", "u-turn-back"].sort();
 export const homewardFor = (n: number): readonly string[] => (n < FIRST_NINE.length ? HOMEWARD : FURTHER);
 
 export interface Learning { readonly move: number; /** Which way they're on; past the last, they're by themselves. */ readonly way: number; /** The ways they've got home with it by themselves. */ readonly homes: readonly string[]; /** They went the same way again. */ readonly again: boolean }
@@ -126,8 +135,9 @@ export function asHeSaid(way: Way, since: readonly SquareCall[]): SquareCall | n
 /** What he says is next, after they've got home with this one. */
 export function whatsNext(n: number): string {
   const [next, chapter] = [MOVES[n + 1], chapterOf(n + 1)];
-  if (next === undefined || chapter === null) return "That’s every move through Plus. You can call a whole dance now!";
+  if (next === undefined || chapter === null) return "That’s every move there is. You can call a whole dance now!";
   if (n + 1 === PLUCKERS) return "That’s every move in a Chicken Plucker. There’s the rest of Mainstream and Plus to come, or we can put some music on.";
   if (n + 1 === BASICS) return "And that’s Mainstream, all of it. Plus starts with waves.";
+  if (n + 1 === THROUGH_PLUS) return "That’s every move through Plus. You can call a whole dance now! There are some older calls too, if your dancers know them.";
   return chapter === chapterOf(n) ? `Ready for ${next.name}?` : `Next up: ${chapter.name.charAt(0).toLowerCase()}${chapter.name.slice(1)}.`;
 }

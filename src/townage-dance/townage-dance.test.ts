@@ -61,7 +61,7 @@ describe("the dance card", () => {
     const c = { ...picked(FRESH, "zoom", true), known: { boy: { zoom: 3 }, girl: {} }, stars: 5 };
     saveCard(c);
     expect(loadCard()).toEqual(c);
-    expect(readCard({ wants: ["zoom", "macarena", 4], known: { boy: { macarena: 2, zoom: "x" } }, stars: -3 })).toEqual({ wants: ["zoom"], known: { boy: {}, girl: {} }, stars: 0 });
+    expect(readCard({ wants: ["zoom", "macarena", 4], known: { boy: { macarena: 2, zoom: "x" } }, stars: -3 })).toEqual({ wants: ["zoom"], known: { boy: {}, girl: {} }, stars: 0, covered: { boy: {}, girl: {} }, called: {} });
     expect(readCard("x")).toEqual(FRESH);
   });
 });

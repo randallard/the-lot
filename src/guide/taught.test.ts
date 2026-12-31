@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { saying } from "../dance/called";
 import { offersFrom } from "../dance/offers";
 import { work } from "../dance/ways";
+import { CLASS_LIST } from "../learn/class-list";
 import { levelOf } from "../levels/levels";
 import { VOICE_CALLS } from "../voice/call-vocabulary";
-import { asHeSaid, BASICS, chapterOf, CHAPTERS, FIRST, homewardFor, homeWith, inMove, isLike, MOVES, PLUCKERS, whatsNext, type Move, type Way } from "./moves";
+import { asHeSaid, BASICS, chapterOf, CHAPTERS, FIRST, homewardFor, homeWith, inMove, isLike, lessonWith, MOVES, PLUCKERS, THROUGH_PLUS, whatsNext, type Move, type Way } from "./moves";
 import { gotHome, keepReached, reached } from "./plucker";
 
 const known = new WeakMap<SquareSet, readonly Danced[]>();
@@ -136,6 +137,12 @@ describe("all the way through Plus", () => {
     const taught = new Set<string>(MOVES.flatMap((m) => m.ways.map((w) => w.call.call)));
     expect(VOICE_CALLS.map(({ id }) => id).filter((id) => levelOf(id) !== "older" && !taught.has(id))).toEqual([]);
   });
+  it("has a lesson for every move that's danced, at a way of calling that move", () => {
+    for (const { id } of CLASS_LIST) {
+      const at = lessonWith(id);
+      expect(at === null ? "none" : MOVES[at.move]?.ways[at.way]?.call.call, id).toBe(id);
+    }
+  });
   it("keeps Plus until after Mainstream, and has each move once", () => {
     MOVES.forEach((m, n) => { if (n < BASICS) for (const w of m.ways) expect(levelOf(w.call.call), m.name).not.toBe("plus"); });
     expect(new Set(MOVES.map((m) => m.id)).size).toBe(MOVES.length);
@@ -160,6 +167,7 @@ describe("all the way through Plus", () => {
   it("says what's next at the end of each part", () => {
     expect(whatsNext(PLUCKERS - 1)).toMatch(/Chicken Plucker/);
     expect(whatsNext(BASICS - 1)).toMatch(/Mainstream, all of it/);
-    expect(whatsNext(MOVES.length - 1)).toMatch(/every move through Plus/);
+    expect(whatsNext(THROUGH_PLUS - 1)).toMatch(/every move through Plus/);
+    expect(whatsNext(MOVES.length - 1)).toMatch(/every move there is/);
   });
 });

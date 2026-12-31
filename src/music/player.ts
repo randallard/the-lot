@@ -2,7 +2,7 @@
  * 🧪 **The band** (2026-12-29, exploratory): plays `tune.ts` with Web Audio, by `beat-clock.ts`. Every sound is made here, so there's
  * nothing to download, and another tempo doesn't change the pitch. Notes are sent off a little ahead, so a slow frame isn't heard.
  */
-import { atTempo, beatAt, startAt, timeOf, type BeatClock } from "./beat-clock";
+import { atTempo, beatAt, behind, heardAgain, LOST, startAt, timeOf, type BeatClock, type Heard } from "./beat-clock";
 import { notesBetween, type Note } from "./tune";
 
 /** How far ahead notes are sent (s), and how often there's a look (ms). */
@@ -12,6 +12,8 @@ const EVERY = 50;
 export interface Band {
   /** The beat being heard now. */
   readonly beat: () => number;
+  /** Whether there's a beat to go by. A phone can stop the sound for a moment, for its own voice, and the beat goes on through that. */
+  readonly going: () => boolean;
   readonly tempo: (bpm: number) => void;
   /** The drum and bass, and the melody, from 0 to 1. */
   readonly volume: (rhythm: number, melody: number) => void;
@@ -72,9 +74,12 @@ export function strikeUp(ctx: AudioContext, bpm: number, notes: (from: number, t
   melody.connect(master);
   const noise = brushNoise(ctx);
   let clock: BeatClock = startAt(ctx.currentTime + 0.1, bpm);
+  const at = (): Heard => ({ wall: performance.now() / 1000, audio: ctx.currentTime });
+  let heard = at();
   /** Everything before this beat has been sent. */
   let sent = 0;
   const look = () => {
+    ({ clock, heard } = heardAgain(clock, heard, at()));
     const to = beatAt(clock, ctx.currentTime + AHEAD);
     if (to <= sent) return;
     for (const n of notes(sent, to)) {
@@ -88,7 +93,8 @@ export function strikeUp(ctx: AudioContext, bpm: number, notes: (from: number, t
   look();
   return {
     // What's coming out of the speaker now was sent a moment ago.
-    beat: () => Math.max(0, beatAt(clock, ctx.currentTime - (ctx.outputLatency || 0))),
+    beat: () => Math.max(0, beatAt(clock, ctx.currentTime + behind(heard, at()) - (ctx.outputLatency || 0))),
+    going: () => ctx.state === "running" || (ctx.state !== "closed" && behind(heard, at()) < LOST),
     tempo: (next) => { clock = atTempo(clock, Math.max(ctx.currentTime, timeOf(clock, sent)), next); },
     volume: (r, m) => { rhythm.gain.setTargetAtTime(r, ctx.currentTime, 0.05); melody.gain.setTargetAtTime(m, ctx.currentTime, 0.05); },
     stop: () => { window.clearInterval(timer); master.disconnect(); },

@@ -12,3 +12,12 @@
   .r2p.squares button:active:not(:disabled) { filter: brightness(1.2); }
   .r2p.squares button[aria-pressed="true"] { color: #161b21; }
 }
+
+/* The floor's over the calls, or beside them with the phone held sideways: there isn't the height for both. */
+.squares-page { flex-direction: column; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .squares-page { flex-direction: row; }
+  .squares-page > :first-child { min-width: 0; }
+  .r2p.squares.squares-side { width: 54%; height: 100dvh; max-height: none; overflow-y: auto; padding-right: max(12px, env(safe-area-inset-right)); }
+  .squares-side .guide-calls, .squares-side .guide-calls[data-picture="true"], .squares-side .guide-calls.is-looking { flex: 1 1 0; height: auto; min-height: 120px; margin-top: 0; }
+}

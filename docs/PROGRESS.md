@@ -13,9 +13,12 @@ _Last updated: 2026-12-31_
 > **On townage.app:** `main` at #86, on square-one `v0.26.0`: every Mainstream and Plus call on the squares, lessons through Plus, timing, and making dancers.
 > **Going out with (138):** dancing it yourself, in `#learn` and by way of NPC Ryan in town (journals [128](journal/2026-12-31-128-dancing-in-townage.md) to [137](journal/2026-12-31-137-build-it-first.md)), and Coordinate's dancers facing the right way.
 >
+> **Going out with (148):** Go through a move, in Tools on `#squares`, in either part or as the caller, with Skip in the calling lessons ([140](journal/2026-12-31-140-go-through-a-move.md), [143](journal/2026-12-31-143-the-callers-side.md), [145](journal/2026-12-31-145-a-tick-for-each-part.md), [147](journal/2026-12-31-147-skip-to-the-end.md)); and in `#learn`, drawing on the floor, a U-Turn Back both ways, and a dancer who only does what the player does ([141](journal/2026-12-31-141-draw-it-on-the-floor.md), [142](journal/2026-12-31-142-a-small-turn-beside-them.md), [146](journal/2026-12-31-146-only-what-the-player-does.md)). **NPC Ryan's voice is held aside,** on the branch `npc-voice` ([148](journal/2026-12-31-148-out-without-the-voice.md)).
+>
 > ⏳ **Next:**
 >
-> 1. **Ryan tries building a move in `#learn`** ([137](journal/2026-12-31-137-build-it-first.md)): dragging, turning, choosing their thumbs, and hearing NPC Ryan. For Ryan to say: whether it's the right order, and what comes after Pass Thru and U-Turn Back.
+> 0. **Star Thru, California Twirl and Wheel Around in `#learn`,** on Ryan's word.
+> 1. **Ryan tries building a move in `#learn`** ([137](journal/2026-12-31-137-build-it-first.md)): dragging, turning, and choosing their thumbs. For Ryan to say: whether it's the right order.
 > 2. **The NPC chat, the debug console and the headers are fixed and live** (#86, [136](journal/2026-12-31-136-closing-the-gaps.md)). **The NPCs answer only with emoji until the Redis database on Vercel can be reached:** the settings are there, and the function says it can't count. The [review's](compliance/2026-12-31.md) other gaps wait for Ryan's yes.
 > 3. **After the release,** what Ryan finds on a phone: the voice, dragging and tracing, and saving and loading a backup.
 > 4. **Ask Ryan is live and switched off:** it needs its key, a $5 limit on that workspace, and a Redis database that can be reached, all of them Ryan's to set up.

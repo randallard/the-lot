@@ -4,11 +4,11 @@
  * there, and any call can follow any other (`called.ts`). A Star Thru's arms are worked out ahead, and it waits for them if it
  * has to; nothing else needs that. Who's there, and what a new number of squares does to them, is `party.ts`.
  */
-import { createRef, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createRef, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
-import { dance, fasr, isAllemande, isGrand, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareSet as Placements, type Gone } from "square-one";
+import { dance, fasr, isAllemande, isGrand, isHome, SQUARED_SET, type Danced, type SquareCall, type SquareCallId, type SquareSet as Placements, type Gone } from "square-one";
 import { Object3D } from "three";
 import { eveningAt } from "./arrival";
 import { FOV, look, LOOK_AT, stageView } from "./floor-camera";
@@ -54,7 +54,7 @@ import { ENOUGH_CALLS, forTheirs, LOOKS, lookOver, marked, verdict } from "../gu
 import { AskRyan } from "../guide/AskRyan";
 import { LookBack } from "../guide/LookBack";
 import { MISSES, missedSince } from "../guide/misses";
-import { asHeSaid, CHAPTERS, FIRST, HOMES, homewardFor, inMove, isLike, MOVES, PLUCKERS, whatsNext } from "../guide/moves";
+import { asHeSaid, CHAPTERS, FIRST, HOMES, homewardFor, inMove, isLike, lessonWith, MOVES, PLUCKERS, whatsNext } from "../guide/moves";
 import { answered, nextLook, reads, roundOf, SPOTTED, SPOTTING, WORDS_FOR } from "../guide/picture";
 import { gotHome, HELLO, inPlucker, isNew, keepReached, knowsHim, metHim, nudge, onlyStep, PLUCKER, reached, startLearning, whyWrong, type Lesson, type Part } from "../guide/plucker";
 import { SetWords } from "../guide/SetWords";
@@ -82,11 +82,15 @@ import { between, fallsBack, neededFor, waitedOn } from "./fall-back";
 import { rollingInto, rollsOn } from "./rolling";
 import { drawnFrom, drawnNow, goesOn, lengthsIn, OUT, sayingAfter } from "./get-in";
 import { CallButtons } from "./CallButtons";
-import { allowed, inClass, knows, loadLessons, saveLessons, type Lessons, type Taught } from "../lessons/classes";
+import { allowed, dayOf, inClass, knows, loadLessons, moveName, saveLessons, type Lessons, type Taught } from "../lessons/classes";
 import { LessonsSheet } from "../lessons/LessonsSheet";
 import { hasAny, knownTo, levelOf, whyNot } from "../levels/levels";
 import { isPart, offersFrom, remember, turnOf } from "./offers";
 import { useBand } from "./use-band";
+import { CLASS_LIST } from "../learn/class-list";
+import { MovesSheet } from "../learn/MovesSheet";
+import { LearnScene } from "../learn/when-asked";
+import { cover, howManyCovered, loadCard, nextToCover, saveCard, type Side } from "../townage-dance/card";
 import { KeyFinder } from "../key/KeyFinder";
 import "./review2-phone.css";
 import "./squares.css";
@@ -118,11 +122,13 @@ function floorNow({ rest, stand, call, beat, line, bpm, in: now = null, apart = 
 const AGREED = 1.25;
 /** How long everyone takes to stand still for a call (s). */
 const CALM = 0.3;
+/** Skipping to the end: how long a step is (s), and the most of them in a frame. */
+const [SKIP_STEP, SKIPS] = [0.1, 400];
 /** The watchers' colours, none of them a dancer's. */
 const WATCHERS_WEAR = ["#d4a5c9", "#e6c84f", "#7fc4d9", "#9ccb6b", "#e08fa0", "#b79ae0", "#f0a868", "#6fb7a4"] as const;
 
 /** The clock, and the calls still to come. */
-interface Night extends Clock { line: readonly Danced[]; /** The call before, once it's been danced. */ last: Danced | null; /** How fast they dance (beats a minute), and the band's beat a frame ago, if it's playing. */ bpm: number; heard: number | null; /** The calls danced since everyone was last home, and which of them were given right on the beat. */ chain: readonly SquareCall[]; onBeat: readonly number[]; /** Every call that was. */ starred: ReadonlySet<Danced>; /** When each call in the line was given, with what was said in the band's beats, and the same for the chain, with it in beats before they stepped off. */ given: ReadonlyMap<Danced, CallTime>; timing: readonly (CallTime | null)[]; /** Beats since anybody danced. */ rest: number; /** How many quarters a thar's star has gone round since, not counting whole turns. */ on: number }
+interface Night extends Clock { line: readonly Danced[]; /** Straight to the end of everything that's been called. */ skip?: boolean; /** The call before, once it's been danced. */ last: Danced | null; /** How fast they dance (beats a minute), and the band's beat a frame ago, if it's playing. */ bpm: number; heard: number | null; /** The calls danced since everyone was last home, and which of them were given right on the beat. */ chain: readonly SquareCall[]; onBeat: readonly number[]; /** Every call that was. */ starred: ReadonlySet<Danced>; /** When each call in the line was given, with what was said in the band's beats, and the same for the chain, with it in beats before they stepped off. */ given: ReadonlyMap<Danced, CallTime>; timing: readonly (CallTime | null)[]; /** Beats since anybody danced. */ rest: number; /** How many quarters a thar's star has gone round since, not counting whole turns. */ on: number }
 /** How long heads or sides who could be home wait in the middle for another call, before they back out (beats). */
 const PATIENCE = 4;
 type NightRef = { readonly current: Night };
@@ -381,11 +387,11 @@ const waiting = (key: string) => { const a = theQuickFloor.answer(key); return a
  * and everybody else is home.
  */
 function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, onChain }: { nightRef: { current: Night }; party: Party; /** The band's beat, or null if there's none playing. */ music: () => number | null; onHere: () => void; onDancing: () => void; onJoined: () => void; onLine: () => void; /** Everybody's home again, by these calls. */ onChain: (chain: readonly SquareCall[], onBeat: readonly number[], timing: readonly (CallTime | null)[]) => void }) {
-  useFrame((_, frame) => {
+  /** Whether there's any more of what's been called to dance, up to backing out of the middle when that's home. */
+  const more = ({ call, line, out, in: inside, stand }: Night): boolean => call !== null || line.length > 0 || out === true || ((inside === "heads" || inside === "sides") && isHome(stand));
+  function step(delta: number, heard: number | null, skipping: boolean): void {
     const night = nightRef.current;
-    const delta = Math.min(frame, 0.1);
-    const heard = music();
-    const { by, past } = stepOn(heard, night.heard, delta, night.bpm);
+    const { by, past } = stepOn(heard, skipping ? null : night.heard, delta, night.bpm);
     night.heard = heard;
     if (night.arriving !== null) {
       const { long, lapse } = party.change?.moves ?? { long: 0, lapse: 0 };
@@ -395,7 +401,8 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
       if (night.arriving >= lapse) { night.arriving = null; onHere(); }
       return;
     }
-    night.clock += delta;
+    // Nobody else in the hall is in a hurry.
+    if (!skipping) night.clock += delta;
     if (night.since === null || party.up === undefined) return;
     night.since += delta;
     const { squares, settled, cut } = party.up;
@@ -496,6 +503,16 @@ function Caller({ nightRef, party, music, onHere, onDancing, onJoined, onLine, o
         onJoined();
       }
     }
+  }
+  useFrame((_, frame) => {
+    const night = nightRef.current;
+    if (night.skip === true) {
+      // All of it, a step at a time, in this one frame. If a Star Thru's still being worked out, it goes on from there in the next.
+      for (let n = 0; n < SKIPS && more(night); n++) step(SKIP_STEP, null, true);
+      if (!more(night)) night.skip = false;
+      return;
+    }
+    step(Math.min(frame, 0.1), music(), false);
   });
   return null;
 }
@@ -609,15 +626,15 @@ export function SquaresScene() {
   /** Where they'll be has to be the same when the way's been found, or it's the way from somewhere else. */
   const [noWay, setNoWay] = useState<{ readonly from: Placements; readonly taught: Taught } | null>(null);
   const stuck = noWay !== null && (noWay.from === then || isSameStar(noWay.from, then)) && noWay.taught === taught;
-  const homeFrom = (at: Placements): void => { void findHome(at, taught).then((calls) => {
+  const homeFrom = (at: Placements, taught: Taught): void => { void findHome(at, taught).then((calls) => {
     const { stand, call, line } = nightRef.current;
     const now = after(stand, call === null ? line : [call, ...line]);
     // A thar's star has gone on round while it was being worked out, so it's from there.
-    if (now !== at && isSameStar(at, now)) { homeFrom(now); return; }
+    if (now !== at && isSameStar(at, now)) { homeFrom(now, taught); return; }
     if (calls.length === 0) { setNoWay({ from: at, taught }); return; }
     if (now === at) add(calls);
   }); };
-  const takeHome = () => { homeFrom(then); };
+  const takeHome = () => { homeFrom(then, taught); };
   /** Calling by voice, in place of the buttons. It hears the calls as said, and adds them to the same line. */
   const [voices, setVoices] = useState(loadVoices);
   const mine = inUse(voices);
@@ -721,6 +738,12 @@ export function SquaresScene() {
   /** Choosing a move from his menu: which group of them, or one of those once they have. */
   const [picking, setPicking] = useState<"chapters" | number | null>(null);
   const [tools, setTools] = useState(false);
+  /** The list of moves, and the lesson on one of them, which the floor waits for. `last` is the one they've come back from. */
+  const [moves, setMoves] = useState<{ readonly last: SquareCallId | null } | null>(null);
+  /** Which part they're going through the moves in, or whether they're calling them, and the one they picked from the list to be taught to call. */
+  const [side, setSide] = useState<Side>("boy");
+  const [listed, setListed] = useState<SquareCallId | null>(null);
+  const [lessonOn, setLessonOn] = useState<{ readonly id: SquareCallId; readonly music: boolean } | null>(null);
   /** Practicing when to start a call, over the floor, which waits: the dance that's there first, and whether to go on with the music after. */
   const [practicing, setPracticing] = useState<{ readonly dance?: string; readonly music: boolean } | null>(null);
   const practice = (dance?: string) => { voice.stop(); setSettings(false); setPracticing({ music: band.playing, ...(dance === undefined ? {} : { dance }) }); band.stop(); };
@@ -732,7 +755,9 @@ export function SquaresScene() {
   const knowIt = () => { setTracing(null); metHim(); setGuide(null); };
   const tour = (next: Partial<Lesson>) => { setGuide((g) => (g === null ? null : { ...g, ...next })); };
   const at = part === "picture" ? "picture" : part === "tell" ? learn.move : part === "tune" ? "music" : part === "mic" ? "voice" : part === "back" ? "review" : null;
-  useEffect(() => { if (at !== null) keepReached(at); }, [at]);
+  // One from the list isn't where they've got to in his lessons.
+  const keeps = listed === null;
+  useEffect(() => { if (at !== null && keeps) keepReached(at); }, [at, keeps]);
   const peeking = part === "peek";
   useEffect(() => {
     if (!peeking) return;
@@ -817,9 +842,33 @@ export function SquaresScene() {
   const look = () => { setTracing(null); tour({ part: "spot", spot: { ...spotting, called: true, said: null } }); add(nextLook(then, spotting.asked, offers)); };
   const answer = (yes: boolean) => { tour({ spot: answered(spotting, then, yes) }); if (isAllemande(then)) callOut([{ call: "allemande-left", who: "all" }, { call: "right-and-left-grand", who: "all" }]); };
   const teach = (n: number) => { if (!isHome(then)) takeHome(); tour({ part: "tell", learn: { ...FIRST, move: n }, hint: false, helped: false }); };
+  /** From the list of moves: the lesson it's in, at the way that calls it, wherever the evening's got to. He teaches with every call there is, whatever a class knows. */
+  const callMove = (id: SquareCallId) => {
+    const lesson = lessonWith(id);
+    if (lesson === null) return;
+    voice.stop();
+    setSettings(false);
+    setHinting(false);
+    setTeaching(false);
+    setTracing(null);
+    setMoves(null);
+    setListed(id);
+    if (!calling) { nightRef.current.arriving = null; squareUp(); } else if (!isHome(then)) homeFrom(then, null);
+    setGuide({ part: "tell", homes: 0, learn: { ...FIRST, ...lesson } });
+  };
+  const toList = () => { setTracing(null); setGuide(null); setMoves({ last: listed }); setListed(null); };
+  /** They've called what he asked for and everybody's home, so it's one they've covered. */
+  const tickCalled = (calls: readonly SquareCall[]) => {
+    if (guide === null || (part !== "way" && part !== "own")) return;
+    const now = move?.ways[learn.way];
+    if (now !== undefined && calls.some((k) => isLike(k, now.call))) saveCard(cover(loadCard(), now.call.call, dayOf(new Date()), "called"));
+  };
   const callWay = () => { turnTo("way"); if (way !== undefined) callOut(way.setup); };
   const from = reached();
-  const onward = learn.move + 1 < MOVES.length ? [{ name: `On to ${MOVES[learn.move + 1]?.name ?? "the next"}`, go: () => { teach(learn.move + 1); } }] : [];
+  /** The way they came in at, if it isn't the lesson's first: what he says there would be about the ones before it. */
+  const joinedAt = listed === null || listed === move?.id ? null : lessonWith(listed)?.way ?? null;
+  const nextListed = listed === null ? null : nextToCover(loadCard(), listed, "called");
+  const onward = listed !== null ? [...(nextListed === null ? [] : [{ name: `On to ${moveName(nextListed)}`, go: () => { callMove(nextListed); } }]), { name: "Back to the moves", go: toList }] : learn.move + 1 < MOVES.length ? [{ name: `On to ${MOVES[learn.move + 1]?.name ?? "the next"}`, go: () => { teach(learn.move + 1); } }] : [];
   /** Where a way that went all the way home left them, which he couldn't say before they were there. */
   const endedAt = guide?.ended === true ? move?.ways[learn.way - 1]?.after ?? null : null;
   const picked = typeof picking === "number" ? CHAPTERS[picking] : undefined;
@@ -846,11 +895,11 @@ export function SquaresScene() {
     : part === "spot" && spotting.said !== null ? { text: spotting.said.text + (spotting.right === WORDS_FOR && spotting.said.right ? " From here, no words. Just the picture." : ""), picks: !still ? [] : spotting.right >= SPOTTED ? [{ name: "What’s next?", go: () => { turnTo("seen"); } }] : [{ name: "Another", go: look }, ...(isHome(then) ? [] : [{ name: "Show me why", go: () => { setTracing("boys"); } }])] }
     : part === "spot" && still && spotting.called ? { text: "Is it time for an Allemande Left?", picks: [{ name: "Yes, call it", go: () => { answer(true); } }, { name: "Not yet", go: () => { answer(false); } }] }
     : part === "seen" ? { text: "You can read a set! Now let’s take the moves one at a time: what each one does, and how to get home with it.", picks: [{ name: "Let’s go", go: () => { teach(0); } }, bye] }
-    : part === "tell" && still && move !== null ? { text: move.tell, picks: [{ name: "Let’s call it", go: callWay }] }
+    : part === "tell" && still && move !== null ? { text: listed === null || listed === move.id || way?.call.call !== listed ? move.tell : `${moveName(listed)} goes along with ${move.name}, so that’s the lesson it’s in. We’ll start with yours.`, picks: [{ name: "Let’s call it", go: callWay }] }
     : landed ? { text: way.after, picks: [{ name: "I’ll take them home", go: () => { turnTo("own"); } }] }
-    : setUp ? { text: way.before, picks: [] }
+    : setUp ? { text: joinedAt === learn.way ? "This is a good place for it. Go ahead and call it." : way.before, picks: [] }
     : part === "next" && move !== null ? { text: `${endedAt ?? "Home!"} That’s ${String(learn.way)} of ${String(move.ways.length)} ways to use it.`, picks: [{ name: "Next one", go: callWay }] }
-    : part === "mine" && move !== null ? { text: endedAt === null ? `Now you choose. Get them home with ${move.name} in it, two different ways.` : `${endedAt} Now you choose: home with ${move.name}, two different ways.`, picks: [{ name: "My turn", go: () => { turnTo("free"); } }, ...(learn.move < PLUCKERS ? [] : onward)] }
+    : part === "mine" && move !== null ? { text: endedAt === null ? `Now you choose. Get them home with ${move.name} in it, two different ways.` : `${endedAt} Now you choose: home with ${move.name}, two different ways.`, picks: [{ name: "My turn", go: () => { turnTo("free"); } }, ...(listed === null && learn.move < PLUCKERS ? [] : onward)] }
     : theirs && guide?.hint === true && still ? (isHome(then) ? { text: "Start with any of these. Only the heads for now, to keep it simple.", picks: [{ name: "Got it", go: () => { tour({ hint: false }); } }] }
       : ready ? { text: "Look at the picture: in sequence, with their corners. Allemande Left!", picks: [{ name: "Got it", go: () => { tour({ hint: false }); } }] }
       : grand ? { text: "There’s everybody’s partner. Right and Left Grand!", picks: [{ name: "Got it", go: () => { tour({ hint: false }); } }] }
@@ -858,7 +907,7 @@ export function SquaresScene() {
       : homeward === null ? { text: "I can’t see a short way from here.", picks: [{ name: "Get them home", go: bringHome }] }
       : { text: `From here I’d call ${saying(homeward.call)}.`, picks: [{ name: "Got it", go: () => { tour({ hint: false }); } }] })
     : part === "free" && learn.again && still && isHome(then) ? { text: "That’s the way you went before. Try a different one.", picks: [{ name: "OK", go: () => { tour({ learn: { ...learn, again: false } }); } }] }
-    : part === "moved" && move !== null ? { text: `Home two different ways with ${move.name}! ${whatsNext(learn.move)}`, picks: [...onward, ...(learn.move + 1 >= PLUCKERS ? [{ name: "Music", go: () => { tour({ part: "tune", beat: BEATING }); } }] : []), bye] }
+    : part === "moved" && move !== null ? { text: `Home two different ways with ${move.name}!${listed === null ? ` ${whatsNext(learn.move)}` : ""}`, picks: listed !== null ? onward : [...onward, ...(learn.move + 1 >= PLUCKERS ? [{ name: "Music", go: () => { tour({ part: "tune", beat: BEATING }); } }] : []), bye] }
     : part === "tune" ? { text: `Time for some music! Turn your sound on, and I’ll start the ${band.tune.id === "house" ? "house tune" : `tune you picked, ${band.tune.name}`}.`, picks: [{ name: "Play it", go: () => { band.play(band.tune); turnTo("tempo"); } }, bye] }
     : part === "tempo" ? { text: `They take a step on every beat. This is ${String(band.choice.bpm)} beats a minute. How’s that for you?`, picks: [{ name: "Just right", go: () => { turnTo("ahead"); } }, ...(band.choice.bpm > TEMPO.least ? [{ name: "Slower", go: () => { band.set({ bpm: Math.max(TEMPO.least, band.choice.bpm - 4) }); } }] : []), ...(band.choice.bpm < TEMPO.most ? [{ name: "Faster", go: () => { band.set({ bpm: Math.min(TEMPO.most, band.choice.bpm + 4) }); } }] : [])] }
     : part === "ahead" ? { text: "Start the next call just before they finish: a beat for each word. It turns gold when it’s time, and that earns a star.", picks: [{ name: "Let’s dance", go: () => { turnTo("beat"); } }, { name: "Practice the timing", go: () => { practice("plucker"); } }] }
@@ -888,13 +937,14 @@ export function SquaresScene() {
   const speaks = wrong !== null || (theirs && still && (guide?.hint === true || (part === "free" && learn.again && isHome(then))));
   const place: Place = part === "peek" ? "peek" : part === "hello" || part === "npc" || part === "menu" ? "front" : part === null || learning || (aloud && say === null) || ((part === "alone" || part === "beat" || theirs) && !speaks) ? "away" : "beside";
   const pictured = part === "picture" || part === "words" || part === "corners" || part === "spot" || part === "seen" || bettering || move !== null;
+  const covers = tools ? (["boy", "girl", "called"] as const).map((k) => howManyCovered(loadCard(), k)) : [];
   /** With calling to do, how many squares and the rest of the evening go in here too. */
   const more = <button aria-expanded={settings} style={{ flex: "1 0 auto", minHeight: 44, paddingInline: 8 }} onClick={() => { setSettings((on) => !on); }}>Settings</button>;
 
   return (
-    <div style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", flexDirection: "column", fontFamily: "system-ui, sans-serif", background: hall.sky }}>
+    <div className="squares-page" style={{ position: "fixed", inset: 0, height: "100dvh", display: "flex", fontFamily: "system-ui, sans-serif", background: hall.sky }}>
       <div style={{ flex: "1 1 0", minHeight: 0 }}>
-        <Canvas shadows frameloop={practicing === null && !making ? "always" : "never"} camera={{ position: [-7, 20, 30], fov: FOV }}>
+        <Canvas shadows frameloop={practicing === null && !making && lessonOn === null ? "always" : "never"} camera={{ position: [-7, 20, 30], fov: FOV }}>
           <OrbitControls makeDefault enableRotate={false} minDistance={1.5} maxDistance={FLOOR} />
           <ambientLight intensity={0.75} />
           <Sun at={middle} reach={reach} />
@@ -906,7 +956,7 @@ export function SquaresScene() {
           <Walls hall={hall} />
           {party.watchers[0] !== undefined && <Warm shape={party.watchers[0]} at={[-DOOR.along, 0, -1.2]} />}
           <CameraCrew half={half} at={middle} cue={cue} />
-          <Caller nightRef={nightRef} party={party} music={band.beat} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} onChain={(calls, onBeat, timing) => { keepChain(calls, onBeat, timing); setGuide((g) => (g === null ? null : gotHome(g, calls, onBeat.length))); }} />
+          <Caller nightRef={nightRef} party={party} music={band.beat} onHere={() => { setStage("chatting"); }} onDancing={() => { setStage("dancing"); }} onJoined={() => { setDancingLate((n) => n + 1); }} onLine={showLine} onChain={(calls, onBeat, timing) => { keepChain(calls, onBeat, timing); tickCalled(calls); setGuide((g) => (g === null ? null : gotHome(g, calls, onBeat.length))); }} />
           {party.sets.map((set, i) => <Square key={`${String(party.first)}-${String(i)}`} set={set} square={i} party={party} nightRef={nightRef} />)}
           {party.watchers.map((shape, i) => <Person key={`${String(party.first)}-w${String(i)}`} shape={shape} color={WATCHERS_WEAR[i % WATCHERS_WEAR.length]} at={() => bodyAt(party, nightRef.current, { watcher: i })} />)}
           {stage === "arriving" && party.change?.leaving.map(({ shape, who }, k) => {
@@ -920,6 +970,7 @@ export function SquaresScene() {
       {tools && <ToolsSheet onClose={() => { setTools(false); }} tools={[
         { group: "Practice", of: [
           { name: "Timing", what: "When to start each call, by button or by voice", go: () => { practice(); } },
+          { name: "Go through a move", what: covers.every((n) => n === 0) ? "Dance any move or call it, and tick off what you’ve covered" : `Boy’s part ${String(covers[0])}, girl’s part ${String(covers[1])}, calling ${String(covers[2])}, of ${String(CLASS_LIST.length)}`, go: () => { setSettings(false); setMoves({ last: null }); } },
           { name: "Lessons with NPC Ryan", what: "One thing at a time, from the start", go: meetAgain },
           { name: "Ask NPC Ryan", what: "Anything about calling, or about this page", go: () => { voice.stop(); setAsking(true); } },
         ] },
@@ -934,14 +985,17 @@ export function SquaresScene() {
         ] },
         { group: "Your dances", of: [{ name: "Your chains", what: chains.length === 0 ? "None yet. Every dance from home to home is kept" : `${String(chains.length)} kept, to look over or dance again`, go: () => { setLooking("list"); } }] },
       ]} />}
+      {moves !== null && lessonOn === null && <MovesSheet side={side} onSide={setSide} from={moves.last} onOpen={(id) => { if (side === "called") { callMove(id); return; } voice.stop(); setLessonOn({ id, music: band.playing }); band.stop(); }} onClose={() => { setMoves(null); }} />}
+      {lessonOn !== null && <Suspense><LearnScene from={lessonOn.id} {...(side === "called" ? {} : { part: side })} leaveTo="Back to the moves" onLeave={(id, role) => { if (role !== undefined) setSide(role); if (lessonOn.music) band.play(band.tune); setMoves({ last: id }); setLessonOn(null); }} /></Suspense>}
       {making && <DancersPage mine={made} later={calling} onChange={(all) => { setMade(all); keepDancers(all); setRecast(true); }} onClose={() => { setMaking(false); if (recast && !calling) arrive(count, party.first); }} />}
       {asking && <AskRyan here={{ page: "squares", calls: [...chain, ...all.map((d) => d.call)].map(saying), set: calling ? facts : [] }} onClose={() => { setAsking(false); }} />}
-      {guide !== null && !asking && practicing === null && <Guide place={place} say={say} side={lookingAt !== null || (pictured && (speaks || steps.length === 0))} spotRef={spotRef} nextRef={part === "picture" || part === "words" || part === "corners" || tracing !== null ? pictureRef : nextRef} />}
+      {guide !== null && !asking && practicing === null && moves === null && <Guide place={place} say={say} side={lookingAt !== null || (pictured && (speaks || steps.length === 0))} spotRef={spotRef} nextRef={part === "picture" || part === "words" || part === "corners" || tracing !== null ? pictureRef : nextRef} />}
       {guide !== null && calling && (
-        <div className="r2p squares">
+        <div className="r2p squares squares-side">
           <div style={{ display: "flex", gap: 6, height: 44 }}>
             <p role="status" className="strip-said">{doing}{working}.</p>
             <CallStrip session={voice.session} dancing={call} beats={beats} gone={beatNow} line={line} saying={sayingAfter} starred={starred} onBack={takeBack} doing={`${idling}${working}`} />
+            {all.length > 0 && part !== "beat" && <button aria-label="Skip to the end of the dancing" onClick={() => { nightRef.current.skip = true; }}>Skip</button>}
           </div>
           {pictured && <SetWords set={then} colors={worn} round={tracing === null || !still ? [] : roundOf(then, tracing)} pictureRef={pictureRef} words={part === "picture" ? ["Your set, from above"] : part === "spot" && spotting.right >= WORDS_FOR && spotting.said === null ? ["What do you see?"] : facts} />}
           {explaining && <SetExplained set={then} away={away ?? null} onClose={() => { setExplaining(false); }} />}
@@ -961,11 +1015,11 @@ export function SquaresScene() {
             {(part === "beat" || part === "beaten" || part === "ahead" || part === "tempo") && <button aria-pressed={band.playing} style={{ flex: 1, minHeight: 44 }} onClick={() => { if (band.playing) band.stop(); else band.play(band.tune); }}>{band.playing ? "Stop the music" : "Play the music"}</button>}
             {part === "byvoice" && !learning && <button disabled={!still || wrong !== null || saidNext !== null || !voice.session.on} style={{ flex: 1, minHeight: 44 }} onClick={() => { setRemindedAt(called); }}>What’s next?</button>}
             {part === "spot" && <span style={{ flex: 1, alignSelf: "center", textAlign: "center" }}>{spotting.right} of {SPOTTED} right</span>}
-            {part !== "ready" && part !== "finished" && <button style={{ flex: 1, minHeight: 44 }} onClick={knowIt}>Skip the tour</button>}
+            {part !== "ready" && part !== "finished" && <button style={{ flex: 1, minHeight: 44 }} onClick={listed === null ? knowIt : toList}>{listed === null ? "Skip the tour" : "Back to the moves"}</button>}
           </div>
         </div>
       )}
-      {guide === null && <div className="r2p squares">
+      {guide === null && <div className="r2p squares squares-side">
         {choosing && <MusicSheet band={band} onClose={() => { setChoosing(false); }} onFindKey={() => { voice.stop(); band.stop(); setFinding(true); }} />}
         {showCalls && <CallsList said={said} voice={mine} saying={saying} onClear={voice.clearLog} onClose={() => { setShowCalls(false); }} />}
         {looking !== null && <ChainsSheet chains={chains} open={looking === "last" ? chains[0]?.id ?? null : null} kept={kept} taught={taught} untaught={(chain) => chain.calls.some((c) => !knows(taught, c.call))} onChange={changeChains} onClose={() => { setLooking(null); }}

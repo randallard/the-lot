@@ -5,7 +5,7 @@
 export type Side = "left" | "right";
 /** Pixels, with y going down as a page's does, and the band's beat. */
 export interface Point { readonly x: number; readonly y: number; readonly beat: number }
-export interface Stroke { readonly side: Side; readonly points: readonly Point[]; /** The beat it was lifted on. */ readonly up: number | null }
+export interface Stroke { readonly side: Side; readonly points: readonly Point[]; /** Where it's been on the floor, from where the piece starts: hundredths of a metre, to their right and back. */ readonly floor?: readonly Point[]; /** The beat it was lifted on. */ readonly up: number | null }
 
 /** What it's come to so far. */
 export interface Going { readonly way: Side | "ahead" | "back"; /** Half round, or only a quarter. */ readonly half: boolean }
@@ -44,7 +44,7 @@ export function movedOn(points: readonly Point[]): number | null {
   return first === undefined ? null : points.find((p) => Math.hypot(p.x - first.x, p.y - first.y) >= STILL)?.beat ?? null;
 }
 /** The part of a stroke since `beat`: a thumb that was down already starts again from where it was. */
-export function since({ points }: Stroke, beat: number): readonly Point[] {
+export function since({ points }: Pick<Stroke, "points">, beat: number): readonly Point[] {
   const n = points.findIndex((p) => p.beat >= beat);
   return n === -1 ? points.slice(-1) : points.slice(Math.max(0, n - 1));
 }
