@@ -5858,3 +5858,6 @@ and [`reviews/`](reviews/README.md) for stance reviews._
 
 - **2026-12-30 (105):** NPC Ryan looks back at two dances with them, and then wants one with nothing worth changing. On `lessons`, not released. **Next:** more moves, then questions. See
   [the journal](journal/2026-12-30-105-looking-back-at-a-dance.md).
+
+- **2026-12-30 (106):** NPC Ryan teaches the Chicken Plucker Ryan learned, with a Trade By, and five more moves. On `lessons`, not released. **Next:** questions, then the music page. See
+  [the journal](journal/2026-12-30-106-ryans-chicken-plucker.md).

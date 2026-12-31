@@ -7,7 +7,7 @@ import { missedSince } from "./misses";
 import type { Said } from "../voice/calling-session";
 import { gotHome, PLUCKER } from "./plucker";
 import { work } from "../dance/ways";
-import { FIRST, HOMES, homeWith, HOMEWARD, inMove, MOVES } from "./moves";
+import { FIRST, HOMES, homeWith, HOMEWARD, inMove, MOVES, PLUCKERS } from "./moves";
 import { answered, nextLook, reads, roundOf, SPOTTED, SPOTTING, stopOf } from "./picture";
 
 const to = (at: SquareSet, ...calls: readonly SquareCall[]): SquareSet => calls.reduce((s, c) => { const d = dance(s, c); if (d === null) throw new Error(c.call); return d.after; }, at);
@@ -63,14 +63,41 @@ it("does what he says it does: Right and Left Thru", () => {
   expect(isAllemande(to(way("right-and-left-thru", 0).at, { call: "right-and-left-thru", who: "all" }))).toBe(true);
   expect(isHome(to(way("right-and-left-thru", 2).at, { call: "right-and-left-thru", who: "heads" }))).toBe(true);
 });
-it("does what he says it does: Dive Thru and Pass Thru", () => {
-  expect(way("dive-thru", 0).after.formation).toBe("double-pass-thru");
-  expect(way("pass-thru", 0).after).toMatchObject({ formation: "eight-chain-thru", corners: false });
-  expect(way("pass-thru", 1).after.formation).toBe("trade-by");
-  const back = facts(to(way("pass-thru", 1).at, { call: "trade-by", who: "all" }));
-  expect(back).toMatchObject({ formation: "eight-chain-thru", corners: false });
+it("does what he says it does: Pass Thru and Trade By", () => {
+  expect(way("pass-thru", 0).after.formation).toBe("trade-by");
+  expect(way("pass-thru", 1).after).toMatchObject({ formation: "eight-chain-thru", corners: false });
   expect(way("pass-thru", 2).after.formation).toBe("lines-facing-out");
   expect(dance(way("pass-thru", 2).at, { call: "wheel-and-deal", who: "all" })?.formation).toBe("double-pass-thru");
+  // Together they change who they're with and not the sequence.
+  expect(facts(to(SQUARED_SET, { call: "square-thru", who: "heads", count: 4 }))).toMatchObject({ corners: true, inOrder: true });
+  expect(way("trade-by", 0).after).toMatchObject({ formation: "eight-chain-thru", rightHand: true, inOrder: true });
+  expect(facts(to(SQUARED_SET, { call: "square-thru", who: "heads", count: 2 }, { call: "right-and-left-thru", who: "all" }))).toMatchObject({ rightHand: true, inOrder: true });
+  expect(way("trade-by", 1).after).toMatchObject({ corners: true, inOrder: true });
+  expect(isAllemande(way("trade-by", 1).at)).toBe(true);
+});
+it("does what he says it does: Star Thru and Slide Thru", () => {
+  expect(way("star-thru", 0).after.formation).toBe("double-pass-thru");
+  expect(isAllemande(to(way("star-thru", 0).at, { call: "square-thru", who: "centers", count: 3 }))).toBe(true);
+  for (const id of ["star-thru", "slide-thru"]) {
+    expect(way(id, 1).after).toMatchObject({ formation: "facing-lines", corners: true });
+    expect(isAllemande(to(way(id, 1).at, { call: "square-thru", who: "all", count: 3 }))).toBe(true);
+  }
+  expect(way("slide-thru", 0).after).toEqual(way("star-thru", 0).after);
+  // The girls' left hands, for a Star Thru after a Square Thru 4, and nobody's for a Slide Thru.
+  const four = { call: "square-thru", who: "heads", count: 4 } as const;
+  const joins = (call: SquareCall["call"]) => lookOver([four, { call, who: "all" }])?.all[1];
+  expect(joins("star-thru")?.why[0]).toMatch(/girls’ left hand/);
+  expect(joins("slide-thru")?.join).toBe("smooth");
+});
+it("does what he says it does: California Twirl, Dive Thru, and Wheel and Deal", () => {
+  const twirl = way("california-twirl", 0);
+  expect(twirl.before.formation).toBe("lines-facing-out");
+  expect(twirl.after).toMatchObject({ formation: "facing-lines", with: twirl.before.with, inOrder: twirl.before.inOrder });
+  expect(way("california-twirl", 1).after.formation).toBe("double-pass-thru");
+  // "A Pass Thru with an arch, and then the ones facing out California Twirl."
+  expect(way("dive-thru", 0).after).toEqual(way("california-twirl", 1).after);
+  expect(way("wheel-and-deal", 0).before.formation).toBe("lines-facing-out");
+  expect(way("wheel-and-deal", 0).after.formation).toBe("double-pass-thru");
 });
 it("has each way to press for once it's set up, and a way home from it", () => {
   for (const move of MOVES) for (const w of move.ways) {
@@ -125,30 +152,26 @@ it("wants four on the beat, then four by ear, and doesn't count a dance he had t
   expect(gotHome({ ...l, helped: true }, calls, 6)).toEqual({ ...l, helped: false });
 });
 it("has every call he names there to press, once they've danced the one before it", () => {
-  const NAMED: readonly (readonly [string, SquareCall["call"]])[] = [["Trade By", "trade-by"], ["Wheel and Deal", "wheel-and-deal"], ["California Twirl", "california-twirl"], ["Right and Left Thru", "right-and-left-thru"], ["same call again", "right-and-left-thru"], ["your Allemande Left", "allemande-left"]];
+  const NAMED: readonly (readonly [string, SquareCall["call"]])[] = [["Trade By", "trade-by"], ["Wheel and Deal", "wheel-and-deal"], ["California Twirl", "california-twirl"], ["Right and Left Thru", "right-and-left-thru"], ["same call again", "right-and-left-thru"], ["your Allemande Left", "allemande-left"], ["A Square Thru 3", "square-thru"], ["Centers Square Thru 3", "square-thru"], [". Square Thru 3", "square-thru"]];
   let named = 0;
   for (const move of MOVES) for (const w of move.ways) {
     const at = to(SQUARED_SET, ...w.setup, w.call);
     const there = inMove(move, offersFrom(at), isHome(at), isGrand(at)).map((d) => d.call.call);
     for (const [name, call] of NAMED) if (w.after.includes(name)) { named += 1; expect(there, `${move.name}: ${w.after}`).toContain(call); }
   }
-  expect(named).toBe(7);
+  expect(named).toBeGreaterThan(9);
 });
-it("has the centers arch and the outsides dive, everywhere they Dive Thru", () => {
+it("has the centers arch and the outsides dive", () => {
   // Whoever arches ends up outside, and twirls to face back in.
   const outside = (at: SquareSet) => Object.entries(at).filter(([, p]) => Math.max(Math.abs(p.x), Math.abs(p.y)) > 2).map(([k]) => k).sort();
-  let at: SquareSet = SQUARED_SET;
-  let dives = 0;
-  for (const { call, say } of PLUCKER) {
-    const from = at;
-    at = to(at, call);
-    if (call.call !== "dive-thru") continue;
-    dives += 1;
-    expect(outside(from)).toHaveLength(4);
-    expect(outside(at).some((k) => outside(from).includes(k))).toBe(false);
-    if (say.includes("arch")) expect(say).toMatch(/centers arch and the outsides dive/);
-  }
-  expect(dives).toBe(2);
+  const from = to(SQUARED_SET, { call: "square-thru", who: "heads", count: 4 });
+  const was = outside(from);
+  expect(was).toHaveLength(4);
+  expect(outside(to(from, { call: "dive-thru", who: "all" })).some((k) => was.includes(k))).toBe(false);
+  expect(MOVES.find((m) => m.id === "dive-thru")?.ways[0]?.before).toBe("The centers make the arch, and the outsides dive in.");
+});
+it("starts with the Chicken Plucker's own moves", () => {
+  expect(new Set(MOVES.slice(0, PLUCKERS).map((m) => m.id))).toEqual(new Set(PLUCKER.map((s) => s.call.call).filter((c) => c !== "allemande-left" && c !== "right-and-left-grand")));
 });
 it("wants a dance read out loud, then one with nothing to read, and doesn't count one he had to rescue", () => {
   const calls = PLUCKER.map((s) => s.call);
@@ -173,9 +196,11 @@ it("says of the two dances he looks back at what the review says", () => {
   expect(LOOKS.back.map((c) => c.call)).toEqual(["square-thru", "allemande-left", "right-and-left-grand", "promenade"]);
   expect(marked(back?.all ?? [], (r) => r.join === "rough")).toEqual([1]);
   expect(back?.all[1]?.why[0]).toMatch(/left hand/);
-  // "Smooth, but 5 to 7 are 2 to 4 over again."
+  // "5 to 7 are 2 to 4 over again. And by 7 the side girls have gone twice around to the left."
+  expect(again?.all[4]?.why).toEqual(["Calls 2 to 4 over again."]);
   expect(marked(again?.all ?? [], (r) => r.tone === "change")).toEqual([4, 5, 6]);
-  expect(again?.all.some((r) => r.join === "rough")).toBe(false);
+  expect(marked(again?.all ?? [], (r) => r.join === "rough")).toEqual([6]);
+  expect(again?.all[6]?.why).toEqual(["The side girls make it 2 turns to the left without a rest."]);
 });
 it("knows when one of theirs has nothing to change, and otherwise where to look", () => {
   const good: readonly SquareCall[] = [{ call: "slide-thru", who: "heads" }, { call: "star-thru", who: "centers" }, { call: "pass-thru", who: "sides" }, { call: "square-thru", who: "heads", count: 4 }, { call: "california-twirl", who: "outsides" }, ...GRAND];

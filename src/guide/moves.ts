@@ -20,6 +20,9 @@ const c = (call: SquareCall["call"], who: SquareCall["who"] = "all", count?: 2 |
 const TWO = c("square-thru", "heads", 2);
 const FOUR = c("square-thru", "heads", 4);
 const STAR = c("star-thru", "heads");
+const PASS = c("pass-thru");
+const BY = c("trade-by");
+const SLIDE = c("slide-thru");
 
 export const MOVES: readonly Move[] = [
   {
@@ -40,20 +43,56 @@ export const MOVES: readonly Move[] = [
     ],
   },
   {
-    id: "dive-thru", name: "Dive Thru", tell: "Dive Thru. It’s how you get two couples facing in the middle, with the other two waiting behind them.",
+    id: "pass-thru", name: "Pass Thru", tell: "Pass Thru. The plainest call there is, and it’s how everybody gets to somebody new.",
+    ways: [
+      { setup: [FOUR], call: PASS, before: "Everybody, from here.", after: "Half of them are facing out. A Trade By brings them back, to somebody new.", next: BY },
+      { setup: [STAR], call: c("pass-thru", "centers"), before: "Two couples in the middle: send the centers across.", after: "They’ve met the couple who were waiting, so everybody’s facing somebody new." },
+      { setup: [TWO, SLIDE], call: PASS, before: "And from lines.", after: "All eight are facing out. Wheel and Deal turns them back in.", next: c("wheel-and-deal") },
+    ],
+  },
+  {
+    id: "trade-by", name: "Trade By", tell: "Trade By. After a Pass Thru, the ones facing out trade, and the ones facing in pass thru.",
+    ways: [
+      { setup: [FOUR, PASS], call: BY, before: "They had their corners before that Pass Thru.", after: "Now it’s their right-hand girl, and the sequence is the same. Right and Left Thru does the opposite: same girl, new sequence." },
+      { setup: [TWO, c("right-and-left-thru"), PASS], call: BY, before: "I started from two hands, and fixed the sequence. Now fix who they’re with.", after: "Their corners, in sequence. That’s your Allemande Left, and you’ve got both tools now." },
+    ],
+  },
+  {
+    id: "star-thru", name: "Star Thru", tell: "Star Thru. It turns everybody a quarter, and puts the girl on the boy’s right. Good for getting in and out of lines.",
+    ways: [
+      { setup: [], call: STAR, before: "Start with the heads.", after: "Two couples in the middle, and two waiting. Centers Square Thru 3 would get you an Allemande Left.", next: c("square-thru", "centers", 3) },
+      { setup: [FOUR], call: c("star-thru"), before: "Now everybody.", after: "Lines, and they’ve still got their corners. A Square Thru 3 gets you to the Allemande.", next: c("square-thru", "all", 3) },
+    ],
+  },
+  {
+    id: "slide-thru", name: "Slide Thru", tell: "Slide Thru. Pass thru, and then the boys turn right and the girls turn left. No hands at all.",
+    ways: [
+      { setup: [], call: c("slide-thru", "heads"), before: "Try it with the heads.", after: "That’s just where a Star Thru would leave them." },
+      { setup: [FOUR], call: SLIDE, before: "The girls just used their left hands, and a Star Thru wants them again. So this flows better.", after: "Lines, with their corners. Square Thru 3, and it’s your Allemande.", next: c("square-thru", "all", 3) },
+    ],
+  },
+  {
+    id: "california-twirl", name: "California Twirl", tell: "California Twirl. It turns a couple around, and they stay together. Handy when somebody’s facing out.",
+    ways: [
+      { setup: [TWO, SLIDE, PASS], call: c("california-twirl"), before: "They’re all facing out.", after: "Facing in again. Nobody changed who they’re with, or the sequence." },
+      { setup: [FOUR, PASS], call: c("california-twirl", "outsides"), before: "Only the outsides are facing out this time.", after: "Two couples in the middle, and two behind them. So it’s Centers for the next one." },
+    ],
+  },
+  {
+    id: "dive-thru", name: "Dive Thru", tell: "Dive Thru. It’s a Pass Thru with an arch, and then the ones facing out California Twirl. All in one call.",
     ways: [
       { setup: [FOUR], call: c("dive-thru"), before: "The centers make the arch, and the outsides dive in.", after: "Now only the centers have somebody to dance with, so it’s Centers for the next one." },
     ],
   },
   {
-    id: "pass-thru", name: "Pass Thru", tell: "Pass Thru. The plainest call there is, and it’s how everybody gets to somebody new.",
+    id: "wheel-and-deal", name: "Wheel and Deal", tell: "Wheel and Deal. When they’re in lines facing out, it brings them back in, one couple behind another.",
     ways: [
-      { setup: [FOUR, c("dive-thru")], call: c("pass-thru", "centers"), before: "Two couples in the middle: send the centers across.", after: "They’ve met the couple who were waiting, so everybody’s facing somebody new." },
-      { setup: [FOUR], call: c("pass-thru"), before: "Now everybody, from here.", after: "Half of them are facing out. A Trade By brings them back, to somebody new.", next: c("trade-by") },
-      { setup: [TWO, c("star-thru")], call: c("pass-thru"), before: "And from lines.", after: "All eight are facing out. Wheel and Deal turns them back in.", next: c("wheel-and-deal") },
+      { setup: [TWO, SLIDE, PASS], call: c("wheel-and-deal"), before: "All eight are facing out.", after: "Two couples facing in the middle, and two behind them. It’s Centers for the next one." },
     ],
   },
 ];
+/** The first four are a Chicken Plucker's, and the rest can wait until after some music. */
+export const PLUCKERS = 4;
 /** What he'd call to get them home while a move's being learned: what they know, and a few that bring people back round to face. A finish isn't one: he says that when it's right, and never on the way to something else. */
 export const HOMEWARD: readonly string[] = ["bend-the-line", "california-twirl", "dive-thru", "pass-thru", "right-and-left-thru", "slide-thru", "square-thru", "star-thru", "trade-by", "wheel-and-deal"];
 
@@ -61,7 +100,7 @@ export interface Learning { readonly move: number; /** Which way they're on; pas
 export const FIRST: Learning = { move: 0, way: 0, homes: [], again: false };
 export const HOMES = 2;
 export const isLike = (a: SquareCall, b: SquareCall): boolean => a.call === b.call && a.who === b.who && a.count === b.count;
-const IN_ALL: readonly SquareCall[] = [FOUR, TWO, c("right-and-left-thru"), c("dive-thru"), c("pass-thru", "centers"), c("allemande-left"), c("right-and-left-grand")];
+const IN_ALL: readonly SquareCall[] = [FOUR, TWO, c("right-and-left-thru"), PASS, BY, c("allemande-left"), c("right-and-left-grand")];
 
 /** Out of what's legal, what they have while it's this move: the Chicken Plucker's calls, and this one's every way with what sets it up and what he says comes next. */
 export function inMove(move: Move, legal: readonly Danced[], home: boolean, grand: boolean): readonly Danced[] {

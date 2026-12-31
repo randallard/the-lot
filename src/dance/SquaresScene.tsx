@@ -46,7 +46,7 @@ import { Aloud } from "../guide/Aloud";
 import { ENOUGH_CALLS, forTheirs, LOOKS, lookOver, marked, verdict } from "../guide/look";
 import { LookBack } from "../guide/LookBack";
 import { MISSES, missedSince } from "../guide/misses";
-import { FIRST, HOMES, HOMEWARD, inMove, isLike, MOVES } from "../guide/moves";
+import { FIRST, HOMES, HOMEWARD, inMove, isLike, MOVES, PLUCKERS } from "../guide/moves";
 import { answered, nextLook, reads, roundOf, SPOTTED, SPOTTING, WORDS_FOR } from "../guide/picture";
 import { gotHome, HELLO, inPlucker, isNew, keepReached, knowsHim, metHim, nudge, onlyStep, PLUCKER, reached, startLearning, whyWrong, type Lesson, type Part } from "../guide/plucker";
 import { SetWords } from "../guide/SetWords";
@@ -848,8 +848,9 @@ export function SquaresScene() {
       : homeward === null ? { text: "I can’t see a short way from here.", picks: [{ name: "Get them home", go: bringHome }] }
       : { text: `From here I’d call ${saying(homeward.call)}.`, picks: [{ name: "Got it", go: () => { tour({ hint: false }); } }] })
     : part === "free" && learn.again && still && isHome(then) ? { text: "That’s the way you went before. Try a different one.", picks: [{ name: "OK", go: () => { tour({ learn: { ...learn, again: false } }); } }] }
-    : part === "moved" && move !== null ? (learn.move + 1 < MOVES.length ? { text: `Home two different ways with a ${move.name}! Ready for ${MOVES[learn.move + 1]?.name ?? "the next"}?`, picks: [{ name: "I’m ready", go: () => { teach(learn.move + 1); } }, bye] }
-      : { text: `Home two different ways with a ${move.name}! Those are all the moves in a Chicken Plucker, and you can call every one.`, picks: [{ name: "What’s next?", go: () => { tour({ part: "tune", beat: BEATING }); } }, bye] })
+    : part === "moved" && move !== null ? { text: `Home two different ways with a ${move.name}! ${learn.move + 1 === PLUCKERS ? `That’s every move in a Chicken Plucker. There are ${String(MOVES.length - PLUCKERS)} more, or we can put some music on.` : learn.move + 1 < MOVES.length ? `Ready for ${MOVES[learn.move + 1]?.name ?? "the next"}?` : `That’s ${String(MOVES.length)} moves you can call.`}`, picks: [
+      ...(learn.move + 1 < MOVES.length ? [{ name: learn.move + 1 === PLUCKERS ? `On to ${MOVES[learn.move + 1]?.name ?? "the next"}` : "I’m ready", go: () => { teach(learn.move + 1); } }] : []),
+      ...(learn.move + 1 >= PLUCKERS ? [{ name: "Music", go: () => { tour({ part: "tune", beat: BEATING }); } }] : []), bye] }
     : part === "tune" ? { text: `Time for some music! Turn your sound on, and I’ll start the ${band.tune.id === "house" ? "house tune" : `tune you picked, ${band.tune.name}`}.`, picks: [{ name: "Play it", go: () => { band.play(band.tune); turnTo("tempo"); } }, bye] }
     : part === "tempo" ? { text: `They take a step on every beat. This is ${String(band.choice.bpm)} beats a minute. How’s that for you?`, picks: [{ name: "Just right", go: () => { turnTo("ahead"); } }, ...(band.choice.bpm > TEMPO.least ? [{ name: "Slower", go: () => { band.set({ bpm: Math.max(TEMPO.least, band.choice.bpm - 4) }); } }] : []), ...(band.choice.bpm < TEMPO.most ? [{ name: "Faster", go: () => { band.set({ bpm: Math.min(TEMPO.most, band.choice.bpm + 4) }); } }] : [])] }
     : part === "ahead" ? { text: "Call the next one two to four beats before they finish this one. It turns gold when it’s time, and that earns a star.", picks: [{ name: "Let’s dance", go: () => { turnTo("beat"); } }] }
@@ -863,7 +864,7 @@ export function SquaresScene() {
     : part === "voiced" ? { text: "Home, by voice alone! That’s what callers do. You can call out loud any time: tap the microphone.", picks: [{ name: "What’s next?", go: () => { turnTo("back"); } }] }
     : part === "back" ? { text: "Every dance you call is kept, home to home. Here’s the first way I showed you.", picks: [{ name: "What’s rough?", go: () => { turnTo("rough"); } }] }
     : part === "rough" ? { text: "Square Thru 4 ends on a left hand, and the Allemande wants it again. A rough spot or two is fun.", picks: [{ name: "And the long way?", go: () => { turnTo("again"); } }] }
-    : part === "again" ? { text: "Smooth, but 5 to 7 are 2 to 4 over again. Good practice, and dancers notice.", picks: [{ name: "I can do better", go: () => { turnTo("yours"); } }] }
+    : part === "again" ? { text: "5 to 7 are 2 to 4 over again. And by 7 the side girls have gone twice around to the left.", picks: [{ name: "I can do better", go: () => { turnTo("yours"); } }] }
     : part === "yours" ? { text: `Then call me one with nothing to change, ${String(ENOUGH_CALLS)} calls or more. You’ve got a few new ones.`, picks: [{ name: "My turn", go: () => { tour({ part: "better", hint: false, helped: false }); } }] }
     : judged !== null ? { text: judged.text, picks: judged.good ? [{ name: "What’s next?", go: () => { turnTo("finished"); } }] : [{ name: "Again", go: () => { tour({ part: "better", hint: false, helped: false }); } }, { name: "Move on", go: () => { turnTo("finished"); } }] }
     : part === "finished" ? { text: "That’s all I teach for now. The rest of the page is yours: every call, hints, more tunes, and your dances to look back at.", picks: [bye] }

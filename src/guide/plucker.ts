@@ -1,6 +1,6 @@
 /**
  * 🧪 **NPC Ryan's first lesson: the Chicken Plucker** (2026-12-30, exploratory). Somebody learning to call has nearly always danced these, so it's
- * the calling that's new. He leads them through it once, then they do it by themselves. Nothing's drawn in here, and the words are his.
+ * the calling that's new. It's the one Ryan learned, with a Pass Thru and a Trade By where others Dive Thru. He leads them through it once, then they do it by themselves. Nothing's drawn in here, and the words are his.
  */
 import { DANCERS, formationOf, isAllemande, isGrand, type Danced, type SquareCall, type SquareSet } from "square-one";
 import { FIRST, HOMES, homeWith, MOVES, type Learning } from "./moves";
@@ -12,11 +12,11 @@ const step = (say: string, call: SquareCall["call"], who: SquareCall["who"] = "a
 export const PLUCKER: readonly Step[] = [
   step("You’ve danced a Chicken Plucker. Now you get to call one! Start with the heads.", "square-thru", "heads", 4),
   step("Everybody’s got their corner, so you could Allemande Left right now. Let’s take the long way instead.", "right-and-left-thru"),
-  step("Now the centers arch and the outsides dive in.", "dive-thru"),
-  step("Send the centers across.", "pass-thru", "centers"),
+  step("Now pass them thru. Half of them will be facing out.", "pass-thru"),
+  step("Trade By turns those around, and everybody meets somebody new.", "trade-by"),
   step("Halfway. The boys have their right-hand girl now, not their corner. So we do it all again.", "right-and-left-thru"),
-  step("Dive again.", "dive-thru"),
-  step("And across. Watch who they meet.", "pass-thru", "centers"),
+  step("Pass Thru again.", "pass-thru"),
+  step("And Trade By. Watch who they meet.", "trade-by"),
   step("Corners again, and everybody’s in order. That’s your Allemande Left!", "allemande-left"),
   step("And there’s their partner. After this they promenade home on their own.", "right-and-left-grand"),
 ];
