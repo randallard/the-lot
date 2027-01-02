@@ -46,6 +46,7 @@
 .dancers fieldset { min-width: 0; margin: 0; padding: 4px 0; border: 0; }
 .dancers legend { padding: 0 0 4px; font-weight: 600; }
 .dancers-choose div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.dancers-choose div[data-many="true"] { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
 .dancers .dancers-choose button { padding: 0; font-size: 15px; }
 .dancers-colors div { display: grid; grid-template-columns: repeat(7, 44px); justify-content: space-between; gap: 8px 0; }
 .dancers .dancers-colors button, .dancers-mix { box-sizing: border-box; width: 44px; height: 44px; min-height: 0; padding: 0; border: 1px solid light-dark(#0000, #fff5); border-radius: 50%; }
@@ -53,3 +54,15 @@
 .dancers-mix { position: relative; display: grid; place-items: center; background: var(--rail); font-size: 13px; }
 .dancers-mix input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 @media (max-width: 345px) { .dancers-colors div { grid-template-columns: repeat(6, 44px); } }
+/* The phone held sideways: the dancer on one side and what there is to change on the other. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .dancers > .dancers-making { display: grid; grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.15fr); max-width: 1000px; }
+  .dancers-making > * { grid-column: 2; margin-right: env(safe-area-inset-right); }
+  .dancers-making > .dancers-stage { grid-area: 1 / 1 / -1 / 2; margin-right: 0; }
+  .dancers-making > header { padding-block: max(6px, env(safe-area-inset-top)) 2px; }
+  .dancers-making > .dancers-part { padding-block: 4px 0; }
+  .dancers-making > .dancers-panel { height: auto; }
+  .dancers-acts, .dancers-stage p { left: max(12px, env(safe-area-inset-left)); }
+  .dancers-acts { bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 640px) { .dancers-colors div { grid-template-columns: repeat(5, 44px); } }

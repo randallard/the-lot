@@ -21,6 +21,7 @@ const FIXED_KEYS = [
   "townage-mood-responses",
   "townage-dance-card",
   "townage-dance-moves",
+  "townage-dance-course",
   "townage-square-dance",
 ];
 

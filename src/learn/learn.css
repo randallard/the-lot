@@ -42,6 +42,7 @@
 .r2p.squares .learn-next .is-main { background: var(--ink); color: light-dark(#fff, #161b21); }
 .r2p.squares.learn-hello { position: fixed; inset: 0; max-height: none; height: 100dvh; justify-content: center; gap: 14px; padding-inline: 24px; font-family: system-ui, sans-serif; font-size: 17px; line-height: 1.4; }
 .learn-hello > * { width: 100%; max-width: 460px; margin-inline: auto; }
+.r2p.squares.learn-hello > p { margin-inline: auto; }
 .learn-hello h1 { margin-block: 0; font-size: 27px; line-height: 1.15; }
 .learn-hello .learn-him { width: 120px; height: 170px; margin-inline: auto; }
 .learn-hello .learn-him > * { width: 290px !important; height: 290px !important; }
@@ -142,3 +143,21 @@ html:has(.learn-glass) > #eruda { display: none !important; }
   .learn-hello > :nth-child(8) { grid-column: 2; grid-row: 5; }
   .learn-hello h1 { font-size: 23px; }
 }
+/* The lessons: what's coming after this one, and who's who. */
+.r2p.squares .learn-then { width: fit-content; margin: 8px auto 0; padding: 3px 12px; border-radius: 14px; background: color-mix(in srgb, light-dark(#fff, #161b21) 82%, transparent); font-size: 17px; line-height: 1.4; }
+.learn-call .learn-this { margin-top: 2px; }
+.learn-call .learn-fast { font-size: clamp(20px, 6.3vw, 30px); }
+.learn-after { display: grid; align-items: center; min-height: 92px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.learn-after p { margin: 0; text-align: center; color: var(--quiet); font-size: 17px; }
+.r2p.squares .learn-after .is-main { min-height: 60px; background: var(--ink); color: light-dark(#fff, #161b21); font-size: 18px; font-weight: 650; }
+.r2p.squares .learn-hello .is-quiet, .learn-hello small { color: var(--quiet); font-size: 15px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .r2p.squares .learn-call select { font-size: 15px; }
+  .r2p.squares .learn-then { font-size: 14px; }
+  .learn-call .learn-fast { font-size: 20px; }
+  .learn-after { grid-area: 2 / 3; z-index: 2; align-self: end; }
+}
+
+/* These come up where the thumbs are, once they're lifted, and the lift itself isn't a press. */
+@keyframes learn-not-yet { from, to { pointer-events: none; } }
+.learn-next button { animation: learn-not-yet 0.5s; }

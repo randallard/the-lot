@@ -1,6 +1,6 @@
 # Progress & Status
 
-_Last updated: 2026-12-31_
+_Last updated: 2027-01-01_
 
 ## Status / next
 
@@ -8,16 +8,19 @@ _Last updated: 2026-12-31_
 
 **Before that:** last compliance review 2026-12-26: mostly compliant, 3 gaps (stance review 55 days old, template ADRs 1026–1035 not taken, the 12-12 (3) docs uncommitted), all three closed by #47 ([note](compliance/2026-12-26.md), [journal 12-26 (1)](journal/2026-12-26-1-compliance-and-stance-review.md)). Stance review [2026-12-26](reviews/2026-12-26-stance-review.md), next due 2027-01-25. [ADR-0078](adr/0078-renovate-opens-every-waiting-pr-in-its-window.md) (`prHourlyLimit: 0`) is on the same branch; **check the Dependency Dashboard after Monday 2026-12-28's window.** Spectral is at 6.17.1 on the same branch. **fast-check 5 merged as #48** (`b375ce0`): namespace import, every `fc.assert` awaited, and a `#review2` reducer bug the properties found (`loop` didn't leave unkept edits) fixed ([journal 12-26 (2)](journal/2026-12-26-2-fast-check-5-and-the-loop-that-kept-edits.md)). `pnpm-workspace.yaml` uses `audit.ignore` now (pnpm 13 drops `auditConfig`); the `project-conventions` line that names the key follows the template.
 
-> ### ▶ PICK UP HERE — 2026-12-31 — Ryan's trying `#learn`, where a move's built first
+> ### ▶ PICK UP HERE — 2027-01-01 — `#learn` opens on ten lessons at speed, for Ryan to try
 >
-> **On townage.app:** `main` at #86, on square-one `v0.26.0`: every Mainstream and Plus call on the squares, lessons through Plus, timing, and making dancers.
-> **Going out with (138):** dancing it yourself, in `#learn` and by way of NPC Ryan in town (journals [128](journal/2026-12-31-128-dancing-in-townage.md) to [137](journal/2026-12-31-137-build-it-first.md)), and Coordinate's dancers facing the right way.
+> **On townage.app:** `main` at #89, on square-one `v0.27.0`: every Mainstream and Plus call on the squares, lessons through Plus, timing, and making dancers.
+> **Live since #87:** dancing it yourself, in `#learn` and by way of NPC Ryan in town (journals [128](journal/2026-12-31-128-dancing-in-townage.md) to [137](journal/2026-12-31-137-build-it-first.md)), and Coordinate's dancers facing the right way.
 >
-> **Going out with (148):** Go through a move, in Tools on `#squares`, in either part or as the caller, with Skip in the calling lessons ([140](journal/2026-12-31-140-go-through-a-move.md), [143](journal/2026-12-31-143-the-callers-side.md), [145](journal/2026-12-31-145-a-tick-for-each-part.md), [147](journal/2026-12-31-147-skip-to-the-end.md)); and in `#learn`, drawing on the floor, a U-Turn Back both ways, and a dancer who only does what the player does ([141](journal/2026-12-31-141-draw-it-on-the-floor.md), [142](journal/2026-12-31-142-a-small-turn-beside-them.md), [146](journal/2026-12-31-146-only-what-the-player-does.md)). **NPC Ryan's voice is held aside,** on the branch `npc-voice` ([148](journal/2026-12-31-148-out-without-the-voice.md)).
+> **Live since #89 (2027-01-01):** `#learn` at speed, five more moves there, and the eyes ([155](journal/2027-01-01-155-lessons-go-out.md)); and the calling lessons by voice, to music, with every call that fits ([151](journal/2027-01-01-151-lessons-by-voice-to-music.md)). Next: Ryan tries it on a phone. A controller-style scheme for the dancers (sticks for feet and facing, shoulders for hands) is being talked over, with the grid of actions in Ryan's hands to fill in. The dancer who backs up in a turn, as the boy does in a Wheel Around, has to be told apart first: `wantOf` only says it's a turn.
+>
+> **Live since #88 (2026-12-31):** Go through a move, in Tools on `#squares`, in either part or as the caller, with Skip in the calling lessons ([140](journal/2026-12-31-140-go-through-a-move.md), [143](journal/2026-12-31-143-the-callers-side.md), [145](journal/2026-12-31-145-a-tick-for-each-part.md), [147](journal/2026-12-31-147-skip-to-the-end.md)); and in `#learn`, drawing on the floor, a U-Turn Back both ways, and a dancer who only does what the player does ([141](journal/2026-12-31-141-draw-it-on-the-floor.md), [142](journal/2026-12-31-142-a-small-turn-beside-them.md), [146](journal/2026-12-31-146-only-what-the-player-does.md)). **NPC Ryan's voice is held aside,** on the branch `npc-voice` ([148](journal/2026-12-31-148-out-without-the-voice.md)).
 >
 > ⏳ **Next:**
 >
-> 0. **Star Thru, California Twirl and Wheel Around in `#learn`,** on Ryan's word.
+> 0. **Ryan tries the lessons at speed in `#learn`** ([152](journal/2027-01-01-152-lessons-at-speed.md)): is it quick enough, and are there enough goes at each new move? Then the rest of Mainstream the same way.
+> 0. **Ryan tries Right and Left Thru and Right and Left Grand in `#learn`** ([150](journal/2026-12-31-150-right-and-left-thru-and-grand.md)). Star Thru, California Twirl and Wheel Around ([149](journal/2026-12-31-149-star-thru-california-twirl-wheel-around.md)) felt OK to him.
 > 1. **Ryan tries building a move in `#learn`** ([137](journal/2026-12-31-137-build-it-first.md)): dragging, turning, and choosing their thumbs. For Ryan to say: whether it's the right order.
 > 2. **The NPC chat, the debug console and the headers are fixed and live** (#86, [136](journal/2026-12-31-136-closing-the-gaps.md)). **The NPCs answer only with emoji until the Redis database on Vercel can be reached:** the settings are there, and the function says it can't count. The [review's](compliance/2026-12-31.md) other gaps wait for Ryan's yes.
 > 3. **After the release,** what Ryan finds on a phone: the voice, dragging and tracing, and saving and loading a backup.
@@ -5947,3 +5950,11 @@ and [`reviews/`](reviews/README.md) for stance reviews._
   See [`journal/2026-12-31-137-build-it-first.md`](journal/2026-12-31-137-build-it-first.md). **Next:** Ryan to try it on a phone.
 - **2026-12-31 (138):** `#learn` goes to townage.app on Ryan's word, and the README links every page.
   See [`journal/2026-12-31-138-learn-goes-out.md`](journal/2026-12-31-138-learn-goes-out.md). **Next:** Ryan to try it on a phone, and say what comes after Pass Thru and U-Turn Back.
+- **2027-01-01 (152):** `#learn` opens on ten lessons: each move gone through once, then called to music at speed, a lot at first and then mixed with the rest. On `lessons`, not released.
+  See [`journal/2027-01-01-152-lessons-at-speed.md`](journal/2027-01-01-152-lessons-at-speed.md). **Next:** Ryan to try it on a phone.
+- **2027-01-01 (153):** No dancer has NPC Ryan's eyes, made up, kept or in the maker. On `lessons`, not released.
+  See [`journal/2027-01-01-153-nobody-has-npc-ryans-eyes.md`](journal/2027-01-01-153-nobody-has-npc-ryans-eyes.md).
+- **2027-01-01 (154):** The dancer maker has oval, rectangle and droopy eyes too. On `lessons`, not released.
+  See [`journal/2027-01-01-154-three-more-kinds-of-eyes.md`](journal/2027-01-01-154-three-more-kinds-of-eyes.md).
+- **2027-01-01 (155):** The lessons at speed, calling them by voice, the five moves and the eyes go to townage.app, and the dancer maker works sideways.
+  See [`journal/2027-01-01-155-lessons-go-out.md`](journal/2027-01-01-155-lessons-go-out.md). **Next:** Ryan to try the lessons, then the rest of Mainstream the same way.

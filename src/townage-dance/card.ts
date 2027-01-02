@@ -24,12 +24,14 @@ export const movesOn = ({ wants }: Card): Moves => {
   const all = CLASS_LIST.filter((m) => wants.includes(m.id));
   return { four: all.filter((m) => m.people === 4).map((m) => m.id), eight: all.filter((m) => m.people === 8).map((m) => m.id) };
 };
-/** What's called with the music on: what they've been through without it, or have a star for already. All eight are for when there's nothing left on their card to go through. */
+/** What's called with the music on: what they've been through without it, or have a star for already. What takes eight and is only on their card is for when there's nothing left on it that four can go through. */
 export function withMusic(c: Card, role: Role, walked: readonly SquareCallId[]): Moves {
   const all = movesOn(c);
   const met = (id: SquareCallId): boolean => walked.includes(id) || (c.known[role][id] ?? 0) > 0;
-  const four = CLASS_LIST.filter((m) => m.people === 4 && met(m.id)).map((m) => m.id);
-  return { four: four.length > 0 ? four : BEGIN_WITH, eight: all.four.every((id) => four.includes(id)) ? all.eight : all.eight.filter(met) };
+  const those = (people: 4 | 8, also: readonly SquareCallId[]) => CLASS_LIST.filter((m) => m.people === people && (met(m.id) || also.includes(m.id))).map((m) => m.id);
+  const four = those(4, []);
+  const eight = those(8, all.four.every((id) => four.includes(id)) ? all.eight : []);
+  return { four: four.length > 0 || eight.length > 0 ? four : BEGIN_WITH, eight };
 }
 /** The next few that a class would come to, for somebody who knows what they've picked. */
 export const nextFew = ({ wants }: Card, n = 4): readonly SquareCallId[] => CLASS_LIST.filter((m) => !wants.includes(m.id)).slice(0, n).map((m) => m.id);

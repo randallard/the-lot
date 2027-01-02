@@ -15,6 +15,7 @@ import { fallenBack } from "./fall-back";
 import { drawnNow, OUT, type In } from "./get-in";
 import { called } from "./called";
 import type { Cast } from "../dancers/cast";
+import { ownEyes } from "../dancers/own-eyes";
 import { rolledBy, type Rolling } from "./rolling";
 import { goneBy, leftOver } from "./star-turns";
 import { allStanding, squareOf, type Spot, type SquareSet } from "./square-set";
@@ -79,8 +80,8 @@ export interface Clock {
 export type Who = { readonly dancer: number } | { readonly watcher: number };
 
 const setsOf = (first: number, from: number, to: number, cast: Cast): SquareSet[] =>
-  Array.from({ length: Math.max(0, to - from) }, (_, k) => squareOf([0, 1, 2, 3].flatMap((c) => samplePair(first + 4 * (from + k) + c).shapes).map((made, i) => cast[8 * (from + k) + i] ?? made)));
-const watchersOf = (first: number, count: number) => Array.from({ length: watching(count) }, (_, i) => samplePair(WATCHERS + first + i).shapes[0]);
+  Array.from({ length: Math.max(0, to - from) }, (_, k) => squareOf([0, 1, 2, 3].flatMap((c) => samplePair(first + 4 * (from + k) + c).shapes).map((made, i) => cast[8 * (from + k) + i] ?? ownEyes(made))));
+const watchersOf = (first: number, count: number) => Array.from({ length: watching(count) }, (_, i) => ownEyes(samplePair(WATCHERS + first + i).shapes[0]));
 const ORIGIN: Place = { x: 0, z: 0 };
 
 /** The start of an evening, with everyone still to come. */

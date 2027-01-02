@@ -109,7 +109,12 @@ function roundThem({ points }: Drawn, path: readonly Dot[]): { readonly u: numbe
 /** How far through it a thumb's got, from 0 to 1, and whether that would do. */
 export function match(drawn: Drawn, points: readonly Point[]): { readonly u: number; readonly ok: boolean } {
   if (drawn.kind === "round") return roundThem(drawn, smooth(points));
-  if (drawn.kind === "floor") return along(drawn, smooth(points));
+  if (drawn.kind !== "floor") return byShape(drawn, points);
+  const it = along(drawn, smooth(points));
+  // Drawn smaller than it is, it's still that way they're going.
+  return !it.ok && byShape(drawn, points).ok ? { u: 1, ok: true } : it;
+}
+function byShape(drawn: Drawn, points: readonly Point[]): { readonly u: number; readonly ok: boolean } {
   const path = smooth(points);
   const long = longOf(path);
   if (isTap(drawn)) return long < TAP && points.length > 0 ? { u: 1, ok: true } : { u: 0, ok: false };

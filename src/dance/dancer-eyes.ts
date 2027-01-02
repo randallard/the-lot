@@ -21,7 +21,9 @@ export function eyesOf(shape: CharacterBodyShape): THREE.BufferGeometry {
   const { eyes, head: { radius } } = shape;
   const x = eyes.positioning.separation / 2;
   const y = radius * (1 - 2 * eyes.positioning.fromTopOfHead);
-  const z = eyeZOnSphere(radius, x, y) + PROUD;
+  // A wide eye on a big head has more curve under it. Arcs that bulge out to the sides make it wider by half of each.
+  const across = eyes.right.width + (Math.max(0, eyes.right.arcLeft) + Math.max(0, eyes.right.arcRight)) / 2;
+  const z = eyeZOnSphere(radius, x, y) + PROUD * Math.max(1, Math.min(across / 0.18, radius / 0.3));
   const one = (eye: EyeShape, side: 1 | -1) => {
     const whole = buildEyeShape(eye);
     const white = eyes.clipOverlap ? (clipShape(whole, "x", -side * x, side === 1) ?? whole) : whole;

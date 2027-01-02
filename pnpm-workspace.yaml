@@ -25,7 +25,7 @@ allowBuilds:
   # it survived two bumps because nothing fails when a key nobody fetches is wrong. A key that
   # is not the current pin cannot be exercised, so keeping it only preserves the chance of a
   # future edit landing on the wrong line.
-  square-one@https://codeload.github.com/randallard/square-one/tar.gz/f382bf11014cac99e2f2845763af8d9310259384: true
+  square-one@https://codeload.github.com/randallard/square-one/tar.gz/d0ea2716574439e8afd1a4a46f99179eb88d2cb8: true
 
 # Age-gate new releases at the package manager. 1440 minutes (1 day) is pnpm's
 # own recommendation and its v11 default; stated explicitly rather than inherited

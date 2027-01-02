@@ -20,7 +20,7 @@ export type Role = "boy" | "girl";
 export const ME: Readonly<Record<Role, SquareDancer>> = { boy: US.find((k) => START[k].x < 2 && k.endsWith("b")) ?? "1b", girl: US.find((k) => START[k].x < 2 && k.endsWith("g")) ?? "1g" };
 
 export interface Step extends Asked { readonly judged: Judged }
-export interface Round { readonly danced: Danced; readonly start: number; readonly steps: readonly Step[]; readonly beats: number; readonly words: readonly string[] }
+export interface Round { /** Nothing a thumb did before this counts for it: it was for the call before (beats). */ readonly open?: number; readonly danced: Danced; readonly start: number; readonly steps: readonly Step[]; readonly beats: number; readonly words: readonly string[] }
 export type How = "star" | "late" | "missed";
 export interface Last { readonly call: SquareCallId; readonly how: How; readonly says: string }
 type Known = Readonly<Partial<Record<SquareCallId, number>>>;
@@ -51,10 +51,10 @@ export interface Lesson {
   /** Whether he's asked if they'd like the other part. */
   readonly offer: "later" | "now" | "asked";
 }
-export const newLesson = (role: Role, moves: Moves = { four: BEGIN_WITH, eight: [] }, knows: Readonly<Record<Role, Known>> = { boy: {}, girl: {} }, mine: Mine = NONE_YET): Lesson => {
+export const newLesson = (role: Role, moves: Moves = { four: BEGIN_WITH, eight: [] }, knows: Readonly<Record<Role, Known>> = { boy: {}, girl: {} }, mine: Mine = NONE_YET, /** They've come from one that takes eight. */ full = false): Lesson => {
   const s: Lesson = { role, moves, eight: false, coming: null, at: START, round: null, route: [], last: null, misses: 0, known: knows[role], other: knows[otherOf(role)], mine, times: {}, stars: 0, offer: "later" };
-  // With nothing on their list that four can dance, everybody's there from the start.
-  return moves.four.length === 0 && moves.eight.length > 0 ? { ...s, eight: true, at: SQUARED_SET } : s;
+  // Or with nothing on their list that four can dance, everybody's there from the start.
+  return (full || moves.four.length === 0) && moves.eight.length > 0 ? { ...s, eight: true, at: SQUARED_SET } : s;
 };
 export const otherOf = (role: Role): Role => (role === "boy" ? "girl" : "boy");
 /** They tell the caller, and everybody goes back to where they started, with the other part's place for them. */
@@ -64,7 +64,7 @@ export const staying = (s: Lesson): Lesson => (s.offer === "now" ? { ...s, offer
 /** Started within this of the beat, it's in time; the others wait that long for them, and then go without them (beats). */
 export const GRACE = 1;
 /** They can start this much before it (beats). */
-const EAGER = 1.5;
+export const EAGER = 1.5;
 /** Quiet between two calls, with time to read how the last one went; more for a call they've not met (beats). */
 const [REST, MORE] = [5, 7];
 /** From this long before he starts to say it, he tells them about a call they've not met; until then, it's how the last one went (beats). */
@@ -104,16 +104,19 @@ function calledNext(s: Lesson, now: number): Lesson {
 }
 function roundFrom(s: Lesson, danced: Danced, now: number): Round {
   const words = wordsOn(saying(danced.call));
-  const steps = asMine(askedOf(s.at, danced, ME[s.role]), s.mine[s.role][danced.call.call]).map((a) => ({ ...a, judged: NOTHING }));
   const ready = REST + words.length + (s.known[danced.call.call] === undefined ? MORE : 0);
-  return { danced, steps, words, beats: steps.at(-1)?.to ?? 0, start: Math.ceil((now + ready) / PHRASE) * PHRASE };
+  return roundOf(s, danced, words, Math.ceil((now + ready) / PHRASE) * PHRASE);
+}
+export function roundOf({ at, role, mine }: Pick<Lesson, "at" | "role" | "mine">, danced: Danced, words: readonly string[], start: number): Round {
+  const steps = asMine(askedOf(at, danced, ME[role]), mine[role][danced.call.call]).map((a) => ({ ...a, judged: NOTHING }));
+  return { danced, steps, words, beats: steps.at(-1)?.to ?? 0, start };
 }
 
 const capital = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 export const howOf = ({ from, judged: { begun, done } }: Step, start: number): How => (done === null || begun === null ? "missed" : begun <= start + from + GRACE ? "star" : "late");
 /** The part they've not done: it's the one they're on, or the one it all stopped at. */
-const undone = ({ steps }: Round): number => steps.findIndex((p) => p.judged.done === null);
-function saysOf(round: Round, again: boolean): { readonly how: How; readonly says: string } {
+export const undone = ({ steps }: Round): number => steps.findIndex((p) => p.judged.done === null);
+export function saysOf(round: Round, again: boolean): { readonly how: How; readonly says: string } {
   const n = undone(round);
   const missed = round.steps[n];
   if (missed !== undefined) {
@@ -153,8 +156,8 @@ export function onBeat(s: Lesson, now: number, strokes: readonly Stroke[], hold:
   return on === round ? s : { ...s, round: on };
 }
 /** One part after another: there's no going on to the next till they've done this one. */
-function judged({ steps, start }: Round, strokes: readonly Stroke[], now: number): readonly Step[] {
-  let before = start - EAGER;
+export function judged({ steps, start, open: opens = -Infinity }: Round, strokes: readonly Stroke[], now: number): readonly Step[] {
+  let before = Math.max(start - EAGER, opens);
   let stuck = false;
   const next = steps.map((p, k) => {
     const [from, to] = [start + p.from, start + p.to];
@@ -208,8 +211,9 @@ export const strayIn = ({ steps }: Round): Stray => steps.find((p) => p.judged.d
 
 /** What they're shown for the part that's on, or coming: from the first, only if they're late, and then not at all. */
 export function hintNow({ round, known }: Lesson, now: number): Want | null {
-  if (round === null) return null;
-  const level = known[round.danced.call.call] ?? 0;
+  return round === null ? null : hintFor(round, known[round.danced.call.call] ?? 0, now);
+}
+export function hintFor(round: Round, level: number, now: number): Want | null {
   const p = round.steps.find(({ to, judged: { done } }) => now < round.start + to && done === null);
   if (p === undefined || level >= 4) return null;
   const from = round.start + p.from;

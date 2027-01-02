@@ -1,10 +1,18 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { loadReached, saveReached } from "../learn/course";
 import { loadMine, NONE_YET, saveMine, withMove } from "../learn/mine";
 import { FRESH, loadCard, saveCard } from "../townage-dance/card";
 import { exportBackup, importBackup, peekBackup } from "./backup";
 
 describe("townage's backup", () => {
   beforeEach(() => { localStorage.clear(); });
+  it("has how far they've got in the lessons", () => {
+    saveReached({ boy: 2, girl: 1 });
+    const text = JSON.stringify(exportBackup());
+    localStorage.clear();
+    expect(importBackup(text).ok).toBe(true);
+    expect(loadReached()).toEqual({ boy: 2, girl: 1 });
+  });
   it("has the moves they've built and their dance card in it, and puts them back", () => {
     const mine = withMove(NONE_YET, "girl", "pass-thru", [{ block: "ahead", pick: { kind: "own", side: "left", points: [[0, 0], [0, -1]], long: 90 } }]);
     saveMine(mine);

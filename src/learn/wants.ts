@@ -5,7 +5,7 @@ import { goingRound, partsIn, startOf, type CallStep, type Danced, type Part, ty
 import { GRANDS, lengthsOf } from "../dance/called";
 import { doDrawn, isOnFloor, match, pointsFor, type Drawn } from "./cue";
 import { didOf, NO_STRAY, type Stray } from "./did";
-import { goingOf, movedOn, since, type Side, type Stroke } from "./thumbs";
+import { goingOf, movedOn, since, type Point, type Side, type Stroke } from "./thumbs";
 
 export interface Want {
   /** Whichever hands will do. With none, either side of the page will. */
@@ -123,9 +123,11 @@ const isNew = ({ points: [p] }: Stroke, open: number): boolean => p !== undefine
 function judgeDrawn(want: Want, drawn: Drawn, strokes: readonly Stroke[], open: number): Judged {
   let out = NOTHING;
   const floor = isOnFloor(drawn);
+  /** What they've drawn of a path so far: a finger can come up, and go on along it. */
+  let sofar: readonly Point[] = [];
   for (const stroke of strokes) {
     if (stroke.up !== null && stroke.up < open) continue;
-    const points = since({ points: pointsFor(drawn, stroke) }, open);
+    const points = [...sofar, ...since({ points: pointsFor(drawn, stroke) }, open)];
     const begun = Math.max(open, points[0]?.beat ?? open);
     const it = match(drawn, points);
     // Till it's up, it could be the start of something else.
@@ -136,6 +138,7 @@ function judgeDrawn(want: Want, drawn: Drawn, strokes: readonly Stroke[], open: 
       return { begun, done: plain?.beat ?? stroke.up ?? begun, wrong: null, u: 1, did: null };
     }
     const on = !other && it.u > UNDER_WAY;
+    if (on && drawn.kind === "floor") sofar = points;
     const did = on || stroke.up === null || !isNew(stroke, open) ? null : didOf(want, stroke.side, stroke.points, stroke.floor, drawn);
     if (did !== null) return { ...out, wrong: other ? "hand" : "way", did };
     if (other) continue;

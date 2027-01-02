@@ -41,7 +41,7 @@ const right = (want: Want) => ({ want });
 
 describe("going through a move with no music", () => {
   it("starts with a Pass Thru and a U Turn Back, one thing each, and the second goes on from the first", () => {
-    expect(practiceList(["star-thru", "u-turn-back"])).toEqual(["pass-thru", "u-turn-back", "star-thru"]);
+    expect(practiceList(["dosado", "star-thru", "u-turn-back"])).toEqual(["pass-thru", "u-turn-back", "star-thru", "california-twirl", "wheel-around", "right-and-left-thru", "right-and-left-grand", "dosado"]);
     for (const role of ["boy", "girl"] as const) {
       const [pass, turn] = [practicing("pass-thru", role), practicing("u-turn-back", role)];
       expect(pass.steps.map((s) => doIt(s.want))).toEqual(["Swipe up with either thumb"]);
@@ -72,6 +72,20 @@ describe("going through a move with no music", () => {
     let q = p;
     for (let n = 0; n < 60; n++) q = tick(q, null, true, FRAME);
     expect([q.stray.turn, q.u, q.phase]).toEqual([0, 0, "go"]);
+  });
+  it.each(["boy", "girl"] as const)("asks a %s for one turn in each of the next three, by the hand that's theirs, and a California Twirl brings them back to the others", (role) => {
+    const [star, twirl, wheel] = (["star-thru", "california-twirl", "wheel-around"] as const).map((id) => practicing(id, role));
+    const [hand, way] = role === "boy" ? ["right", "right"] : ["left", "left"];
+    expect(star?.steps.map((s) => s.want)).toEqual([{ hands: [hand], act: "turn", way, half: false }]);
+    expect(twirl?.steps.map((s) => s.want)).toEqual([{ hands: [hand], act: "turn", way, half: true }]);
+    // As a couple: the boy backs up and the girl goes forward, and it's to the left for both.
+    expect(wheel?.steps.map((s) => s.want)).toEqual([{ hands: ["left", "right"], act: "turn", way: "left", half: true }]);
+    expect(twirl?.at).toEqual(practicing("pass-thru", role).danced.after);
+  });
+  it.each(["boy", "girl"] as const)("asks a %s for one hand after another in a Right and Left Thru, and all round in a Right and Left Grand", (role) => {
+    const asks = (id: "right-and-left-thru" | "right-and-left-grand") => { const p = practicing(id, role); return [p.eight, ...p.steps.map(({ want }) => (want.act === "give" ? want.hands.join() : `${want.act} ${want.way}${want.half ? " half" : ""}`))]; };
+    expect(asks("right-and-left-thru")).toEqual([false, "right", "turn left half"]);
+    expect(asks("right-and-left-grand")).toEqual([true, "right", "left", "right", "left"]);
   });
   it("says when it wasn't far enough round, or was the other hand", () => {
     expect(saysIn(run(practicing("u-turn-back", "boy"), (want) => ({ want, far: 0.45 }), (q) => q.fix !== null).p)).toContain("further round");

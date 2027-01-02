@@ -132,6 +132,8 @@ export function asHeSaid(way: Way, since: readonly SquareCall[]): SquareCall | n
   const then = since.slice(at + 1);
   return then.every((call, i) => { const said = way.next?.[i]; return said !== undefined && isLike(call, said); }) ? way.next?.[then.length] ?? null : null;
 }
+/** Whether they've only called what sets this way up. A star they wait in goes on round, so how far isn't looked at. */
+export const isSetUp = (way: Way, since: readonly SquareCall[]): boolean => since.length === way.setup.length && way.setup.every((s, i) => s.call === since[i]?.call && s.who === since[i].who);
 /** What he says is next, after they've got home with this one. */
 export function whatsNext(n: number): string {
   const [next, chapter] = [MOVES[n + 1], chapterOf(n + 1)];

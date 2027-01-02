@@ -14,9 +14,10 @@ const [A_WALK, FURTHEST, BESIDE] = [0.9, 2.5, 0.7];
 
 /** Null is nothing they could have meant: a tap, or a thumb that only shook. */
 export function didOf(want: Want, side: Side, points: readonly Point[], floor: readonly Point[] | undefined, drawn?: Drawn): Stray | null {
-  if (isOnFloor(drawn) && floor !== undefined) {
-    const last = floor.at(-1);
-    if (last === undefined) return null;
+  if (isOnFloor(drawn)) {
+    // What was drawn there is only ever about the floor, and never a swipe.
+    const last = floor?.at(-1);
+    if (floor === undefined || last === undefined) return null;
     const far = Math.hypot(last.x, last.y) / FLOOR_METRE;
     if (far > BESIDE) { const k = Math.min(1, FURTHEST / far) / FLOOR_METRE; return { ...NO_STRAY, right: last.x * k, ahead: -last.y * k }; }
     const by = roundBy(floor.map(({ x, y }) => [x, y]));

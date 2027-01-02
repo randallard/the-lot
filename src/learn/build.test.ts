@@ -184,6 +184,28 @@ describe("a path drawn on the floor", () => {
     expect([wrong.sure, wrong.fix]).toEqual([false, "That walked you off the wrong way. Draw your path on the floor."]);
     expect(tick(go(), { id: 1, side: "left", points: glass, up: 3 }, true, FRAME).sure).toBe(false);
   });
+  it("is only called a Wheel Around, with nobody else there to leave out", () => {
+    const b = building("wheel-around", "boy", spotIn("boy"));
+    expect(saysBuilding(b)).toContain("Let’s build a Wheel Around.");
+  });
+  it("can be drawn smaller than it is, but not much of it left out, or the other way", () => {
+    const [step] = practicing("california-twirl", "boy", piecesOf(choose(followHim(building("california-twirl", "boy", spotIn("boy"))).b, "floor"))).steps;
+    if (step?.drawn === undefined) throw new Error("nothing to draw");
+    const { points: dots, long } = step.drawn;
+    const does = (size: number, flip = 1, part = 1) => { const p = dots.slice(0, Math.ceil(dots.length * part)).map(([x, y], k) => ({ x: flip * x * long * size, y: y * long * size, beat: k / 8 })); return judge(step.want, [{ side: "right", points: glass, floor: p, up: 3 }], -1, 0, 4, 4, step.drawn).done !== null; };
+    expect([does(1), does(0.65), does(0.5)]).toEqual([true, true, true]);
+    expect([does(0.65, -1), does(0.65, 1, 0.5), does(0.2)]).toEqual([false, false, false]);
+  });
+  it("can be lifted from and gone on with, to the music, and is never taken for a swipe", () => {
+    const [step] = go().steps;
+    if (step?.drawn === undefined) throw new Error("nothing to draw");
+    const part = (t: typeof trod, up: number, beat: number) => ({ side: "left" as const, points: glass.map((p) => ({ ...p, beat })), floor: trodFrom(from, t.map((p) => ({ ...p, beat }))), up });
+    const [one, two] = [part(trod.slice(0, 15), 1, 0.5), part(trod.slice(15), 2, 1.5)];
+    expect(judge(step.want, [one], -1, 0, 4, 1.2, step.drawn)).toMatchObject({ done: null, did: null });
+    expect(judge(step.want, [one, two], -1, 0, 4, 2.2, step.drawn).done).not.toBeNull();
+    const { floor: _, ...swipe } = one;
+    expect(judge(step.want, [swipe], -1, 0, 4, 2, step.drawn).did).toBeNull();
+  });
   it("earns the star with music", () => {
     const [step] = go().steps;
     if (step?.drawn === undefined) throw new Error("nothing to draw");

@@ -7,6 +7,7 @@ import { legalNow, SQUARED_SET, type Danced, type SquareCallId, type SquareSet }
 import { saying } from "../dance/called";
 import { moveName } from "../lessons/classes";
 import { demoOf, taughtAs } from "./class-list";
+import { placeOf, type Teach } from "./course";
 import { doDrawn, match, pointsFor, type Drawn } from "./cue";
 import { BEGIN_WITH, ME, type Role } from "./lesson";
 import { asMine, type Piece } from "./mine";
@@ -21,6 +22,9 @@ const NONE = NO_STRAY;
 export interface Practice {
   readonly role: Role;
   readonly id: SquareCallId;
+  /** What he says about it here, if it isn't what the class list has. */
+  readonly line?: string;
+  readonly which?: string;
   readonly sashayed: boolean;
   readonly eight: boolean;
   readonly at: SquareSet;
@@ -46,8 +50,12 @@ export interface Practice {
   readonly rewind: number;
 }
 
-/** The first two, then whatever's on their dance card. */
-export const practiceList = (wants: readonly SquareCallId[]): readonly SquareCallId[] => [...BEGIN_WITH, ...wants.filter((id) => !(BEGIN_WITH as readonly SquareCallId[]).includes(id))];
+/** What everybody goes through to begin with, in Ryan's order (2026-12-31): one thing each for a thumb, then a hand with it, turning as a couple, and then more than one piece to a move. */
+export const FIRST_FEW: readonly SquareCallId[] = [...BEGIN_WITH, "star-thru", "california-twirl", "wheel-around", "right-and-left-thru", "right-and-left-grand"];
+/** Those, then whatever else is on their dance card. */
+export const practiceList = (wants: readonly SquareCallId[]): readonly SquareCallId[] => [...FIRST_FEW, ...wants.filter((id) => !FIRST_FEW.includes(id))];
+/** These turn a couple about where they are, so they're danced from where a Pass Thru leaves everybody, facing out: that way they come back to each other. */
+const FROM_FACING_OUT: ReadonlySet<SquareCallId> = new Set<SquareCallId>(["u-turn-back", "california-twirl"]);
 
 /** One to go through: for some, as a couple and again half sashayed, with the two of them the other way about. */
 export interface Go { readonly id: SquareCallId; readonly sashayed: boolean }
@@ -55,11 +63,11 @@ export interface Go { readonly id: SquareCallId; readonly sashayed: boolean }
 export const bothWays = (id: SquareCallId): boolean => id === "u-turn-back";
 export const goesOf = (ids: readonly SquareCallId[]): readonly Go[] => ids.flatMap((id) => (bothWays(id) ? [{ id, sashayed: false }, { id, sashayed: true }] : [{ id, sashayed: false }]));
 export const sameGo = (a: Go, b: Go): boolean => a.id === b.id && a.sashayed === b.sashayed;
-/** Where it's danced from. A U Turn Back's from where a Pass Thru leaves them, facing out, so that it brings them back to each other. */
+/** Where it's danced from. */
 function placeFor(id: SquareCallId, sashayed: boolean): { readonly at: SquareSet; readonly danced: Danced; readonly eight: boolean } {
   const move = taughtAs(id);
   if (move === null) throw new RangeError(`practice: ${id} isn't taught`);
-  if (id === "u-turn-back") {
+  if (FROM_FACING_OUT.has(id)) {
     const swapped = sashayed ? legalNow(START).find(({ call }) => call.call === "half-sashay" && call.who === "all")?.after : undefined;
     const at = (swapped === undefined ? undefined : legalNow(swapped).find(({ call }) => call.call === "pass-thru" && call.who === "all"))?.after ?? demoOf(taughtAs("pass-thru") ?? move).danced.after;
     const danced = legalNow(at).find(({ call }) => call.call === id && call.who === "all");
@@ -72,6 +80,11 @@ function placeFor(id: SquareCallId, sashayed: boolean): { readonly at: SquareSet
 export function practicing(id: SquareCallId, role: Role, mine?: readonly Piece[], sashayed = false): Practice {
   const { at, danced, eight } = placeFor(id, sashayed);
   return { role, id, sashayed, eight, at, danced, steps: asMine(askedOf(at, danced, ME[role]), mine), phase: "places", k: 0, u: 0, sure: false, stray: NONE, tries: 0, fix: null, since: 0, used: null, rewind: 0 };
+}
+/** One of a lesson's, from where the lesson has it, in a full square. */
+export function walking(t: Teach, role: Role, mine?: readonly Piece[]): Practice {
+  const { at, danced } = placeOf(t);
+  return { ...practicing(t.id, role), line: t.line, ...(t.which === undefined ? {} : { which: t.which }), eight: true, at, danced, steps: asMine(askedOf(at, danced, ME[role]), mine) };
 }
 const lengthOf = ({ steps }: Practice): number => steps.at(-1)?.to ?? 0;
 /** Back the way they came, and through it again. */
@@ -189,12 +202,14 @@ export const SASHAYED = "You and your partner have traded places. It’s still i
 export function saysIn(p: Practice): string {
   if (p.fix !== null) return p.fix;
   if (p.phase === "back") return "Back you go, to try it again.";
-  if (p.phase !== "done") return p.sashayed ? SASHAYED : taughtAs(p.id)?.line ?? "";
+  if (p.phase !== "done") return p.sashayed ? SASHAYED : p.line ?? taughtAs(p.id)?.line ?? "";
   if (p.tries > 1) return "You’ve got it. Go again, or on to the next one.";
   const [only, ...others] = p.steps;
   const came = only !== undefined && others.length === 0 && only.drawn === undefined ? CAME(only.want) : null;
-  const name = saying(p.danced.call);
+  const name = calledHere(p.danced);
   return `That’s ${/^[AEIO]/.test(name) ? "an" : "a"} ${name}${came === null ? "!" : `: ${came}.`}`;
 }
+/** With only the four of them, it's all their own, and there's no need to say it's the centers'. */
+export const calledHere = ({ call }: Danced): string => saying(call.who === "centers" ? { ...call, who: "all" } : call);
 export const nameOf = (id: SquareCallId): string => moveName(id);
 export const nameOfGo = ({ id, sashayed }: Go): string => `${nameOf(id)}${sashayed ? ", half sashayed" : ""}`;
