@@ -1,0 +1,13 @@
+/* Always the same height, so the floor and NPC Ryan stay put while they're calling. */
+.hearing { flex: none; height: 50px; --soon: #ffc247; }
+.hearing p { height: 24px; margin: 0; overflow: hidden; font-size: 16px; font-weight: 600; line-height: 24px; text-overflow: ellipsis; white-space: nowrap; }
+.hearing .calling-beats { margin: 0; }
+/* Short of height, the beats go beside the words, and the lesson's buttons scroll in what's left, so the row under them is always there. */
+@media (max-height: 740px) {
+  .hearing { display: flex; align-items: center; gap: 10px; height: 26px; }
+  .hearing p { flex: 1; min-width: 0; font-size: 15px; }
+  .hearing .calling-beats { flex: 0 1 auto; max-width: 45%; }
+  .hearing .calling-beats i { width: 14px; flex-basis: 14px; }
+  .squares .hearing + .guide-calls, .squares .hearing + .guide-calls[data-picture="true"] { flex: 0 1 224px; height: auto; min-height: 84px; margin-top: 8px; }
+}
+@media (orientation: landscape) and (max-height: 520px) { .squares .hearing + .guide-calls, .squares .hearing + .guide-calls[data-picture="true"] { flex: 1 1 0; } }

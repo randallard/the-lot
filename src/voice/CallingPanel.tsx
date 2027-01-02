@@ -58,7 +58,7 @@ export function CallingPanel({ session, beats, gone, beat, waiting, next, hints,
   );
 }
 
-function Beats({ beats, gone, covered, on }: Pick<CallingPanelProps, "beats" | "gone"> & { covered: boolean; on: number }) {
+export function Beats({ beats, gone, covered, on }: Pick<CallingPanelProps, "beats" | "gone"> & { covered: boolean; on: number }) {
   const ref = useBeats<HTMLDivElement>(gone, beats);
   return (
     <div ref={ref} className={`calling-beats${covered ? " is-covered" : ""}`} aria-hidden="true">

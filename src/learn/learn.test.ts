@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formationOf, SQUARED_SET, type SquareCallId, type SquareSet } from "square-one";
 import { goingOf, type Point, type Side, type Stroke } from "./thumbs";
-import { danceBeat, ENOUGH, hintNow, myBeat, newLesson, onBeat, strayIn, switched, TURNS, WALK_IN, type Lesson, type Role } from "./lesson";
+import { aimOf, danceBeat, ENOUGH, hintNow, myBeat, newLesson, onBeat, strayIn, switched, TURNS, WALK_IN, type Lesson, type Role } from "./lesson";
 import { START, US } from "./start";
 import { callsFor, toward } from "./way";
 import { CLASS_LIST } from "./class-list";
@@ -208,6 +208,9 @@ describe("dancing it yourself", () => {
     expect(onBeat(seen[n] ?? lesson, (seen[n]?.coming ?? 0) + WALK_IN - 1, [], false).round).toBeNull();
     expect(moves.eight.filter((id) => !seen.some((s) => s.last?.call === id))).toEqual([]);
     expect(newLesson("girl", { four: [], eight: moves.eight })).toMatchObject({ eight: true, at: SQUARED_SET });
+    const full = newLesson("girl", moves, undefined, undefined, true);
+    expect(full).toMatchObject({ eight: true, at: SQUARED_SET });
+    expect(moves.eight).toContain(aimOf(full));
   });
   it("teaches every move there is, for four and for eight", () => {
     for (const people of [4, 8] as const) {

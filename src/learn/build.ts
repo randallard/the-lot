@@ -5,12 +5,11 @@
  */
 import type { Danced, SquareCallId, SquareSet } from "square-one";
 import type { Spot } from "../dance/square-set";
-import { saying } from "../dance/called";
 import { taughtAs } from "./class-list";
 import { blockOf, FLOOR_METRE, isTap, onFloorOf, ownOf, pathOf, type Drawn, type Pick } from "./cue";
 import type { Role } from "./lesson";
 import type { Piece } from "./mine";
-import { practicing, SASHAYED } from "./practice";
+import { calledHere, practicing, SASHAYED } from "./practice";
 import type { Point, Side, Stroke } from "./thumbs";
 import { sideFor, type Asked, type Want } from "./wants";
 
@@ -283,7 +282,7 @@ export function pieceName(want: Want): string {
 export function saysBuilding(b: Build): string {
   if (b.fix !== null) return b.fix;
   const block = b.blocks[b.k];
-  const name = saying(b.danced.call);
+  const name = calledHere(b.danced);
   if (b.phase === "places" && b.sashayed) return `Now a ${name} half sashayed. ${SASHAYED}`;
   if (b.phase === "places") return `Let’s build ${/^[AEIO]/.test(name) ? "an" : "a"} ${name}. ${taughtAs(b.id)?.line ?? ""}`;
   if (b.phase === "rewind" || b.phase === "watch") return `That’s all of it. Here’s how your ${name} goes.`;

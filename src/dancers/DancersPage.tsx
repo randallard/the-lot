@@ -9,7 +9,7 @@ import "./dancers.css";
 
 const DANCES: Readonly<Record<Part, string>> = { boy: "Boy’s part", girl: "Girl’s part", either: "Either part" };
 const HEAD_NAMES: Readonly<Record<Head, string>> = { round: "Round", gem: "Gem", diamond: "Diamond", wedge: "Wedge" };
-const EYE_NAMES: Readonly<Record<Eye, string>> = { dots: "Dots", wide: "Wide", sleepy: "Sleepy", sly: "Sly" };
+const EYE_NAMES: Readonly<Record<Eye, string>> = { dots: "Dots", wide: "Wide", oval: "Oval", rectangle: "Rectangle", sleepy: "Sleepy", sly: "Sly", droopy: "Droopy" };
 const TABS = ["Look", "Size", "Shape", "Eyes", "Color"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -26,7 +26,7 @@ function Slide({ name, ends: [less, more], value, onChange }: { readonly name: s
   return <label className="dancers-slide"><b>{name}</b><input type="range" min={0} max={1} step={0.01} value={value} aria-label={`${name}, ${less.toLowerCase()} to ${more.toLowerCase()}`} onChange={(e) => { onChange(Number(e.target.value)); }} /><span>{less}</span><span>{more}</span></label>;
 }
 function Choose<T extends string>({ name, of, names, value, onPick }: { readonly name: string; readonly of: readonly T[]; readonly names: Readonly<Record<T, string>>; readonly value: T; readonly onPick: (v: T) => void }) {
-  return <fieldset className="dancers-choose"><legend>{name}</legend><div>{of.map((v) => <button key={v} aria-pressed={v === value} onClick={() => { onPick(v); }}>{names[v]}</button>)}</div></fieldset>;
+  return <fieldset className="dancers-choose"><legend>{name}</legend><div data-many={of.length > 4}>{of.map((v) => <button key={v} aria-pressed={v === value} onClick={() => { onPick(v); }}>{names[v]}</button>)}</div></fieldset>;
 }
 function Colors({ name, of, value, onPick }: { readonly name: string; readonly of: readonly string[]; readonly value: string; readonly onPick: (v: string) => void }) {
   const mixed = !of.includes(value);

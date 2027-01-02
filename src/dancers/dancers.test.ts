@@ -1,17 +1,20 @@
 import { callsNow, SQUARED_SET, type SquareSet as Placements } from "square-one";
 import * as THREE from "three";
 import { afterEach, describe, expect, it } from "vitest";
+import { samplePair } from "../dance/body-sample";
 import { called, drawn, saying } from "../dance/called";
 import { eyesOf } from "../dance/dancer-eyes";
 import { newParty } from "../dance/party";
 import { COLORS } from "../dance/set-colors";
 import { squareOf } from "../dance/square-set";
 import { wear } from "../dance/wear";
+import { castFor } from "../learn/glass";
 import { computePositions, lateralClearance, NPC_BODY_CENTER_Y, rigidParts } from "../services/body-shapes";
 import { castOf, wornIn } from "./cast";
 import { alike, isPale } from "./color";
 import { keepDancers, keptDancers } from "./kept-dancers";
-import { EYES, HEADS, LOOKS, shapeOf, surprise, SWATCHES, USUAL, type Mine, type Part, type Recipe } from "./recipe";
+import { isHis } from "./own-eyes";
+import { EYES, HEADS, IRISES, LOOKS, shapeOf, surprise, SWATCHES, USUAL, type Mine, type Part, type Recipe } from "./recipe";
 
 const made = (part: Part, id: number, more: Partial<Recipe> = {}): Mine => ({ ...USUAL, color: SWATCHES[id % SWATCHES.length] ?? "#000000", ...more, id, part });
 const ENDS = [0, 1].flatMap((tall) => [0, 1].flatMap((wide) => [0, 1].map((arms): Recipe => ({ ...USUAL, tall, wide, arms, size: tall }))));
@@ -64,6 +67,31 @@ describe("squares of the smallest and the biggest together", () => {
       }
       from = d.after;
     }
+  });
+});
+
+describe("NPC Ryan's eyes", () => {
+  it("are nobody's in the hall, dancing or watching, and nobody else's change", () => {
+    let given = 0;
+    for (const first of [9000, 9200, 12000]) {
+      const { sets, watchers } = newParty(5, first, 3.8);
+      const made = sets.flatMap((_, k) => [0, 1, 2, 3].flatMap((c) => samplePair(first + 4 * k + c).shapes));
+      sets.flatMap((s) => s.shapes).forEach((s, i) => {
+        const was = made[i];
+        if (was === undefined) throw new Error("nobody");
+        expect(isHis(s.eyes.right)).toBe(false);
+        if (isHis(was.eyes.right)) { given++; expect({ ...s, eyes: was.eyes }).toEqual(was); } else expect(s).toEqual(was);
+      });
+      expect(watchers.some((s) => isHis(s.eyes.right))).toBe(false);
+    }
+    expect(given).toBeGreaterThan(0);
+  });
+  it("aren't anybody's in the lessons", () => { for (const role of ["boy", "girl"] as const) expect(castFor(role).set.shapes.some((s) => isHis(s.eyes.right))).toBe(false); });
+  it("can't be made, and one kept with his color gets another", () => {
+    for (const eye of EYES) for (const iris of IRISES) expect(isHis(shapeOf({ ...USUAL, eye, iris }).eyes.right)).toBe(false);
+    keepDancers([made("boy", 1, { iris: "#554bdd" })]);
+    expect(keptDancers()).toEqual([made("boy", 1, { iris: IRISES[1] })]);
+    localStorage.clear();
   });
 });
 

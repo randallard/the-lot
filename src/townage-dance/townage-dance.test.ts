@@ -56,6 +56,9 @@ describe("the dance card", () => {
     expect(withMusic(c, "boy", ["pass-thru"])).toEqual({ four: ["pass-thru", "swing-thru"], eight: [] });
     expect(withMusic(c, "girl", [])).toEqual({ four: ["pass-thru", "u-turn-back"], eight: [] });
     expect(withMusic(c, "boy", ["pass-thru", "u-turn-back", "star-thru"]).eight).toEqual(["right-and-left-grand"]);
+    // Been through, it needn't be on their card.
+    expect(withMusic(FRESH, "boy", ["pass-thru", "right-and-left-grand"])).toEqual({ four: ["pass-thru"], eight: ["right-and-left-grand"] });
+    expect(withMusic(FRESH, "boy", ["right-and-left-grand"])).toEqual({ four: [], eight: ["right-and-left-grand"] });
   });
   it("is kept, and drops what it doesn't know", () => {
     const c = { ...picked(FRESH, "zoom", true), known: { boy: { zoom: 3 }, girl: {} }, stars: 5 };

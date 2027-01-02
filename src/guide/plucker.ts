@@ -95,6 +95,14 @@ export function gotHome(l: Lesson, calls: readonly SquareCall[], stars = 0): Les
     const learn = homeWith(l.learn ?? FIRST, calls);
     return learn.way === l.learn?.way ? l : { ...l, helped: false, learn, ended: true, part: learn.way >= (MOVES[learn.move]?.ways.length ?? 0) ? "mine" : "next" };
   }
+  // By voice they can call it without waiting for him to ask. What was on its way home when he started isn't that.
+  if (l.part === "tell" || l.part === "next" || l.part === "mine") {
+    if (l.helped === true) return { ...l, helped: false };
+    const learn = homeWith(l.learn ?? FIRST, calls);
+    if (learn === l.learn) return l;
+    if (l.part === "mine") return learn.homes.length === 0 ? l : { ...l, learn, part: learn.homes.length >= HOMES ? "moved" : "free" };
+    return learn.way === l.learn?.way ? l : { ...l, learn, ended: false, part: learn.way >= (MOVES[learn.move]?.ways.length ?? 0) ? "mine" : "next" };
+  }
   if (l.part === "own" || l.part === "free") {
     const { helped = false, hint: _, ended: __, ...rest } = l;
     const was = l.learn ?? FIRST;
